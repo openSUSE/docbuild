@@ -17,6 +17,22 @@ Each HTML page gets a ``<link rel="alternate" type="text/markdown">`` tag, so to
 Use this command when you want AI tools to answer questions about your documentation accurately.
 Readers and human visitors still see the normal HTML site.
 
+JSON-LD metadata
+----------------
+
+|project| checks the JSON-LD metadata embedded in each HTML page and reports
+missing or invalid fields and unknown properties with the source file path.
+Unknown properties can also be legitimate extensions; this check does not
+validate the complete Schema.org vocabulary.
+
+The Markdown frontmatter contains only the title, description, available
+creation, modification and publication dates, and available categories,
+product, and version.
+Invalid article titles, descriptions, or dates cause the command to use its
+fallback title and an empty description.
+Invalid unrelated metadata does not prevent valid frontmatter fields from being
+used.
+
 Requirements
 ------------
 
