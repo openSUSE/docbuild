@@ -140,12 +140,13 @@ async def process_single_deliverable(
                         options=rsync_options,
                     )
                     if fmt == "html":
+                        html_root = Path(deliverable.paths.html_path).name
                         await generate_llmstxt(
                             deliverable=deliverable,
                             target_base_dir=target_base_dir,
                             build_llmstxt=build_llmstxt,
                             llmstxt_dir=llmstxt_dir,
-                            html_dir=target_dest,
+                            html_dir=target_dest / html_root,
                             llms_exclude=llms_exclude,
                             llms_exclude_extra=llms_exclude_extra,
                             llms_result_dir_dyn=llms_result_dir_dyn,
