@@ -314,7 +314,7 @@ def _normalize_list_spacing(markdown: str) -> str:
 
 
 def clean_and_convert(
-    html_content: str,
+    html_content: str | JustHTML,
     *,
     keep_toc: bool = False,
     source_html: Path | None = None,
@@ -323,7 +323,11 @@ def clean_and_convert(
     heading_fragments: dict[Path, dict[str, str]] | None = None,
 ) -> str:
     """Parse HTML into a DOM tree, clean it, and convert to Markdown."""
-    doc = JustHTML(html_content, sanitize=False)
+    doc = (
+        html_content
+        if isinstance(html_content, JustHTML)
+        else JustHTML(html_content, sanitize=False)
+    )
     cleaner = get_cleaner(doc, keep_toc=keep_toc)
 
     # Mutate the DOM tree in place
@@ -354,10 +358,14 @@ def clean_and_convert(
 
 
 def inject_llms_links(
-    html_content: str, md_abs_path: str, llmstxt_abs_path: str
+    html_content: str | JustHTML, md_abs_path: str, llmstxt_abs_path: str
 ) -> str:
     """Inject alternate markdown link tags into the <head> of an HTML document."""
-    doc = JustHTML(html_content, sanitize=False)
+    doc = (
+        html_content
+        if isinstance(html_content, JustHTML)
+        else JustHTML(html_content, sanitize=False)
+    )
     head = doc.query_one("head")
 
     if head is None:

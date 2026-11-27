@@ -1,5 +1,6 @@
 """Orchestrator for generating LLMs Markdown from HTML builds."""
 
+import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
 import fnmatch
@@ -55,10 +56,16 @@ def warn_metadata(msg: str) -> None:
 
 
 def extract_json_ld(
-    html_content: str, html_file: Path, fallback_description: str = ""
+    html_content: str | JustHTML,
+    html_file: Path,
+    fallback_description: str = "",
 ) -> JsonLD | None:
     """Extract and validate JSON-LD metadata from an HTML document."""
-    doc = JustHTML(html_content, sanitize=False)
+    doc = (
+        html_content
+        if isinstance(html_content, JustHTML)
+        else JustHTML(html_content, sanitize=False)
+    )
     ld_script = doc.query_one('script[type="application/ld+json"]')
     raw_json = ld_script.to_text(strip=True) if ld_script else ""
     if not raw_json:
@@ -100,9 +107,13 @@ def extract_json_ld(
     return metadata
 
 
-def extract_meta_description(html_content: str) -> str:
+def extract_meta_description(html_content: str | JustHTML) -> str:
     """Return the non-empty HTML meta description, if present."""
-    doc = JustHTML(html_content, sanitize=False)
+    doc = (
+        html_content
+        if isinstance(html_content, JustHTML)
+        else JustHTML(html_content, sanitize=False)
+    )
     for meta in doc.query("meta"):
         attrs = get_attrs(meta)
         if attrs.get("name", "").strip().lower() == "description":
@@ -113,7 +124,7 @@ def extract_meta_description(html_content: str) -> str:
 
 
 def resolve_document_title(
-    html_content: str,
+    html_content: str | JustHTML,
     title: str | None,
     fallback_title: str,
 ) -> str:
@@ -124,7 +135,11 @@ def resolve_document_title(
     if not title.strip().startswith("|"):
         return title
 
-    doc = JustHTML(html_content, sanitize=False)
+    doc = (
+        html_content
+        if isinstance(html_content, JustHTML)
+        else JustHTML(html_content, sanitize=False)
+    )
 
     for selector in ("main h1", "h1"):
         heading = doc.query_one(selector)
@@ -381,7 +396,7 @@ def resolve_main_html_files(
 
 def is_main_html_file(
     html_file: Path,
-    html_content: str,
+    html_content: str | JustHTML,
     main_files: set[str] | None = None,
 ) -> bool:
     """Return True if *html_file* is a main entry HTML page."""
@@ -389,7 +404,11 @@ def is_main_html_file(
         return True
     if main_files is not None and html_file.name in main_files:
         return True
-    doc = JustHTML(html_content, sanitize=False)
+    doc = (
+        html_content
+        if isinstance(html_content, JustHTML)
+        else JustHTML(html_content, sanitize=False)
+    )
     return is_main_html_doc(doc)
 
 
@@ -423,9 +442,15 @@ def preserve_symlink(
         log.warning("Failed to create symlink %s -> %s: %s", dest_link, md_target, e)
 
 
+def write_updated_html(html_file: Path, updated_html: str | None) -> None:
+    """Write updated HTML when link injection was requested."""
+    if updated_html is not None:
+        html_file.write_text(updated_html, encoding="utf-8")
+
+
 def build_frontmatter(
     html_file: Path,
-    html_content: str,
+    html_content: str | JustHTML,
     full_rel_path: Path,
     static_title: str,
     categories: list[str] | None = None,
@@ -468,7 +493,7 @@ def build_frontmatter(
     return frontmatter
 
 
-async def process_single_html_file(
+def process_single_html_file(
     html_file: Path,
     html_dir: Path,
     llms_dest: Path,
@@ -519,9 +544,10 @@ async def process_single_html_file(
     md_file.parent.mkdir(parents=True, exist_ok=True)
 
     html_content = html_file.read_text(encoding="utf-8")
+    doc = JustHTML(html_content, sanitize=False)
     frontmatter = build_frontmatter(
         html_file,
-        html_content,
+        doc,
         full_rel_path,
         static_title,
         categories=categories,
@@ -531,9 +557,15 @@ async def process_single_html_file(
     yaml_block = yaml.safe_dump(
         frontmatter, default_flow_style=False, sort_keys=False, allow_unicode=True, width=float("inf")
     )
-    keep_toc = is_main_html_file(html_file, html_content, main_files=main_files)
+    keep_toc = is_main_html_file(html_file, doc, main_files=main_files)
+    md_abs_url = f"/{llms_route_prefix}/{output_rel_path.with_suffix('.md').as_posix()}"
+    updated_html = None
+    if not only_md:
+        llmstxt_abs_url = f"/{llms_route_prefix}/llms.txt"
+        updated_html = inject_llms_links(doc, md_abs_url, llmstxt_abs_url)
+
     md_content = clean_and_convert(
-        html_content,
+        doc,
         keep_toc=keep_toc,
         source_html=html_file,
         anchor_ids=anchor_ids,
@@ -543,13 +575,7 @@ async def process_single_html_file(
     full_md = f"---\n{yaml_block}---\n\n{md_content}"
     md_file.write_text(full_md, encoding="utf-8")
 
-    # The canonical web route for the hrefs
-    md_abs_url = f"/{llms_route_prefix}/{output_rel_path.with_suffix('.md').as_posix()}"
-
-    if not only_md:
-        llmstxt_abs_url = f"/{llms_route_prefix}/llms.txt"
-        updated_html = inject_llms_links(html_content, md_abs_url, llmstxt_abs_url)
-        html_file.write_text(updated_html, encoding="utf-8")
+    write_updated_html(html_file, updated_html)
 
     return f"- [{frontmatter.get('title', local_rel_path.stem)}]({md_abs_url})"
 
@@ -786,7 +812,8 @@ async def generate_llmstxt(
             return
         html_files = selected_files
         regular_html_files = [file for file in html_files if not file.is_symlink()]
-        heading_fragments, anchor_ids = collect_fragment_data(
+        heading_fragments, anchor_ids = await asyncio.to_thread(
+            collect_fragment_data,
             regular_html_files,
             local_markdown_paths,
             main_files,
@@ -794,7 +821,8 @@ async def generate_llmstxt(
         )
 
         async def process_file(html_file: Path) -> str | None:
-            return await process_single_html_file(
+            return await asyncio.to_thread(
+                process_single_html_file,
                 html_file=html_file,
                 html_dir=scan_dir,
                 llms_dest=llms_dest,
@@ -814,8 +842,10 @@ async def generate_llmstxt(
                 prebuilt=source_base_dir is not None,
             )
 
+        output_paths = [local_markdown_paths[file.resolve()] for file in html_files]
+        task_limit = 1 if len(set(output_paths)) != len(output_paths) else 10
         pipeline = stream.iterate(html_files) | pipe.map(
-            process_file, ordered=False, task_limit=10
+            process_file, ordered=False, task_limit=task_limit
         )
 
         async with pipeline.stream() as streamer:
