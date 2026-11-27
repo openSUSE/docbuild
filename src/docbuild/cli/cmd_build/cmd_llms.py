@@ -5,6 +5,7 @@ from itertools import product
 import logging
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import click
 
@@ -208,6 +209,23 @@ def llms(context: DocBuildContext, doctypes: tuple[Doctype, ...], all_docs: bool
     if not targets_to_process:
         sys.exit(0)
 
+    # Dummy deliverable object expected by generate_llmstxt
+    class DummyDeliverable:
+        subdir = ""
+
+        def __init__(self, target_dest: Path) -> None:
+            self.full_id = f"retroactive_build_{target_dest.name}"
+            self.xml = SimpleNamespace(
+                title=f"Documentation Index for {target_dest.name}",
+                categoryid=None,
+                category_titles=[],
+                product_id="unknown",
+                docset_version="unknown",
+                docset_path="unknown",
+                lang="unknown",
+            )
+
+    # Process all resolved targets
     try:
         for target_dest in targets_to_process:
             msg = f"Starting retroactive LLMs generation in: {target_dest}"
