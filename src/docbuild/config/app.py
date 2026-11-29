@@ -1,9 +1,9 @@
 """Application configuration handling."""
 
 import re
-from typing import Any
+from typing import Any, ClassVar
 
-from ..constants import ESCAPE_REGEX
+from ..constants import CONFIG_SINGLE_BRACE_PLACEHOLDER_REGEX, ESCAPE_REGEX
 
 MAX_RECURSION_DEPTH: int = 10
 """The maximum recursion depth for placeholder replacement."""
@@ -56,7 +56,9 @@ def normalize_runtime_placeholders(text: str) -> str:
 class PlaceholderResolver:
     """Handles placeholder resolution in configuration data."""
 
-    PLACEHOLDER_PATTERN: re.Pattern[str] = re.compile(r"(?<!\{)\{([^{}]+)\}(?!\})")
+    PLACEHOLDER_PATTERN: ClassVar[re.Pattern[str]] = (
+        CONFIG_SINGLE_BRACE_PLACEHOLDER_REGEX
+    )
     """Compiled regex for standard placeholders in configuration
        files (like ``{placeholder}``)."""
 

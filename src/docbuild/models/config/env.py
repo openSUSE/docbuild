@@ -100,7 +100,7 @@ runtime during the build process.
 """
 
 from copy import deepcopy
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 from typing import Annotated, Any, Final, Self
 
@@ -126,6 +126,7 @@ from ...constants import (
     APP_NAME,
     CACHE_HOME,
     CONFIG_HOME,
+    CONFIG_SINGLE_BRACE_PLACEHOLDER_REGEX,
     DATA_HOME,
     DEFAULT_ENV_NAME,
     DEFAULT_RSYNC_EXCLUDES,
@@ -502,7 +503,7 @@ def validate_llms_result_dir_dyn_template(
     if not value.strip():
         raise ValueError("paths.llms_result_dir_dyn must not be empty or whitespace.")
 
-    if "\\" in value or value.startswith("/") or Path(value).is_absolute():
+    if "\\" in value or PurePosixPath(value).is_absolute() or Path(value).is_absolute():
         raise ValueError(
             f"paths.llms_result_dir_dyn must be a relative POSIX path: {value!r}."
         )
@@ -525,7 +526,7 @@ def validate_llms_result_dir_dyn_template(
 
     residual = double_brace.sub("", value)
     if allow_static:
-        residual = re.sub(r"(?<!\{)\{([^{}]+)\}(?!\})", "", residual)
+        residual = CONFIG_SINGLE_BRACE_PLACEHOLDER_REGEX.sub("", residual)
     if "{" in residual or "}" in residual:
         raise ValueError(
             f"Invalid placeholder syntax in paths.llms_result_dir_dyn: {value!r}."
@@ -1000,13 +1001,18 @@ class EnvConfig(BaseModel):
     def _resolve_placeholders(cls, data: dict[str, Any]) -> dict[str, Any] | None:
         """Resolve placeholders before any other validation."""
         if isinstance(data, dict):
-            paths = data.get("paths")
+            work_data = deepcopy(data)
+            paths = work_data.get("paths")
             if isinstance(paths, dict) and isinstance(
                 raw_dyn := paths.get("llms_result_dir_dyn"), str
             ):
                 validate_llms_result_dir_dyn_template(raw_dyn, allow_static=True)
+                if "{{deliverable}}" in raw_dyn:
+                    paths["llms_result_dir_dyn"] = raw_dyn.replace(
+                        "{{deliverable}}", "{{{{deliverable}}}}"
+                    )
             try:
-                return replace_placeholders(deepcopy(data), keep_runtime=True)
+                return replace_placeholders(work_data, keep_runtime=True)
             except (
                 PlaceholderResolutionError,
                 CircularReferenceError,

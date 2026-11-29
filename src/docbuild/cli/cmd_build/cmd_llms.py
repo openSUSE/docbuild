@@ -149,6 +149,8 @@ def llms(context: DocBuildContext, doctypes: tuple[Doctype, ...], all_docs: bool
                 docset_version = "unknown"
                 docset_path = "unknown"
                 lang = "unknown"
+                dcfile: str | None = None
+                target_id: str | None = None
 
             self.xml = DummyXML()
 

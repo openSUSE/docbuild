@@ -876,3 +876,71 @@ def test_resolve_llms_output_rel_path_non_html_and_custom_target_dir_dyn(
         target_dir_dyn="{{lang}}/{{product}}/{{docset}}",
     )
     assert resolved_insufficient_prefix == Path("index.html")
+
+
+def test_llms_path_and_xml_component_helpers(
+    sles_compose_deliverable: Deliverable,
+) -> None:
+    """Validate strict target length matching, path splitting, and XML component reads."""
+    from types import SimpleNamespace
+
+    from docbuild.tasks.build.llms.generator import (
+        extract_path_components,
+        extract_target_placeholders,
+        extract_xml_components,
+    )
+
+    # Extra or missing segments must not shift target placeholder alignment.
+    assert extract_target_placeholders(("extra", "en-us", "sles", "16.1")) == (
+        "",
+        "",
+        "",
+    )
+    assert extract_target_placeholders(
+        ("sles", "16.1", "en-us"), "{{product}}/{{docset}}/{{lang}}/"
+    ) == ("en-us", "sles", "16.1")
+
+    # Direct extract_path_components behavior with target_rel_dir and html_output_rel_path.
+    assert extract_path_components(
+        Path("en-us/sles/16.1"),
+        Path("SLES-compose/sec/page.html"),
+        xml_deliverable="SLES-compose",
+    ) == (
+        "en-us",
+        "sles",
+        "16.1",
+        "SLES-compose",
+        Path("SLES-compose/sec/page.html"),
+        Path("sec/page.html"),
+    )
+    assert extract_path_components(
+        Path("en-us/sles/16.1"),
+        Path("sec/page.html"),
+        xml_deliverable="SLES-compose",
+    ) == (
+        "en-us",
+        "sles",
+        "16.1",
+        "",
+        Path("sec/page.html"),
+        Path("sec/page.html"),
+    )
+
+    # Direct attribute access on DummyXML-like objects (dcfile/target_id = None, "unknown").
+    dummy = SimpleNamespace(
+        xml=SimpleNamespace(
+            lang="unknown",
+            product_id="unknown",
+            docset_path="unknown",
+            docset_version="unknown",
+            dcfile=None,
+            target_id=None,
+        )
+    )
+    assert extract_xml_components(dummy) == ("", "", "", "")  # type: ignore[arg-type]
+    assert extract_xml_components(sles_compose_deliverable) == (
+        "en-us",
+        "sles",
+        "16.1",
+        "SLES-compose",
+    )

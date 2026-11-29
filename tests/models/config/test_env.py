@@ -9,7 +9,8 @@ import pytest
 import tomlkit
 
 from docbuild.cli.cmd_config.init import config_table
-from docbuild.config.app import normalize_runtime_placeholders
+from docbuild.config.app import normalize_runtime_placeholders, replace_placeholders
+from docbuild.constants import RUNTIME_PLACEHOLDERS
 import docbuild.models.config.env as env_mod
 from docbuild.models.config.env import EnvConfig, EnvPaths
 
@@ -736,6 +737,10 @@ def test_envconfig_llms_result_dir_dyn_default_is_none(
         ("{{lang}}/{{product}}", "{{lang}}/{{product}}"),
         ("custom/output", "custom/output"),
         ("{general.name}/{{lang}}", "doc-example-com/{{lang}}"),
+        (
+            "{general.name}/{{lang}}/{{deliverable}}",
+            "doc-example-com/{{lang}}/{{deliverable}}",
+        ),
     ],
 )
 def test_envconfig_llms_result_dir_dyn_valid(
@@ -750,6 +755,7 @@ def test_envconfig_llms_result_dir_dyn_valid(
     config = EnvConfig.from_dict(data)
 
     assert config.paths.llms_result_dir_dyn == expected
+    assert data["paths"]["llms_result_dir_dyn"] == template
 
 
 @pytest.mark.parametrize(
@@ -760,9 +766,11 @@ def test_envconfig_llms_result_dir_dyn_valid(
         "{{}}",
         "{unknown}",
         "{lang}",
+        "{deliverable}",
         "{{lang}",
         "{{{lang}}}",
         "{{{{lang}}}}",
+        "{{{{deliverable}}}}",
         "",
         "   ",
         "/abs/{{lang}}",
@@ -820,3 +828,22 @@ def test_envconfig_llms_result_dir_dyn_toml_round_trip(
     reloaded = EnvConfig.from_dict(tomllib.loads(toml_text))
 
     assert reloaded.paths.llms_result_dir_dyn == template
+
+
+def test_envconfig_preserves_deliverable_placeholder_without_runtime_placeholders(
+    mock_valid_raw_env_data: dict[str, Any],
+) -> None:
+    """Keep {{deliverable}} in llms_result_dir_dyn without adding it to RUNTIME_PLACEHOLDERS."""
+    assert "deliverable" not in RUNTIME_PLACEHOLDERS
+    assert normalize_runtime_placeholders("{{deliverable}}") == "{{deliverable}}"
+
+    generic = replace_placeholders(
+        {"paths": {"custom": "{{deliverable}}"}}, keep_runtime=True
+    )
+    assert generic == {"paths": {"custom": "{deliverable}"}}
+
+    template = "{{lang}}/{{product}}/{{docset}}/{{deliverable}}"
+    data = mock_valid_raw_env_data.copy()
+    data["paths"]["llms_result_dir_dyn"] = template
+    config = EnvConfig.from_dict(data)
+    assert config.paths.llms_result_dir_dyn == template

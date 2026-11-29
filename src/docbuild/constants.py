@@ -257,9 +257,14 @@ SYSTEM_DEPENDENCIES: Final[dict[str, DependencySpec]] = {
 }
 
 RUNTIME_PLACEHOLDERS: frozenset[str] = frozenset(
-    {"builddir", "dcfile", "deliverable", "output", "product", "docset", "lang", "format"}
+    {"builddir", "dcfile", "output", "product", "docset", "lang", "format"}
 )
 """Set of placeholder names that are resolved at runtime by the build system."""
+
+CONFIG_SINGLE_BRACE_PLACEHOLDER_REGEX: re.Pattern[str] = re.compile(
+    r"(?<!\{)\{([^{}]+)\}(?!\})"
+)
+"""Pattern matching single-brace configuration placeholders."""
 
 LLMS_RESULT_DIR_PLACEHOLDERS: Final[frozenset[str]] = frozenset(
     {"lang", "product", "docset", "deliverable"}
