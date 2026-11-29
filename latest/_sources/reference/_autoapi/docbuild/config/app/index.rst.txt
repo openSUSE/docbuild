@@ -80,10 +80,37 @@ Module Contents
 
    Unescape double curly braces, optionally preserving runtime placeholders.
 
+   :param text: The text to unescape.
+   :param keep_runtime: If True, keep escaped runtime placeholders like
+       ``{{product}}`` as they are.
+   :return: The unescaped text.
+
+   For example:
+
+   .. code-block:: python
+
+       >>> unescape("{{foo}} and {{product}}", keep_runtime=False)
+       '{foo} and {product}'
+       >>> unescape("{{foo}} and {{product}}", keep_runtime=True)
+       '{foo} and {{product}}'
+
 
 .. py:function:: normalize_runtime_placeholders(text: str) -> str
 
    Convert supported escaped runtime placeholders for ``str.format``.
+
+   Other escaped braces are kept as they are.
+
+   :param text: The text with escaped runtime placeholders.
+   :return: The text with ``{{name}}`` turned into ``{name}`` for
+       each runtime placeholder.
+
+   For example:
+
+   .. code-block:: python
+
+       >>> normalize_runtime_placeholders("{{product}}/{{docset}}/{{foo}}")
+       '{product}/{docset}/{{foo}}'
 
 
 .. py:function:: replace_placeholders(config: dict[str, Any] | None, max_recursion_depth: int = MAX_RECURSION_DEPTH, *, keep_runtime: bool = False) -> dict[str, Any] | None
@@ -96,9 +123,27 @@ Module Contents
 
    :param config: The configuration dictionary.
    :param max_recursion_depth: Maximum recursion depth for placeholder resolution.
+   :param keep_runtime: If True, keep escaped runtime placeholders like
+       ``{{product}}`` as they are.
    :return: A new dictionary with placeholders replaced.
    :raises PlaceholderResolutionError: If a placeholder cannot be resolved.
    :raises CircularReferenceError: If a circular reference is detected.
    :raises PlaceholderSyntaxError: If a placeholder has invalid syntax.
+
+   For example:
+
+   .. code-block:: python
+
+       >>> config = replace_placeholders({
+       ...     "paths": {"root": "/data", "tmp": "{root}/tmp"},
+       ...     "log": "{paths.root}/log",
+       ...     "raw": "{{root}}",
+       ... })
+       >>> config["paths"]["tmp"]
+       '/data/tmp'
+       >>> config["log"]
+       '/data/log'
+       >>> config["raw"]
+       '{root}'
 
 

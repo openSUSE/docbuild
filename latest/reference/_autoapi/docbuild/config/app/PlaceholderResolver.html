@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.config.app.PlaceholderResolver &#8212; Docbuild Documentation 0.31.1.dev20+gd212b53b5.d20261127</title>
+    <title>docbuild.config.app.PlaceholderResolver &#8212; Docbuild Documentation 0.31.1.dev21+g05d4dc13c.d20261129</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=61d89a4b"></script>
+    <script src="../../../../../_static/documentation_options.js?v=aab4415b"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -710,6 +710,18 @@ files (like <code class="docutils literal notranslate"><span class="pre">{placeh
 <dt class="sig sig-object py" id="docbuild.config.app.PlaceholderResolver.validate_brace_syntax">
 <span class="sig-name descname"><span class="pre">validate_brace_syntax</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">original_text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#docbuild.config.app.PlaceholderResolver.validate_brace_syntax" title="Link to this definition">#</a></dt>
 <dd><p>Validate that curly braces are balanced and properly ordered.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>text</strong> – The text to check, after placeholders were resolved.</p></li>
+<li><p><strong>original_text</strong> – The original value, used in the error message.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="PlaceholderSyntaxError.html#docbuild.config.app.PlaceholderSyntaxError" title="docbuild.config.app.PlaceholderSyntaxError"><strong>PlaceholderSyntaxError</strong></a> – If the braces are not balanced or
+a <code class="docutils literal notranslate"><span class="pre">}</span></code> comes before a <code class="docutils literal notranslate"><span class="pre">{</span></code>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">

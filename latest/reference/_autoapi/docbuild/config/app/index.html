@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.config.app &#8212; Docbuild Documentation 0.31.1.dev20+gd212b53b5.d20261127</title>
+    <title>docbuild.config.app &#8212; Docbuild Documentation 0.31.1.dev21+g05d4dc13c.d20261129</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=61d89a4b"></script>
+    <script src="../../../../../_static/documentation_options.js?v=aab4415b"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -774,12 +774,46 @@
 <dt class="sig sig-object py" id="docbuild.config.app.unescape">
 <span class="sig-prename descclassname"><span class="pre">docbuild.config.app.</span></span><span class="sig-name descname"><span class="pre">unescape</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_runtime</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.config.app.unescape" title="Link to this definition">#</a></dt>
 <dd><p>Unescape double curly braces, optionally preserving runtime placeholders.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>text</strong> – The text to unescape.</p></li>
+<li><p><strong>keep_runtime</strong> – If True, keep escaped runtime placeholders like
+<code class="docutils literal notranslate"><span class="pre">{{product}}</span></code> as they are.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The unescaped text.</p>
+</dd>
+</dl>
+<p>For example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">unescape</span><span class="p">(</span><span class="s2">&quot;{{foo}} and {{product}}&quot;</span><span class="p">,</span> <span class="n">keep_runtime</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<span class="go">&#39;{foo} and {product}&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">unescape</span><span class="p">(</span><span class="s2">&quot;{{foo}} and {{product}}&quot;</span><span class="p">,</span> <span class="n">keep_runtime</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="go">&#39;{foo} and {{product}}&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="docbuild.config.app.normalize_runtime_placeholders">
 <span class="sig-prename descclassname"><span class="pre">docbuild.config.app.</span></span><span class="sig-name descname"><span class="pre">normalize_runtime_placeholders</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">text</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.config.app.normalize_runtime_placeholders" title="Link to this definition">#</a></dt>
 <dd><p>Convert supported escaped runtime placeholders for <code class="docutils literal notranslate"><span class="pre">str.format</span></code>.</p>
+<p>Other escaped braces are kept as they are.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>text</strong> – The text with escaped runtime placeholders.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The text with <code class="docutils literal notranslate"><span class="pre">{{name}}</span></code> turned into <code class="docutils literal notranslate"><span class="pre">{name}</span></code> for
+each runtime placeholder.</p>
+</dd>
+</dl>
+<p>For example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">normalize_runtime_placeholders</span><span class="p">(</span><span class="s2">&quot;{{product}}/{{docset}}/{{foo}}&quot;</span><span class="p">)</span>
+<span class="go">&#39;{product}/{docset}/{{foo}}&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py function">
@@ -796,6 +830,8 @@
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>config</strong> – The configuration dictionary.</p></li>
 <li><p><strong>max_recursion_depth</strong> – Maximum recursion depth for placeholder resolution.</p></li>
+<li><p><strong>keep_runtime</strong> – If True, keep escaped runtime placeholders like
+<code class="docutils literal notranslate"><span class="pre">{{product}}</span></code> as they are.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -809,6 +845,20 @@
 </ul>
 </dd>
 </dl>
+<p>For example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">config</span> <span class="o">=</span> <span class="n">replace_placeholders</span><span class="p">({</span>
+<span class="gp">... </span>    <span class="s2">&quot;paths&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;root&quot;</span><span class="p">:</span> <span class="s2">&quot;/data&quot;</span><span class="p">,</span> <span class="s2">&quot;tmp&quot;</span><span class="p">:</span> <span class="s2">&quot;</span><span class="si">{root}</span><span class="s2">/tmp&quot;</span><span class="p">},</span>
+<span class="gp">... </span>    <span class="s2">&quot;log&quot;</span><span class="p">:</span> <span class="s2">&quot;</span><span class="si">{paths.root}</span><span class="s2">/log&quot;</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="s2">&quot;raw&quot;</span><span class="p">:</span> <span class="s2">&quot;{{root}}&quot;</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">config</span><span class="p">[</span><span class="s2">&quot;paths&quot;</span><span class="p">][</span><span class="s2">&quot;tmp&quot;</span><span class="p">]</span>
+<span class="go">&#39;/data/tmp&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">config</span><span class="p">[</span><span class="s2">&quot;log&quot;</span><span class="p">]</span>
+<span class="go">&#39;/data/log&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">config</span><span class="p">[</span><span class="s2">&quot;raw&quot;</span><span class="p">]</span>
+<span class="go">&#39;{root}&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 </section>

@@ -18,6 +18,11 @@ docbuild.config.app.PlaceholderResolver
 
       Validate that curly braces are balanced and properly ordered.
 
+      :param text: The text to check, after placeholders were resolved.
+      :param original_text: The original value, used in the error message.
+      :raises PlaceholderSyntaxError: If the braces are not balanced or
+          a ``}`` comes before a ``{``.
+
 
 
    .. py:method:: get_container_name() -> str
