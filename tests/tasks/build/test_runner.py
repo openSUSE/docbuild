@@ -944,3 +944,79 @@ def test_llms_path_and_xml_component_helpers(
         "16.1",
         "SLES-compose",
     )
+
+
+@pytest.mark.parametrize(
+    ("html_output_rel_path", "expected_page_with_deliv", "expected_page_after_deliv"),
+    [
+        (
+            Path("SLE-comparison/html/SLE-comparison/index.html"),
+            Path("SLE-comparison/index.html"),
+            Path("index.html"),
+        ),
+        (
+            Path("SLE-comparison/html/SLE-comparison/sec/page.html"),
+            Path("SLE-comparison/sec/page.html"),
+            Path("sec/page.html"),
+        ),
+        (
+            Path("SLE-comparison/SLE-comparison/index.html"),
+            Path("SLE-comparison/index.html"),
+            Path("index.html"),
+        ),
+        (
+            Path("SLE-comparison/html/other/index.html"),
+            Path("SLE-comparison/html/other/index.html"),
+            Path("html/other/index.html"),
+        ),
+    ],
+    ids=[
+        "nested-html-deliverable",
+        "nested-html-deliverable-section",
+        "nested-direct-deliverable",
+        "non-matching-nested-dir-preserved",
+    ],
+)
+def test_extract_path_components_strips_repeated_deliverable_prefix(
+    html_output_rel_path: Path,
+    expected_page_with_deliv: Path,
+    expected_page_after_deliv: Path,
+) -> None:
+    """Strip nested deliverable prefix only when it repeats the deliverable name."""
+    from docbuild.tasks.build.llms.generator import extract_path_components
+
+    assert extract_path_components(
+        Path("en-us/sles/16.1"),
+        html_output_rel_path,
+    ) == (
+        "en-us",
+        "sles",
+        "16.1",
+        "SLE-comparison",
+        expected_page_with_deliv,
+        expected_page_after_deliv,
+    )
+
+
+@pytest.mark.parametrize(
+    "html_output_rel_path",
+    [
+        Path("SLE-comparison/html/SLE-comparison/index.html"),
+        Path("SLE-comparison/SLE-comparison/index.html"),
+    ],
+    ids=["nested-html-deliverable", "nested-direct-deliverable"],
+)
+def test_resolve_llms_output_rel_path_strips_nested_repeated_deliverable(
+    html_output_rel_path: Path,
+) -> None:
+    """Resolve DAPS nested deliverable paths cleanly for Tom's template."""
+    from docbuild.tasks.build.llms.generator import resolve_llms_output_rel_path
+
+    source_rel_path = Path("en-us/sles/16.1/html") / html_output_rel_path
+    resolved = resolve_llms_output_rel_path(
+        source_rel_path,
+        html_output_rel_path,
+        None,
+        "{{lang}}/{{product}}-{{docset}}/{{deliverable}}",
+    )
+    assert resolved == Path("en-us/sles-16.1/SLE-comparison/index.html")

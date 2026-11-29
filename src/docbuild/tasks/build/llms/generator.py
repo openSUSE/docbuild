@@ -149,13 +149,24 @@ def extract_path_components(
     if len(parts) >= 2 and (
         not xml_deliverable or parts[0] == xml_deliverable
     ):
+        deliv = parts[0]
+        remainder = parts[1:]
+        # Strip nested prefix when it repeats the deliverable name
+        # (e.g. DELIV/html/DELIV/index.html -> DELIV + index.html)
+        if len(remainder) >= 2 and remainder[0] == "html" and remainder[1] == deliv:
+            remainder = remainder[2:]
+        elif len(remainder) >= 1 and remainder[0] == deliv:
+            remainder = remainder[1:]
+
+        page_after_deliv = Path(*remainder) if remainder else Path(parts[-1])
+        page_with_deliv = Path(deliv) / page_after_deliv
         return (
             lang,
             product,
             docset,
-            parts[0],
-            html_output_rel_path,
-            Path(*parts[1:]),
+            deliv,
+            page_with_deliv,
+            page_after_deliv,
         )
 
     return lang, product, docset, "", html_output_rel_path, html_output_rel_path
