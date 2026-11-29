@@ -13,6 +13,7 @@ import yaml
 
 from docbuild.cli.console import console_err
 from docbuild.cli.message import WARNING
+from docbuild.config.app import normalize_runtime_placeholders
 from docbuild.models.deliverable import Deliverable
 from docbuild.models.json_ld import JsonLD
 from docbuild.models.product import Product
@@ -81,6 +82,168 @@ def resolve_product_name(acronym: str) -> str:
         return acronym
 
 
+def clean_xml_str(value: object) -> str:
+    """Return a normalized XML field string, treating ``'unknown'`` as empty.
+
+    :param value: Raw XML attribute or language object.
+    :returns: Normalized string value, or an empty string if unset.
+    """
+    text = getattr(value, "language", value)
+    return text if isinstance(text, str) and text != "unknown" else ""
+
+
+def extract_target_placeholders(
+    prefix_parts: tuple[str, ...], target_dir_dyn: str | None = None
+) -> tuple[str, str, str]:
+    """Extract language, product, and docset segments before ``html/``.
+
+    :param prefix_parts: Path segments preceding ``html`` in a relative path.
+    :param target_dir_dyn: Target directory template, or ``None`` to assume
+        ``{{lang}}/{{product}}/{{docset}}``.
+    :returns: Tuple of ``(lang, product, docset)`` values.
+    """
+    template = (
+        "{{lang}}/{{product}}/{{docset}}"
+        if target_dir_dyn is None
+        else target_dir_dyn
+    )
+    dyn_parts = Path(normalize_runtime_placeholders(template).strip("/")).parts
+    if not dyn_parts or len(prefix_parts) < len(dyn_parts):
+        return "", "", ""
+
+    mapping = {"{lang}": "lang", "{product}": "product", "{docset}": "docset"}
+    values = {"lang": "", "product": "", "docset": ""}
+    for tmpl_part, actual_part in zip(
+        dyn_parts, prefix_parts[-len(dyn_parts) :], strict=True
+    ):
+        if key := mapping.get(tmpl_part):
+            values[key] = actual_part
+    return values["lang"], values["product"], values["docset"]
+
+
+def extract_path_components(
+    source_rel_path: Path,
+    local_rel_path: Path,
+    target_dir_dyn: str | None = None,
+    xml_deliverable: str = "",
+) -> tuple[str, str, str, str, Path, Path]:
+    """Extract path-derived placeholders and page paths from an HTML path.
+
+    :param source_rel_path: Logical HTML path relative to ``target_base_dir``.
+    :param local_rel_path: Path of the HTML file relative to ``html_dir``.
+    :param target_dir_dyn: Target directory template used for the HTML build.
+    :param xml_deliverable: Deliverable name resolved from XML metadata.
+    :returns: Tuple of ``(lang, product, docset, path_deliverable,
+        page_with_deliv, page_after_deliv)``.
+    """
+    parts = source_rel_path.parts
+    if "html" not in parts:
+        local_parts = local_rel_path.parts
+        has_xml_deliv = (
+            bool(xml_deliverable)
+            and len(local_parts) >= 2
+            and local_parts[0] == xml_deliverable
+        )
+        page_after = Path(*local_parts[1:]) if has_xml_deliv else local_rel_path
+        return "", "", "", "", local_rel_path, page_after
+
+    html_idx = parts.index("html")
+    lang, product, docset = extract_target_placeholders(
+        parts[:html_idx], target_dir_dyn
+    )
+    after_html = parts[html_idx + 1 :]
+    if len(after_html) >= 2 and (
+        not xml_deliverable or after_html[0] == xml_deliverable
+    ):
+        return (
+            lang,
+            product,
+            docset,
+            after_html[0],
+            Path(*after_html),
+            Path(*after_html[1:]),
+        )
+
+    page = Path(*after_html) if after_html else Path(local_rel_path.name)
+    return lang, product, docset, "", page, page
+
+
+def extract_xml_components(deliverable: Deliverable | None) -> tuple[str, str, str, str]:
+    """Extract language, product, docset, and deliverable name from XML.
+
+    :param deliverable: Deliverable metadata instance, or ``None``.
+    :returns: Tuple of ``(lang, product, docset, deliverable_name)``.
+    """
+    if deliverable is None:
+        return "", "", "", ""
+
+    d_xml = deliverable.xml
+    lang = clean_xml_str(getattr(d_xml, "lang", None))
+    product = clean_xml_str(getattr(d_xml, "product_id", None))
+    docset = (
+        clean_xml_str(getattr(d_xml, "docset_path", None))
+        or clean_xml_str(getattr(d_xml, "docset_version", None))
+    )
+    dcfile = clean_xml_str(getattr(d_xml, "dcfile", None))
+    deliverable_name = (
+        dcfile.removeprefix("DC-")
+        if dcfile
+        else clean_xml_str(getattr(d_xml, "target_id", None))
+    )
+    return lang, product, docset, deliverable_name
+
+
+def resolve_llms_output_rel_path(
+    source_rel_path: Path,
+    local_rel_path: Path,
+    deliverable: Deliverable | None,
+    llms_result_dir_dyn: str | None,
+    target_dir_dyn: str | None = None,
+) -> Path:
+    """Resolve the relative Markdown output path using ``llms_result_dir_dyn``.
+
+    :param source_rel_path: Logical path relative to ``target_base_dir``.
+    :param local_rel_path: Path of the HTML file relative to ``html_dir``.
+    :param deliverable: Deliverable metadata associated with the HTML build.
+    :param llms_result_dir_dyn: Dynamic output path template, or ``None`` to
+        preserve ``source_rel_path``.
+    :param target_dir_dyn: Target directory template used for the HTML build.
+    :returns: Resolved relative output path (retaining the ``.html`` suffix).
+    """
+    if llms_result_dir_dyn is None:
+        return source_rel_path
+
+    xml_lang, xml_product, xml_docset, xml_deliverable = extract_xml_components(
+        deliverable
+    )
+    (
+        path_lang,
+        path_product,
+        path_docset,
+        path_deliverable,
+        page_with_deliv,
+        page_after_deliv,
+    ) = extract_path_components(
+        source_rel_path,
+        local_rel_path,
+        target_dir_dyn=target_dir_dyn,
+        xml_deliverable=xml_deliverable,
+    )
+
+    normalized = normalize_runtime_placeholders(llms_result_dir_dyn)
+    rendered_dir = normalized.format(
+        lang=xml_lang or path_lang,
+        product=xml_product or path_product,
+        docset=xml_docset or path_docset,
+        deliverable=path_deliverable or xml_deliverable,
+    ).strip("/")
+
+    page_rel_path = (
+        page_after_deliv if "{deliverable}" in normalized else page_with_deliv
+    )
+    return Path(rendered_dir) / page_rel_path if rendered_dir else page_rel_path
+
+
 async def process_single_html_file(
     html_file: Path,
     html_dir: Path,
@@ -90,6 +253,9 @@ async def process_single_html_file(
     static_title: str,
     categories: list[str] | None = None,
     only_md: bool = False,
+    deliverable: Deliverable | None = None,
+    llms_result_dir_dyn: str | None = None,
+    target_dir_dyn: str | None = None,
 ) -> str | None:
     """Process an HTML file to generate Markdown and update HTML with link tags."""
     if not html_file.exists():
@@ -103,8 +269,15 @@ async def process_single_html_file(
 
     # Reconstruct the absolute correct logical path (e.g. en-us/sles/16.1/html/DELIV/index.md)
     full_rel_path = Path(deliverable_route) / local_rel_path
+    output_rel_path = resolve_llms_output_rel_path(
+        full_rel_path,
+        local_rel_path,
+        deliverable,
+        llms_result_dir_dyn,
+        target_dir_dyn=target_dir_dyn,
+    )
 
-    md_file = llms_dest / full_rel_path.with_suffix(".md")
+    md_file = llms_dest / output_rel_path.with_suffix(".md")
     md_file.parent.mkdir(parents=True, exist_ok=True)
 
     html_content = html_file.read_text(encoding="utf-8")
@@ -140,7 +313,7 @@ async def process_single_html_file(
     md_file.write_text(full_md, encoding="utf-8")
 
     # The canonical web route for the hrefs
-    md_abs_url = f"/{llms_route_prefix}/{full_rel_path.with_suffix('.md').as_posix()}"
+    md_abs_url = f"/{llms_route_prefix}/{output_rel_path.with_suffix('.md').as_posix()}"
 
     if not only_md:
         llmstxt_abs_url = f"/{llms_route_prefix}/llms.txt"
@@ -160,6 +333,8 @@ async def generate_llmstxt(
     llms_exclude_extra: list[str] | None = None,
     only_md: bool = False,
     html_dir: Path | str | None = None,
+    llms_result_dir_dyn: str | None = None,
+    target_dir_dyn: str | None = None,
 ) -> None:
     """Generate Markdown and llms.txt files from the HTML output directory."""
     if not build_llmstxt:
@@ -221,6 +396,9 @@ async def generate_llmstxt(
                 static_title=static_title,
                 categories=categories,
                 only_md=only_md,
+                deliverable=deliverable,
+                llms_result_dir_dyn=llms_result_dir_dyn,
+                target_dir_dyn=target_dir_dyn,
             )
 
         pipeline = stream.iterate(html_files) | pipe.map(process_file, ordered=False, task_limit=10)

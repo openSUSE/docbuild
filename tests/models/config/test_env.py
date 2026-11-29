@@ -11,7 +11,7 @@ import tomlkit
 from docbuild.cli.cmd_config.init import config_table
 from docbuild.config.app import normalize_runtime_placeholders
 import docbuild.models.config.env as env_mod
-from docbuild.models.config.env import EnvConfig
+from docbuild.models.config.env import EnvConfig, EnvPaths
 
 # --- Fixture Setup ---
 
@@ -716,3 +716,107 @@ def test_envconfig_target_base_dir_default_is_local(
     config = EnvConfig.from_dict(data)
 
     assert not target_is_remote(config.paths.target.target_base_dir)
+
+
+def test_envconfig_llms_result_dir_dyn_default_is_none(
+    mock_valid_raw_env_data: dict[str, Any],
+) -> None:
+    """Test that paths.llms_result_dir_dyn defaults to None."""
+    config = EnvConfig.from_dict(mock_valid_raw_env_data)
+    assert config.paths.llms_result_dir_dyn is None
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        (
+            "{{lang}}/{{product}}/{{docset}}/{{deliverable}}",
+            "{{lang}}/{{product}}/{{docset}}/{{deliverable}}",
+        ),
+        ("{{lang}}/{{product}}", "{{lang}}/{{product}}"),
+        ("custom/output", "custom/output"),
+        ("{general.name}/{{lang}}", "doc-example-com/{{lang}}"),
+    ],
+)
+def test_envconfig_llms_result_dir_dyn_valid(
+    mock_valid_raw_env_data: dict[str, Any],
+    template: str,
+    expected: str,
+) -> None:
+    """Test that valid paths.llms_result_dir_dyn templates are accepted."""
+    data = mock_valid_raw_env_data.copy()
+    data["paths"]["llms_result_dir_dyn"] = template
+
+    config = EnvConfig.from_dict(data)
+
+    assert config.paths.llms_result_dir_dyn == expected
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "{{lang}}/{{unknown}}",
+        "{{lang}}/{{builddir}}",
+        "{{}}",
+        "{unknown}",
+        "{lang}",
+        "{{lang}",
+        "{{{lang}}}",
+        "{{{{lang}}}}",
+        "",
+        "   ",
+        "/abs/{{lang}}",
+        "../../etc/{{lang}}",
+        "./{{lang}}",
+        "sub\\{{lang}}",
+    ],
+)
+def test_envconfig_llms_result_dir_dyn_invalid_rejected(
+    mock_valid_raw_env_data: dict[str, Any],
+    template: str,
+) -> None:
+    """Test that unknown or malformed placeholders fail early during config validation."""
+    data = mock_valid_raw_env_data.copy()
+    data["paths"]["llms_result_dir_dyn"] = template
+
+    with pytest.raises(ValidationError):
+        EnvConfig.from_dict(data)
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "{{lang}}/{{unknown}}",
+        "{{lang}}/{{builddir}}",
+        "{{}}",
+        "{unknown}",
+        "{lang}",
+        "{lang}/{product}",
+        "{{lang}",
+        "{{{lang}}}",
+        "",
+        "   ",
+        "/abs/{{lang}}",
+        "../../etc/{{lang}}",
+        "sub\\{{lang}}",
+    ],
+)
+def test_envpaths_llms_result_dir_dyn_invalid_rejected(template: str) -> None:
+    """Test that EnvPaths directly rejects unknown or malformed placeholders."""
+    with pytest.raises(ValidationError):
+        EnvPaths(llms_result_dir_dyn=template)
+
+
+def test_envconfig_llms_result_dir_dyn_toml_round_trip(
+    mock_valid_raw_env_data: dict[str, Any],
+) -> None:
+    """Keep configured llms_result_dir_dyn intact through TOML serialization and reload."""
+    template = "{{lang}}/{{product}}/{{docset}}/{{deliverable}}"
+    data = mock_valid_raw_env_data.copy()
+    data["paths"]["llms_result_dir_dyn"] = template
+
+    config = EnvConfig.from_dict(data)
+    toml_text = tomlkit.dumps(config_table(config.model_dump(mode="json")))
+    reloaded = EnvConfig.from_dict(tomllib.loads(toml_text))
+
+    assert reloaded.paths.llms_result_dir_dyn == template

@@ -1,0 +1,1 @@
+Added ``paths.llms_result_dir_dyn`` to customize the Markdown output subdirectory using ``{{lang}}``, ``{{product}}``, ``{{docset}}``, and ``{{deliverable}}`` placeholders with early config validation.

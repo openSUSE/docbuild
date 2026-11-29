@@ -8,6 +8,7 @@ import pytest
 
 from docbuild.cli.cmd_build import build, cmd_run
 from docbuild.cli.cmd_build.cmd_run import run
+from docbuild.cli.cmd_cli import cli
 from docbuild.cli.context import DocBuildContext
 from docbuild.models.config.env import EnvConfig
 from docbuild.utils import sysdeps
@@ -70,3 +71,41 @@ def test_run_sitemap_after_success(build_result, options, expected):
         )
     else:
         generate.assert_not_awaited()
+
+
+def test_run_forwards_llms_result_dir_dyn():
+    """Verify 'docbuild build run' forwards paths.llms_result_dir_dyn to build_process."""
+    template = "{{lang}}/{{product}}/{{docset}}/{{deliverable}}"
+    env = EnvConfig.from_dict({"paths": {"llms_result_dir_dyn": template}})
+    context = DocBuildContext(envconfig=env)
+
+    with (
+        patch.object(sysdeps, "check_dependencies", return_value=[]),
+        patch.object(cmd_run, "build_process", new_callable=AsyncMock) as process,
+        patch.object(
+            cmd_run, "generate_sitemap_with_progress", new_callable=AsyncMock
+        ),
+    ):
+        process.return_value = 0
+        result = CliRunner().invoke(run, ["--skip-metadata"], obj=context)
+
+    assert result.exit_code == 0, result.output
+    assert process.call_args.kwargs["llms_result_dir_dyn"] == template
+
+
+def test_run_invalid_llms_result_dir_dyn_fails_early():
+    """Verify 'docbuild build run' rejects unknown placeholders before building."""
+    with patch.object(cmd_run, "build_process", new_callable=AsyncMock) as process:
+        result = CliRunner().invoke(
+            cli,
+            [
+                "-C",
+                "paths.llms_result_dir_dyn={{lang}}/{{bogus}}",
+                "build",
+                "run",
+            ],
+        )
+
+    assert result.exit_code != 0
+    assert "bogus" in result.output
+    process.assert_not_awaited()

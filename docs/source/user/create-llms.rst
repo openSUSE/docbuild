@@ -34,6 +34,17 @@ Before you run the command, make sure you have the following:
   * ``paths.llmstxt_dir``: The subdirectory for the Markdown files and the index.
     The default is :file:`docs`.
     A relative path is resolved against ``target_base_dir``.
+  * ``paths.llms_result_dir_dyn``: Optional dynamic directory template for
+    generated Markdown files inside ``llmstxt_dir``.
+    Supports ``{{lang}}``, ``{{product}}``, ``{{docset}}``, and
+    ``{{deliverable}}`` placeholders.
+    For example, ``"{{lang}}/{{product}}/{{docset}}/{{deliverable}}"`` places
+    ``DC-SLES-compose`` under :file:`en-us/sles/16.1/SLES-compose/index.md`
+    instead of keeping the :file:`html/` directory.
+    When unset, the HTML directory layout is preserved.
+    Omitting distinguishing placeholders (such as ``{{lang}}``,
+    ``{{product}}``, or ``{{deliverable}}``) can cause outputs from different
+    deliverables to overwrite each other.
 
 Excluding files from LLM output
 -------------------------------

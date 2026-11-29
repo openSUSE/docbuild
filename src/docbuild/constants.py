@@ -257,9 +257,14 @@ SYSTEM_DEPENDENCIES: Final[dict[str, DependencySpec]] = {
 }
 
 RUNTIME_PLACEHOLDERS: frozenset[str] = frozenset(
-    {"builddir", "dcfile", "output", "product", "docset", "lang", "format"}
+    {"builddir", "dcfile", "deliverable", "output", "product", "docset", "lang", "format"}
 )
 """Set of placeholder names that are resolved at runtime by the build system."""
+
+LLMS_RESULT_DIR_PLACEHOLDERS: Final[frozenset[str]] = frozenset(
+    {"lang", "product", "docset", "deliverable"}
+)
+"""Set of dynamic placeholder names allowed in ``paths.llms_result_dir_dyn``."""
 
 ESCAPE_REGEX: Final[re.Pattern[str]] = re.compile(
     r"\{\{(?P<runtime>" + "|".join(sorted(RUNTIME_PLACEHOLDERS)) + r")\}\}|\{\{|\}\}"
