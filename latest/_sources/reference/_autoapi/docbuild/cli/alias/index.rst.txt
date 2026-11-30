@@ -7,6 +7,10 @@ docbuild.cli.alias
 
    Small Click group supporting aliases for docbuild subcommands.
 
+   Use :class:`AliasGroup` as the ``cls`` of a Click group. Its subcommands
+   can then also be called by a short alias, for example
+   :command:`docbuild cache ls` for :command:`docbuild cache list`.
+
 
 
 Classes

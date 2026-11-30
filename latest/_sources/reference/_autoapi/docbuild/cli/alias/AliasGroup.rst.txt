@@ -11,10 +11,34 @@ docbuild.cli.alias.AliasGroup
 
    Register aliases while keeping canonical command names authoritative.
 
+   An alias is another name for a subcommand. If an alias has the same name
+   as a real command, the real command wins. The help output shows each
+   command once, with its aliases in parentheses.
+
+   >>> group = AliasGroup(name="cache")
+   >>> @group.command(name="list", aliases=["ls"])
+   ... def list_cmd():
+   ...     pass
+   >>> ctx = click.Context(group)
+   >>> group.get_command(ctx, "ls").name
+   'list'
+   >>> group.get_command(ctx, "unknown") is None
+   True
+
 
    .. py:method:: add_command(cmd: click.Command, name: str | None = None, aliases: str | collections.abc.Sequence[str] = ()) -> None
 
       Register a command with one alias or a sequence of aliases.
+
+      :param cmd: The command to register.
+      :param name: The name of the command. If it is ``None``, the name
+          of ``cmd`` is used.
+      :param aliases: One alias as a string, or a sequence of aliases.
+
+      >>> group = AliasGroup(name="portal")
+      >>> group.add_command(click.Command("list"), aliases="ls")
+      >>> group.get_command(click.Context(group), "ls").name
+      'list'
 
 
 
@@ -22,16 +46,47 @@ docbuild.cli.alias.AliasGroup
 
       Decorate a subcommand, optionally registering alternative names.
 
+      :param args: Positional arguments for :meth:`click.Group.command`.
+      :param aliases: One alias as a string, or a sequence of aliases.
+      :param kwargs: Keyword arguments for :meth:`click.Group.command`.
+      :return: A decorator that creates the command and registers it
+          together with its aliases.
+
 
 
    .. py:method:: get_command(ctx: click.Context, cmd_name: str) -> click.Command | None
 
       Look up canonical commands before resolving aliases.
 
+      :param ctx: The Click context.
+      :param cmd_name: The command name or alias to look up.
+      :return: The command, or ``None`` if no command or alias has
+          this name.
+
+      >>> group = AliasGroup(name="config")
+      >>> group.add_command(click.Command("list"), aliases="ls")
+      >>> group.add_command(click.Command("ls"))
+      >>> group.get_command(click.Context(group), "ls").name
+      'ls'
+
 
 
    .. py:method:: format_commands(ctx: click.Context, formatter: click.HelpFormatter) -> None
 
       Show each visible command once, with its effective aliases.
+
+      Hidden commands are left out. An alias with the same name as a real
+      command is not shown, because that name calls the real command.
+
+      :param ctx: The Click context.
+      :param formatter: The formatter that writes the help text.
+
+      >>> group = AliasGroup(name="cache")
+      >>> group.add_command(click.Command("list", help="List the cache."), aliases="ls")
+      >>> formatter = click.HelpFormatter()
+      >>> group.format_commands(click.Context(group), formatter)
+      >>> print(formatter.getvalue(), end="")
+      Commands:
+        list (ls)  List the cache.
 
 
