@@ -1,4 +1,4 @@
-"""Environment configuration for rsync exclusions."""
+"""Environment configuration for rsync options and exclusions."""
 
 import tomllib
 
@@ -7,6 +7,9 @@ import pytest
 
 from docbuild.constants import DEFAULT_RSYNC_EXCLUDES
 from docbuild.models.config.env import EnvConfig, EnvRsync
+from docbuild.utils.sync import RsyncOptions, rsync
+
+FLAGS = ["archive", "compress", "verbose", "partial"]
 
 
 @pytest.mark.parametrize(
@@ -88,3 +91,38 @@ def test_env_rsync_preserves_significant_pattern_text():
     patterns = ["draft files/", " *.bak", "*.BAK ", "/drafts/**", "?.[ab]"]
     config = EnvRsync(exclude=patterns, exclude_extra=["*.bak"])
     assert config.to_options().exclude == [*patterns, "*.bak"]
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+@pytest.mark.parametrize("value", [True, False])
+def test_env_rsync_flags(flag, value):
+    """Each flag set in TOML must reach the rsync options."""
+    toml = f"[rsync]\n{flag} = {str(value).lower()}"
+    config = EnvConfig.from_dict(tomllib.loads(toml))
+    assert getattr(config.rsync.to_options(), flag) is value
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_env_rsync_flag_defaults(flag):
+    """Omitted flags keep the defaults of the rsync utility."""
+    config = EnvRsync()
+    assert getattr(config, flag) is getattr(RsyncOptions(), flag)
+
+
+def test_env_rsync_default_arguments():
+    """A default config must not change the rsync arguments."""
+    assert EnvRsync().to_options().to_args() == RsyncOptions().to_args()
+
+
+@pytest.mark.parametrize("archive", [True, False])
+async def test_env_rsync_copies_nested_files(tmp_path, archive):
+    """Disabling archive mode must not silently skip the files to transfer."""
+    source = tmp_path / "source"
+    (source / "sub").mkdir(parents=True)
+    (source / "sub" / "page.html").write_text("page", encoding="utf-8")
+    target = tmp_path / "target"
+
+    options = EnvRsync(archive=archive).to_options()
+    await rsync(source, target, content_only=True, options=options)
+
+    assert (target / "sub" / "page.html").read_text(encoding="utf-8") == "page"
