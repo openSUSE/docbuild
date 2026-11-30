@@ -26,6 +26,7 @@ Functions
    docbuild.cli.cmd_portal.cmd_list.group_into_hierarchy
    docbuild.cli.cmd_portal.cmd_list.print_hierarchy
    docbuild.cli.cmd_portal.cmd_list.print_flat
+   docbuild.cli.cmd_portal.cmd_list.find_unknown_product_errors
    docbuild.cli.cmd_portal.cmd_list.validate_docsets_against_xml
    docbuild.cli.cmd_portal.cmd_list.async_list_cmd
    docbuild.cli.cmd_portal.cmd_list.list_cmd
@@ -209,7 +210,12 @@ Module Contents
        Not shown if ``None``.
 
 
-.. py:function:: validate_docsets_against_xml(doctypes: list[docbuild.models.doctype.Doctype], tree: lxml.etree._ElementTree | lxml.etree._Element, console: rich.console.Console) -> None
+.. py:function:: find_unknown_product_errors(doctypes: list[docbuild.models.doctype.Doctype], catalog: docbuild.models.product.ProductCatalog) -> list[str]
+
+   Return formatted error messages for product acronyms missing from *catalog*.
+
+
+.. py:function:: validate_docsets_against_xml(doctypes: list[docbuild.models.doctype.Doctype], tree: lxml.etree._ElementTree | lxml.etree._Element, console: rich.console.Console, catalog: docbuild.models.product.ProductCatalog | None = None) -> None
 
    Dynamically validate that provided docsets exist for their respective products.
 

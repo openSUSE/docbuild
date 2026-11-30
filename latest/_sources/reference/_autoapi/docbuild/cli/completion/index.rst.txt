@@ -11,7 +11,7 @@ docbuild.cli.completion
    module adds value completion for the ``DOCTYPES`` arguments, segment by
    segment (``PRODUCT/DOCSETS/LANGS``):
 
-   * products come from the :class:`~docbuild.models.product.Product` enum,
+   * products come from :class:`~docbuild.models.product.ProductCatalog` (configured via ``[products]`` in ``env.toml``),
    * docsets are read from the portal config of the environment,
    * languages come from :data:`~docbuild.constants.ALLOWED_LANGUAGES`.
 
@@ -27,6 +27,7 @@ Functions
 
    docbuild.cli.completion.collect_docsets
    docbuild.cli.completion.load_portal_tree
+   docbuild.cli.completion.load_product_catalog
    docbuild.cli.completion.complete_doctypes
 
 
@@ -53,6 +54,11 @@ Module Contents
 
    :param ctx: The Click context of the command being completed.
    :return: The parsed portal config, or ``None`` if it cannot be loaded.
+
+
+.. py:function:: load_product_catalog(ctx: click.Context) -> docbuild.models.product.ProductCatalog
+
+   Load the configured ProductCatalog for completion, falling back to defaults.
 
 
 .. py:function:: complete_doctypes(ctx: click.Context, param: click.Parameter, incomplete: str) -> list[click.shell_completion.CompletionItem]

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.doctype.Doctype &#8212; Docbuild Documentation 0.31.1.dev21+g05d4dc13c.d20261129</title>
+    <title>docbuild.models.doctype.Doctype &#8212; Docbuild Documentation 0.31.1.dev22+g2bb222a56.d20261130</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=aab4415b"></script>
+    <script src="../../../../../_static/documentation_options.js?v=fc4afa11"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -557,6 +557,8 @@
 </details></li>
 <li class="toctree-l3"><a class="reference internal" href="../path/index.html">docbuild.models.path</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../product/index.html">docbuild.models.product</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="../product/ProductInfo.html">docbuild.models.product.ProductInfo</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../product/ProductCatalog.html">docbuild.models.product.ProductCatalog</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../product/StrEnumMeta.html">docbuild.models.product.StrEnumMeta</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../product/BaseProductEnum.html">docbuild.models.product.BaseProductEnum</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../product/Product.html">docbuild.models.product.Product</a></li>
@@ -724,7 +726,6 @@ Default to English (<code class="docutils literal notranslate"><span class="pre"
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">doctype</span> <span class="o">=</span> <span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/15-SP6@supported/en-us,de-de&quot;</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">doctype</span><span class="o">.</span><span class="n">product</span>
 <span class="go">&lt;Product.sles: &#39;sles&#39;&gt;</span>
-<span class="go">&lt;Product.sles: &#39;SUSE Linux Enterprise Server&#39;&gt;</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">doctype</span><span class="o">.</span><span class="n">docset</span>
 <span class="go">[&#39;15-SP6&#39;]</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">doctype</span><span class="o">.</span><span class="n">lifecycle</span><span class="o">.</span><span class="n">name</span>

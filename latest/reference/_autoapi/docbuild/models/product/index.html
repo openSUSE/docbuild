@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.product &#8212; Docbuild Documentation 0.31.1.dev21+g05d4dc13c.d20261129</title>
+    <title>docbuild.models.product &#8212; Docbuild Documentation 0.31.1.dev22+g2bb222a56.d20261130</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=aab4415b"></script>
+    <script src="../../../../../_static/documentation_options.js?v=fc4afa11"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -60,7 +60,7 @@
     <link rel="icon" href="../../../../../_static/favicon.ico"/>
     <link rel="index" title="Index" href="../../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../../search.html" />
-    <link rel="next" title="docbuild.models.product.StrEnumMeta" href="StrEnumMeta.html" />
+    <link rel="next" title="docbuild.models.product.ProductInfo" href="ProductInfo.html" />
     <link rel="prev" title="docbuild.models.path" href="../path/index.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
@@ -557,6 +557,8 @@
 </details></li>
 <li class="toctree-l3"><a class="reference internal" href="../path/index.html">docbuild.models.path</a></li>
 <li class="toctree-l3 current active has-children"><a aria-current="page" class="current reference internal" href="#">docbuild.models.product</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="ProductInfo.html">docbuild.models.product.ProductInfo</a></li>
+<li class="toctree-l4"><a class="reference internal" href="ProductCatalog.html">docbuild.models.product.ProductCatalog</a></li>
 <li class="toctree-l4"><a class="reference internal" href="StrEnumMeta.html">docbuild.models.product.StrEnumMeta</a></li>
 <li class="toctree-l4"><a class="reference internal" href="BaseProductEnum.html">docbuild.models.product.BaseProductEnum</a></li>
 <li class="toctree-l4"><a class="reference internal" href="Product.html">docbuild.models.product.Product</a></li>
@@ -692,13 +694,19 @@
                   
   <section id="module-docbuild.models.product">
 <span id="docbuild-models-product"></span><h1>docbuild.models.product<a class="headerlink" href="#module-docbuild.models.product" title="Link to this heading">#</a></h1>
-<p>Products for the docbuild application.</p>
+<p>Product definitions and read-only catalog for the docbuild application.</p>
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <div class="toctree-wrapper compound">
 </div>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="ProductInfo.html#docbuild.models.product.ProductInfo" title="docbuild.models.product.ProductInfo"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ProductInfo</span></code></a></p></td>
+<td><p>Immutable representation of a single product.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="ProductCatalog.html#docbuild.models.product.ProductCatalog" title="docbuild.models.product.ProductCatalog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">ProductCatalog</span></code></a></p></td>
+<td><p>Read-only collection of known products keyed by canonical acronym.</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="StrEnumMeta.html#docbuild.models.product.StrEnumMeta" title="docbuild.models.product.StrEnumMeta"><code class="xref py py-obj docutils literal notranslate"><span class="pre">StrEnumMeta</span></code></a></p></td>
 <td><p>Custom metaclass for StrEnum to allow attribute-style access.</p></td>
 </tr>
@@ -711,6 +719,26 @@
 </tbody>
 </table>
 </div>
+</section>
+<section id="functions">
+<h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.models.product.normalize_product_acronym" title="docbuild.models.product.normalize_product_acronym"><code class="xref py py-obj docutils literal notranslate"><span class="pre">normalize_product_acronym</span></code></a>(acronym) → str</p></td>
+<td><p>Normalize a product acronym to canonical lowercase hyphenated form.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="module-contents">
+<h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="docbuild.models.product.normalize_product_acronym">
+<span class="sig-prename descclassname"><span class="pre">docbuild.models.product.</span></span><span class="sig-name descname"><span class="pre">normalize_product_acronym</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">acronym</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.product.normalize_product_acronym" title="Link to this definition">#</a></dt>
+<dd><p>Normalize a product acronym to canonical lowercase hyphenated form.</p>
+</dd></dl>
+
 </section>
 </section>
 
@@ -734,11 +762,11 @@
       </div>
     </a>
     <a class="right-next"
-       href="StrEnumMeta.html"
+       href="ProductInfo.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">docbuild.models.product.StrEnumMeta</p>
+        <p class="prev-next-title">docbuild.models.product.ProductInfo</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -762,6 +790,11 @@
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.product.normalize_product_acronym"><code class="docutils literal notranslate"><span class="pre">normalize_product_acronym()</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 

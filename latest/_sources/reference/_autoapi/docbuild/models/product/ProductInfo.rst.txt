@@ -1,0 +1,13 @@
+docbuild.models.product.ProductInfo
+===================================
+
+.. py:class:: docbuild.models.product.ProductInfo
+
+   Immutable representation of a single product.
+
+
+   .. py:method:: __str__() -> str
+
+      Return the product's full display name.
+
+

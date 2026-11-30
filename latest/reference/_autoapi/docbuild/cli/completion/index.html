@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.cli.completion &#8212; Docbuild Documentation 0.31.1.dev21+g05d4dc13c.d20261129</title>
+    <title>docbuild.cli.completion &#8212; Docbuild Documentation 0.31.1.dev22+g2bb222a56.d20261130</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=aab4415b"></script>
+    <script src="../../../../../_static/documentation_options.js?v=fc4afa11"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -557,6 +557,8 @@
 </details></li>
 <li class="toctree-l3"><a class="reference internal" href="../../models/path/index.html">docbuild.models.path</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../models/product/index.html">docbuild.models.product</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../models/product/ProductInfo.html">docbuild.models.product.ProductInfo</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../models/product/ProductCatalog.html">docbuild.models.product.ProductCatalog</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../models/product/StrEnumMeta.html">docbuild.models.product.StrEnumMeta</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../models/product/BaseProductEnum.html">docbuild.models.product.BaseProductEnum</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../models/product/Product.html">docbuild.models.product.Product</a></li>
@@ -697,7 +699,7 @@
 module adds value completion for the <code class="docutils literal notranslate"><span class="pre">DOCTYPES</span></code> arguments, segment by
 segment (<code class="docutils literal notranslate"><span class="pre">PRODUCT/DOCSETS/LANGS</span></code>):</p>
 <ul class="simple">
-<li><p>products come from the <a class="reference internal" href="../../models/product/Product.html#docbuild.models.product.Product" title="docbuild.models.product.Product"><code class="xref py py-class docutils literal notranslate"><span class="pre">Product</span></code></a> enum,</p></li>
+<li><p>products come from <a class="reference internal" href="../../models/product/ProductCatalog.html#docbuild.models.product.ProductCatalog" title="docbuild.models.product.ProductCatalog"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProductCatalog</span></code></a> (configured via <code class="docutils literal notranslate"><span class="pre">[products]</span></code> in <code class="docutils literal notranslate"><span class="pre">env.toml</span></code>),</p></li>
 <li><p>docsets are read from the portal config of the environment,</p></li>
 <li><p>languages come from <a class="reference internal" href="../../constants/index.html#docbuild.constants.ALLOWED_LANGUAGES" title="docbuild.constants.ALLOWED_LANGUAGES"><code class="xref py py-data docutils literal notranslate"><span class="pre">ALLOWED_LANGUAGES</span></code></a>.</p></li>
 </ul>
@@ -713,7 +715,10 @@ configuration falls back to the wildcard <code class="docutils literal notransla
 <tr class="row-even"><td><p><a class="reference internal" href="#docbuild.cli.completion.load_portal_tree" title="docbuild.cli.completion.load_portal_tree"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_portal_tree</span></code></a>(ctx) → lxml.etree._ElementTree | None</p></td>
 <td><p>Load the portal config referenced by the environment config.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.cli.completion.complete_doctypes" title="docbuild.cli.completion.complete_doctypes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">complete_doctypes</span></code></a>(ctx, param, incomplete) → list[click.shell_completion.CompletionItem]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.cli.completion.load_product_catalog" title="docbuild.cli.completion.load_product_catalog"><code class="xref py py-obj docutils literal notranslate"><span class="pre">load_product_catalog</span></code></a>(ctx) → docbuild.models.product.ProductCatalog</p></td>
+<td><p>Load the configured ProductCatalog for completion, falling back to defaults.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.cli.completion.complete_doctypes" title="docbuild.cli.completion.complete_doctypes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">complete_doctypes</span></code></a>(ctx, param, incomplete) → list[click.shell_completion.CompletionItem]</p></td>
 <td><p>Complete a doctype (<code class="docutils literal notranslate"><span class="pre">PRODUCT/DOCSETS/LANGS</span></code>) segment by segment.</p></td>
 </tr>
 </tbody>
@@ -757,6 +762,12 @@ from the command line are honored.</p>
 <dd class="field-even"><p>The parsed portal config, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if it cannot be loaded.</p>
 </dd>
 </dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="docbuild.cli.completion.load_product_catalog">
+<span class="sig-prename descclassname"><span class="pre">docbuild.cli.completion.</span></span><span class="sig-name descname"><span class="pre">load_product_catalog</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ctx</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://click.palletsprojects.com/en/latest/api/#click.Context" title="(in Click v8.6.x)"><span class="pre">click.Context</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../../models/product/ProductCatalog.html#docbuild.models.product.ProductCatalog" title="docbuild.models.product.ProductCatalog"><span class="pre">docbuild.models.product.ProductCatalog</span></a></span></span><a class="headerlink" href="#docbuild.cli.completion.load_product_catalog" title="Link to this definition">#</a></dt>
+<dd><p>Load the configured ProductCatalog for completion, falling back to defaults.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -832,6 +843,7 @@ from the command line are honored.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.cli.completion.collect_docsets"><code class="docutils literal notranslate"><span class="pre">collect_docsets()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.cli.completion.load_portal_tree"><code class="docutils literal notranslate"><span class="pre">load_portal_tree()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.cli.completion.load_product_catalog"><code class="docutils literal notranslate"><span class="pre">load_product_catalog()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.cli.completion.complete_doctypes"><code class="docutils literal notranslate"><span class="pre">complete_doctypes()</span></code></a></li>
 </ul>
 </li>

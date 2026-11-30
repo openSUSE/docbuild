@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.config.xml.checks &#8212; Docbuild Documentation 0.31.1.dev21+g05d4dc13c.d20261129</title>
+    <title>docbuild.config.xml.checks &#8212; Docbuild Documentation 0.31.1.dev22+g2bb222a56.d20261130</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../../_static/documentation_options.js?v=aab4415b"></script>
+    <script src="../../../../../../_static/documentation_options.js?v=fc4afa11"></script>
     <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -557,6 +557,8 @@
 </details></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../models/path/index.html">docbuild.models.path</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../../models/product/index.html">docbuild.models.product</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../../models/product/ProductInfo.html">docbuild.models.product.ProductInfo</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../../models/product/ProductCatalog.html">docbuild.models.product.ProductCatalog</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../models/product/StrEnumMeta.html">docbuild.models.product.StrEnumMeta</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../models/product/BaseProductEnum.html">docbuild.models.product.BaseProductEnum</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../../models/product/Product.html">docbuild.models.product.Product</a></li>
@@ -766,6 +768,9 @@
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#docbuild.config.xml.checks.check_deliverable_reference" title="docbuild.config.xml.checks.check_deliverable_reference"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_deliverable_reference</span></code></a>(tree) → collections.abc.Iterator[CheckResult]</p></td>
 <td><p>Check deliverable reference targets and nesting constraints.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.config.xml.checks.check_unknown_product_ids" title="docbuild.config.xml.checks.check_unknown_product_ids"><code class="xref py py-obj docutils literal notranslate"><span class="pre">check_unknown_product_ids</span></code></a>(tree[, catalog]) → collections.abc.Iterator[CheckResult]</p></td>
+<td><p>Check that <code class="docutils literal notranslate"><span class="pre">&lt;product</span> <span class="pre">xml:id=&quot;...&quot;&gt;</span></code> entries match known products.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1116,6 +1121,14 @@ satisfied.</p>
 </dl>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="docbuild.config.xml.checks.check_unknown_product_ids">
+<span class="sig-prename descclassname"><span class="pre">docbuild.config.xml.checks.</span></span><span class="sig-name descname"><span class="pre">check_unknown_product_ids</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tree</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">lxml.etree._Element</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">lxml.etree._ElementTree</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">catalog</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../../models/product/ProductCatalog.html#docbuild.models.product.ProductCatalog" title="docbuild.models.product.ProductCatalog"><span class="pre">docbuild.models.product.ProductCatalog</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><span class="pre">collections.abc.Iterator</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="CheckResult.html#docbuild.config.xml.checks.CheckResult" title="docbuild.config.xml.checks.CheckResult"><span class="pre">CheckResult</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.config.xml.checks.check_unknown_product_ids" title="Link to this definition">#</a></dt>
+<dd><p>Check that <code class="docutils literal notranslate"><span class="pre">&lt;product</span> <span class="pre">xml:id=&quot;...&quot;&gt;</span></code> entries match known products.</p>
+<p>Catches typos in product IDs (such as <code class="docutils literal notranslate"><span class="pre">slse</span></code> instead of <code class="docutils literal notranslate"><span class="pre">sles</span></code>) against
+the configured product catalog and suggests close matches.</p>
+</dd></dl>
+
 </section>
 </section>
 
@@ -1187,6 +1200,7 @@ satisfied.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.config.xml.checks.has_circular_reference"><code class="docutils literal notranslate"><span class="pre">has_circular_reference()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.config.xml.checks.check_reference_nesting"><code class="docutils literal notranslate"><span class="pre">check_reference_nesting()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.config.xml.checks.check_deliverable_reference"><code class="docutils literal notranslate"><span class="pre">check_deliverable_reference()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.config.xml.checks.check_unknown_product_ids"><code class="docutils literal notranslate"><span class="pre">check_unknown_product_ids()</span></code></a></li>
 </ul>
 </li>
 </ul>

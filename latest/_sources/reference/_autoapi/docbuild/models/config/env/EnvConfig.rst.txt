@@ -81,6 +81,23 @@ docbuild.models.config.env.EnvConfig
 
 
 
+   .. py:attribute:: products
+      :type:  dict[str, str]
+      :value: None
+
+
+      Mapping of product acronyms to full product names.
+
+
+
+   .. py:property:: product_catalog
+      :type: docbuild.models.product.ProductCatalog
+
+
+      Return an immutable :class:`ProductCatalog` for this environment.
+
+
+
    .. py:method:: from_dict(data: dict[str, Any]) -> Self
       :classmethod:
 
