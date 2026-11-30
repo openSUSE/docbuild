@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.cache &#8212; Docbuild Documentation 0.31.1.dev25+gbfda4772d.d20261130</title>
+    <title>docbuild.models.cache &#8212; Docbuild Documentation 0.31.1.dev26+g3d95051e9.d20261130</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=781784a0"></script>
+    <script src="../../../../../_static/documentation_options.js?v=33769661"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -699,6 +699,10 @@
   <section id="module-docbuild.models.cache">
 <span id="docbuild-models-cache"></span><h1>docbuild.models.cache<a class="headerlink" href="#module-docbuild.models.cache" title="Link to this heading">#</a></h1>
 <p>Caching related classes.</p>
+<p>The <a class="reference internal" href="Cache.html#docbuild.models.cache.Cache" title="docbuild.models.cache.Cache"><code class="xref py py-class docutils literal notranslate"><span class="pre">Cache</span></code></a> class stores the hashes of the source files of a
+deliverable and the hash of the environment config.
+The metadata step compares the cache of the last run with a new one.
+If both are equal, it skips the DAPS call for that deliverable.</p>
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <div class="toctree-wrapper compound">

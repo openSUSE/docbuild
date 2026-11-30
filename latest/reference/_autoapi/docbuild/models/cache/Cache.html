@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.cache.Cache &#8212; Docbuild Documentation 0.31.1.dev25+gbfda4772d.d20261130</title>
+    <title>docbuild.models.cache.Cache &#8212; Docbuild Documentation 0.31.1.dev26+g3d95051e9.d20261130</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=781784a0"></script>
+    <script src="../../../../../_static/documentation_options.js?v=33769661"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -705,40 +705,136 @@
 <dt class="sig sig-object py" id="docbuild.models.cache.Cache">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">docbuild.models.cache.</span></span><span class="sig-name descname"><span class="pre">Cache</span></span><a class="headerlink" href="#docbuild.models.cache.Cache" title="Link to this definition">#</a></dt>
 <dd><p>Represent an immutable cache of source files and environment config.</p>
+<p>Two caches are equal if their <a class="reference internal" href="#docbuild.models.cache.Cache.combined_hash" title="docbuild.models.cache.Cache.combined_hash"><code class="xref py py-attr docutils literal notranslate"><span class="pre">combined_hash</span></code></a> values match.
+So a changed file or a changed environment config makes them different.
+The class is frozen, so a cache cannot be changed after it is created.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">old</span> <span class="o">=</span> <span class="n">Cache</span><span class="p">(</span><span class="n">env_config_hash</span><span class="o">=</span><span class="s2">&quot;abc&quot;</span><span class="p">,</span> <span class="n">file_hashes</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;a.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;1&quot;</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">new</span> <span class="o">=</span> <span class="n">Cache</span><span class="p">(</span><span class="n">env_config_hash</span><span class="o">=</span><span class="s2">&quot;abc&quot;</span><span class="p">,</span> <span class="n">file_hashes</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;a.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;2&quot;</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">old</span> <span class="o">==</span> <span class="n">new</span>
+<span class="go">False</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">old</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">new</span><span class="p">)</span>
+<span class="go">{&#39;a.xml&#39;}</span>
+</pre></div>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.cache.Cache.env_config_hash">
+<span class="sig-name descname"><span class="pre">env_config_hash</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.cache.Cache.env_config_hash" title="Link to this definition">#</a></dt>
+<dd><p>The hash of the environment config.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.cache.Cache.file_hashes">
+<span class="sig-name descname"><span class="pre">file_hashes</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#docbuild.models.cache.Cache.file_hashes" title="Link to this definition">#</a></dt>
+<dd><p>Map of each relative file path to the hash of its content.</p>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.cache.Cache.from_json">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_json</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Self</span></span></span><a class="headerlink" href="#docbuild.models.cache.Cache.from_json" title="Link to this definition">#</a></dt>
 <dd><p>Load the cache from a JSON file. Returns an empty cache on failure.</p>
+<p>The file holds the keys <code class="docutils literal notranslate"><span class="pre">env_config_hash</span></code> and <code class="docutils literal notranslate"><span class="pre">dependencies</span></code>.
+A missing key gets an empty value.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>path</strong> – The path of the JSON file.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The loaded cache. If the file does not exist, cannot be read
+or is not valid JSON, an empty cache.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Cache</span><span class="o">.</span><span class="n">from_json</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="s2">&quot;does-not-exist.json&quot;</span><span class="p">))</span>
+<span class="go">Cache(env_config_hash=&#39;&#39;, file_hashes={})</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.cache.Cache.to_json">
 <span class="sig-name descname"><span class="pre">to_json</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#docbuild.models.cache.Cache.to_json" title="Link to this definition">#</a></dt>
 <dd><p>Save the cache to a JSON file.</p>
+<p>Missing parent directories are created.
+The file hashes are stored under the key <code class="docutils literal notranslate"><span class="pre">dependencies</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>path</strong> – The path of the JSON file.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – If the directory or the file cannot be written.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">cache</span> <span class="o">=</span> <span class="n">Cache</span><span class="p">(</span><span class="n">env_config_hash</span><span class="o">=</span><span class="s2">&quot;abc&quot;</span><span class="p">,</span> <span class="n">file_hashes</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;a.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;1&quot;</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">TemporaryDirectory</span><span class="p">()</span> <span class="k">as</span> <span class="n">tmpdir</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">tmpdir</span><span class="p">)</span> <span class="o">/</span> <span class="s2">&quot;cache&quot;</span> <span class="o">/</span> <span class="s2">&quot;DC-test.cache.json&quot;</span>
+<span class="gp">... </span>    <span class="n">cache</span><span class="o">.</span><span class="n">to_json</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+<span class="gp">... </span>    <span class="n">Cache</span><span class="o">.</span><span class="n">from_json</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">==</span> <span class="n">cache</span>
+<span class="go">True</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.cache.Cache.combined_hash">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">combined_hash</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.cache.Cache.combined_hash" title="Link to this definition">#</a></dt>
 <dd><p>A single hash representing the state of all files and the environment.</p>
+<p>It is the SHA-256 hash of the environment config hash and all file
+hashes. The file hashes are sorted by their path first, so the order
+in <a class="reference internal" href="#docbuild.models.cache.Cache.file_hashes" title="docbuild.models.cache.Cache.file_hashes"><code class="xref py py-attr docutils literal notranslate"><span class="pre">file_hashes</span></code></a> does not matter.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The hash as a hexadecimal string.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">=</span> <span class="n">Cache</span><span class="p">(</span><span class="n">env_config_hash</span><span class="o">=</span><span class="s2">&quot;abc&quot;</span><span class="p">,</span> <span class="n">file_hashes</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;a.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;b.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;2&quot;</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">b</span> <span class="o">=</span> <span class="n">Cache</span><span class="p">(</span><span class="n">env_config_hash</span><span class="o">=</span><span class="s2">&quot;abc&quot;</span><span class="p">,</span> <span class="n">file_hashes</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;b.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;2&quot;</span><span class="p">,</span> <span class="s2">&quot;a.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;1&quot;</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">a</span><span class="o">.</span><span class="n">combined_hash</span> <span class="o">==</span> <span class="n">b</span><span class="o">.</span><span class="n">combined_hash</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">combined_hash</span><span class="p">)</span>
+<span class="go">64</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.cache.Cache.__hash__">
 <span class="sig-name descname"><span class="pre">__hash__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></span><a class="headerlink" href="#docbuild.models.cache.Cache.__hash__" title="Link to this definition">#</a></dt>
 <dd><p>Return hash of this cache based on combined_hash.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The hash of <a class="reference internal" href="#docbuild.models.cache.Cache.combined_hash" title="docbuild.models.cache.Cache.combined_hash"><code class="xref py py-attr docutils literal notranslate"><span class="pre">combined_hash</span></code></a>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.cache.Cache.__eq__">
 <span class="sig-name descname"><span class="pre">__eq__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#docbuild.models.cache.Cache.__eq__" title="Link to this definition">#</a></dt>
 <dd><p>Two caches are equal if their combined hashes match.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>other</strong> – The object to compare with.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if the combined hashes match, <code class="docutils literal notranslate"><span class="pre">False</span></code> if not.
+<a class="reference external" href="https://docs.python.org/3/builtins/constants.html#NotImplemented" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">NotImplemented</span></code></a> if <code class="docutils literal notranslate"><span class="pre">other</span></code> is not a <code class="xref py py-class docutils literal notranslate"><span class="pre">Cache</span></code>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.cache.Cache.files">
 <span class="sig-name descname"><span class="pre">files</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#frozenset" title="(in Python v3.15)"><span class="pre">frozenset</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.models.cache.Cache.files" title="Link to this definition">#</a></dt>
 <dd><p>Return a frozenset of all relative file paths in the cache.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The relative paths, which are the keys of <a class="reference internal" href="#docbuild.models.cache.Cache.file_hashes" title="docbuild.models.cache.Cache.file_hashes"><code class="xref py py-attr docutils literal notranslate"><span class="pre">file_hashes</span></code></a>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">Cache</span><span class="p">(</span><span class="n">env_config_hash</span><span class="o">=</span><span class="s2">&quot;abc&quot;</span><span class="p">,</span> <span class="n">file_hashes</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;b.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;2&quot;</span><span class="p">,</span> <span class="s2">&quot;a.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;1&quot;</span><span class="p">})</span><span class="o">.</span><span class="n">files</span><span class="p">())</span>
+<span class="go">[&#39;a.xml&#39;, &#39;b.xml&#39;]</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -747,6 +843,21 @@
 <dd><p>Compare this cache with another.</p>
 <p>Returns a comprehensive set of all files that have been added,
 removed, or modified.</p>
+<p>The environment config hash is not compared.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>other</strong> – The cache to compare with.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The relative paths of all added, removed or modified files.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">old</span> <span class="o">=</span> <span class="n">Cache</span><span class="p">(</span><span class="n">env_config_hash</span><span class="o">=</span><span class="s2">&quot;abc&quot;</span><span class="p">,</span> <span class="n">file_hashes</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;a.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;b.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;2&quot;</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">new</span> <span class="o">=</span> <span class="n">Cache</span><span class="p">(</span><span class="n">env_config_hash</span><span class="o">=</span><span class="s2">&quot;abc&quot;</span><span class="p">,</span> <span class="n">file_hashes</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;a.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="s2">&quot;b.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;3&quot;</span><span class="p">,</span> <span class="s2">&quot;c.xml&quot;</span><span class="p">:</span> <span class="s2">&quot;4&quot;</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">sorted</span><span class="p">(</span><span class="n">old</span><span class="o">.</span><span class="n">diff</span><span class="p">(</span><span class="n">new</span><span class="p">))</span>
+<span class="go">[&#39;b.xml&#39;, &#39;c.xml&#39;]</span>
+</pre></div>
+</div>
 </dd></dl>
 
 </dd></dl>
@@ -801,6 +912,8 @@ removed, or modified.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.cache.Cache"><code class="docutils literal notranslate"><span class="pre">docbuild.models.cache.Cache</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.cache.Cache.env_config_hash"><code class="docutils literal notranslate"><span class="pre">docbuild.models.cache.Cache.env_config_hash</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.cache.Cache.file_hashes"><code class="docutils literal notranslate"><span class="pre">docbuild.models.cache.Cache.file_hashes</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.cache.Cache.from_json"><code class="docutils literal notranslate"><span class="pre">docbuild.models.cache.Cache.from_json()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.cache.Cache.to_json"><code class="docutils literal notranslate"><span class="pre">docbuild.models.cache.Cache.to_json()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.cache.Cache.combined_hash"><code class="docutils literal notranslate"><span class="pre">docbuild.models.cache.Cache.combined_hash</span></code></a></li>
