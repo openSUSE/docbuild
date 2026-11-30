@@ -246,10 +246,10 @@ async def find_unmatched_doctypes(
 
 
 def report_unmatched_doctypes(unmatched: list[Doctype]) -> None:
-    """Print an error for each doctype that matches no deliverables."""
+    """Print an error for each doctype that matches no DC deliverables."""
     for dt in unmatched:
         console_err.print(
-            f"[error]No deliverables found for doctype:[/] {escape(str(dt))}"
+            f"[error]No buildable (DC) deliverables found for doctype:[/] {escape(str(dt))}"
         )
 
 

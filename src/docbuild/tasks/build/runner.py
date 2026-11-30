@@ -310,6 +310,7 @@ async def process(
         return 1
 
     if unmatched:
+        log.error("No matched deliverables for %s", unmatched)
         return 1
 
     log.info("All deliverables built successfully and synced to target!")

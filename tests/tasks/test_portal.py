@@ -66,7 +66,7 @@ def test_report_unmatched_doctypes() -> None:
 
     messages = [c.args[0] for c in mock_console.print.call_args_list]
     assert len(messages) == 2
-    assert all("No deliverables found for doctype" in m for m in messages)
+    assert all("No buildable (DC) deliverables found for doctype" in m for m in messages)
     assert "16.0" in messages[0]
     assert "17.0" in messages[1]
 

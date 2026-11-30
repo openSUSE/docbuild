@@ -10,6 +10,7 @@ from docbuild.cli.cmd_build import build, cmd_run
 from docbuild.cli.cmd_build.cmd_run import run
 from docbuild.cli.context import DocBuildContext
 from docbuild.models.config.env import EnvConfig
+from docbuild.models.doctype import Doctype
 from docbuild.utils import sysdeps
 
 
@@ -76,6 +77,7 @@ def test_run_unmatched_doctype_aborts_early():
     """Abort before metadata and build when a doctype matches nothing."""
     env = EnvConfig.from_dict({})
     context = DocBuildContext(envconfig=env)
+    unmatched = [Doctype.from_str("sles/16.0/en-us")]
     with (
         patch.object(sysdeps, "check_dependencies", return_value=[]),
         patch.object(
@@ -88,11 +90,11 @@ def test_run_unmatched_doctype_aborts_early():
             cmd_run, "generate_sitemap_with_progress", new_callable=AsyncMock
         ) as generate,
     ):
-        find_unmatched.return_value = ["sles/16.0@unknown/en-us"]
+        find_unmatched.return_value = unmatched
         result = CliRunner().invoke(run, ["sles/16.0/en-us"], obj=context)
 
     assert result.exit_code == 1, result.output
-    report.assert_called_once_with(["sles/16.0@unknown/en-us"])
+    report.assert_called_once_with(unmatched)
     metadata.assert_not_awaited()
     process.assert_not_awaited()
     generate.assert_not_awaited()
