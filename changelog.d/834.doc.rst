@@ -1,0 +1,1 @@
+Improved the docstrings of the validators and serializers in :mod:`docbuild.models.manifest` (related to :gh:`327`).
