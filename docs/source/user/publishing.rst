@@ -101,4 +101,5 @@ defaults:
 
 The settings apply to :command:`docbuild build run` and
 :command:`docbuild publish run`. With ``archive = false``, directories are
-still copied recursively, but symbolic links are skipped.
+still copied recursively, but permissions, timestamps, and ownership are not
+preserved, and symbolic links are skipped.

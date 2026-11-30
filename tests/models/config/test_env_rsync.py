@@ -9,7 +9,11 @@ from docbuild.constants import DEFAULT_RSYNC_EXCLUDES
 from docbuild.models.config.env import EnvConfig, EnvRsync
 from docbuild.utils.sync import RsyncOptions, rsync
 
-FLAGS = ["archive", "compress", "verbose", "partial"]
+FLAGS = [
+    name
+    for name, field_info in EnvRsync.model_fields.items()
+    if field_info.annotation is bool and hasattr(RsyncOptions, name)
+]
 
 
 @pytest.mark.parametrize(
@@ -40,6 +44,8 @@ def test_env_rsync_exclusions(settings, expected):
         {"exclude_extra": [False]},
         {"exclude": None},
         {"unknown": []},
+        {"archive": "not-a-boolean"},
+        {"compress": [123]},
     ],
 )
 def test_env_rsync_rejects_invalid_settings(settings):
@@ -60,9 +66,21 @@ def test_env_rsync_defaults_are_independent():
 
 def test_env_rsync_roundtrip():
     """Serialized settings preserve replacement and extension behavior."""
-    config = EnvRsync(exclude=[], exclude_extra=["*.tmp"])
+    config = EnvRsync(
+        exclude=[],
+        exclude_extra=["*.tmp"],
+        archive=False,
+        compress=True,
+        verbose=True,
+        partial=True,
+    )
     restored = EnvRsync.model_validate(config.model_dump())
+    assert restored.archive is False
+    assert restored.compress is True
+    assert restored.verbose is True
+    assert restored.partial is True
     assert restored.to_options().exclude == ["*.tmp"]
+    assert restored.to_options().recursive is True
 
 
 @pytest.mark.parametrize("field", ["exclude", "exclude_extra"])

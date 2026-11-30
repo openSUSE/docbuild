@@ -814,24 +814,28 @@ class EnvRsync(BaseModel):
 
     archive: bool = Field(
         default=True,
+        title="Archive Mode",
         description="Use rsync archive mode to keep permissions, times, and ownership.",
     )
     """Enable archive mode (``-a``)."""
 
     compress: bool = Field(
         default=False,
+        title="Compress Transfer Data",
         description="Compress file data during the transfer.",
     )
     """Compress during the transfer (``-z``)."""
 
     verbose: bool = Field(
         default=False,
+        title="Verbose Output",
         description="Increase the rsync output.",
     )
     """Increase verbosity (``-v``)."""
 
     partial: bool = Field(
         default=False,
+        title="Keep Partial Files",
         description="Keep partially transferred files.",
     )
     """Keep partially transferred files (``--partial``)."""
@@ -877,7 +881,7 @@ class EnvRsync(BaseModel):
             partial=self.partial,
             exclude=[*self.exclude, *self.exclude_extra],
             # Without -a, rsync skips directories and still exits successfully.
-            extra_args=[] if self.archive else ["-r"],
+            recursive=not self.archive,
         )
 
 
