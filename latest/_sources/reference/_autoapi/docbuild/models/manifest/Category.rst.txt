@@ -38,6 +38,18 @@ docbuild.models.manifest.Category
 
       Reset the rank counter.
 
+      After the reset, the next category gets the rank 1.
+
+      For example:
+
+      .. code-block:: python
+
+          >>> Category.reset_rank()
+          >>> Category(categoryId="about").rank
+          1
+          >>> Category(categoryId="install").rank
+          2
+
 
 
    .. py:method:: from_xml_node(node: lxml.etree._Element) -> collections.abc.Generator[Self, None, None]

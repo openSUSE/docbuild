@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.manifest.Category &#8212; Docbuild Documentation 0.31.1.dev24+g28132c6d6.d20261130</title>
+    <title>docbuild.models.manifest.Category &#8212; Docbuild Documentation 0.31.1.dev25+gbfda4772d.d20261130</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=2f1cc4bf"></script>
+    <script src="../../../../../_static/documentation_options.js?v=781784a0"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -732,6 +732,15 @@
 <dt class="sig sig-object py" id="docbuild.models.manifest.Category.reset_rank">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">reset_rank</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#docbuild.models.manifest.Category.reset_rank" title="Link to this definition">#</a></dt>
 <dd><p>Reset the rank counter.</p>
+<p>After the reset, the next category gets the rank 1.</p>
+<p>For example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Category</span><span class="o">.</span><span class="n">reset_rank</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Category</span><span class="p">(</span><span class="n">categoryId</span><span class="o">=</span><span class="s2">&quot;about&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">rank</span>
+<span class="go">1</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Category</span><span class="p">(</span><span class="n">categoryId</span><span class="o">=</span><span class="s2">&quot;install&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">rank</span>
+<span class="go">2</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
