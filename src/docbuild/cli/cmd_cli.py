@@ -37,6 +37,7 @@ from .cmd_cache import cache
 from .cmd_check import cmd_check
 from .cmd_config import config
 from .cmd_doctor import doctor
+from .cmd_help import help_topics
 from .cmd_metadata import metadata
 from .cmd_portal import portal
 from .cmd_publish import publish
@@ -513,8 +514,12 @@ def cli(
     :param app_overrides: A tuple of key-value strings to override app config.
     :param kwargs: Additional keyword arguments.
     """  # noqa: D301
-    # Bootstrapping must also work without loading existing configuration.
-    if ctx.resilient_parsing or ctx.meta.get("config_init"):
+    # Configuration setup and help topics must work before config is valid.
+    if (
+        ctx.resilient_parsing
+        or ctx.meta.get("config_init")
+        or ctx.invoked_subcommand == "help"
+    ):
         return
 
     # 2. Check if the user is asking for help ANYWHERE in the command
@@ -611,6 +616,7 @@ cli.add_command(cache)
 cli.add_command(config)
 cli.add_command(cmd_check)
 cli.add_command(doctor)
+cli.add_command(help_topics)
 cli.add_command(repo)
 cli.add_command(metadata)
 cli.add_command(portal)

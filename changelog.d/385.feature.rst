@@ -1,0 +1,2 @@
+Added ``docbuild help`` with quick guides to environment and application
+configuration, portal XML, doctype syntax, and logging.
