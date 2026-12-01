@@ -17,7 +17,7 @@ In case you have installed different Python versions using :command:`uv python i
 Help topics
 -----------
 
-Run :command:`docbuild help` to list short guides to common topics. For example,
+Run :command:`docbuild help` to list short explanations of common topics. For example,
 :command:`docbuild help envconfig` (or :command:`docbuild help env`) explains
 where Docbuild looks for environment configuration. Other topics are
 ``appconfig`` (``app``), ``portalxml`` (``xml``), ``doctypes``, and ``logs``.

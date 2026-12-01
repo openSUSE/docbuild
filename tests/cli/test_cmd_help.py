@@ -12,22 +12,42 @@ from docbuild.cli.cmd_cli import cli
             "envconfig",
             "Environment configuration",
             "env.production.toml",
-            "config-files.html",
+            "user/concepts/config-files.html",
         ),
-        ("appconfig", "Application configuration", "--app-config", "config-files.html"),
-        ("portalxml", "Portal configuration", "<docset>", "portal-config/index.html"),
-        ("doctypes", "Doctype syntax", "sles/15-SP6/en-us", "concepts/doctypes.html"),
-        ("logs", "Logging", "paths.tmp.log_dir", "config/view.html"),
+        (
+            "appconfig",
+            "Application configuration",
+            "--app-config",
+            "user/concepts/config-files.html",
+        ),
+        (
+            "portalxml",
+            "Portal configuration",
+            "<docset>",
+            "user/portal-config/index.html",
+        ),
+        (
+            "doctypes",
+            "Doctype syntax",
+            "sles/15-SP6/en-us",
+            "user/concepts/doctypes.html",
+        ),
+        (
+            "logs",
+            "Logging",
+            "paths.tmp.log_dir",
+            "user/config/view.html#config-viewing-flat",
+        ),
     ],
 )
 def test_help_topic(runner, topic, title, detail, doc_path):
-    result = runner.invoke(cli, ["help", topic])
+    result = runner.invoke(cli, ["help", topic], env={"COLUMNS": "120"})
 
     assert result.exit_code == 0, result.output
     assert f"Topic: {title}" in result.output
     assert detail in result.output
     assert "See also" in result.output
-    assert doc_path in result.output
+    assert f"https://opensuse.github.io/docbuild/latest/{doc_path}" in result.output
 
 
 @pytest.mark.parametrize(

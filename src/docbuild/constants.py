@@ -38,6 +38,9 @@ DOCBUILD_BANNER: Final[str] = """
 APP_NAME: str = "docbuild"
 """The name of the application, used in paths and config files."""
 
+DOCS_BASE_URL: Final[str] = "https://opensuse.github.io/docbuild/latest"
+"""Base URL for the current Docbuild documentation."""
+
 DEFAULT_ENV_NAME = "default-env"
 """The default server name used in the application configuration."""
 
