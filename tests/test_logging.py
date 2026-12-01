@@ -136,7 +136,9 @@ def test_resolve_class_stdlib():
 
 def test_setup_logging_opens_file_on_first_record(tmp_path):
     """Start the listener and create a log file only after a record is emitted."""
-    setup_logging(2, tmp_path)
+    log_dir = tmp_path / "logs"
+    log_dir.mkdir()
+    setup_logging(2, log_dir)
 
     listener = _LOGGING_STATE["listener"].get()
     handlers = _LOGGING_STATE["handlers"].get()
@@ -146,19 +148,21 @@ def test_setup_logging_opens_file_on_first_record(tmp_path):
         isinstance(h, logging.FileHandler) for h in handlers
     )
 
-    assert not list(tmp_path.iterdir())
+    assert not list(log_dir.iterdir())
 
     logging.getLogger(APP_NAME).warning("First file log record")
     shutdown_logging()
 
-    files = list(tmp_path.glob(f"{APP_NAME}_*.log"))
+    files = list(log_dir.glob(f"{APP_NAME}_*.log"))
     assert len(files) == 1
     assert "First file log record" in files[0].read_text(encoding="utf-8")
 
 
 def test_console_only_logging_skips_configured_file_handlers(tmp_path, capsys):
     """Print diagnostics without opening default or custom log files."""
-    custom_log = tmp_path / "custom.log"
+    log_dir = tmp_path / "logs"
+    log_dir.mkdir()
+    custom_log = log_dir / "custom.log"
     user_config = {
         "logging": {
             "handlers": {
@@ -172,7 +176,7 @@ def test_console_only_logging_skips_configured_file_handlers(tmp_path, capsys):
     shutdown_logging()
 
     assert "Console diagnostic" in capsys.readouterr().err
-    assert not list(tmp_path.iterdir())
+    assert not list(log_dir.iterdir())
 
 
 def test_setup_logging_bad_formatter(monkeypatch, tmp_path):
