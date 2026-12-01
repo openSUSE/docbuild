@@ -1,0 +1,67 @@
+.. _cmd_zip:
+
+Creating ZIP Archives
+=====================
+
+Some readers want to download the documentation of a product and read it offline.
+:command:`docbuild build zip` packs the built HTML, single-HTML and PDF output into ZIP archives for them.
+
+Requirements
+------------
+
+Before you run the command, make sure you have the following:
+
+* A completed documentation build in the target directory.
+  The command reads the existing output and does not rebuild the documentation.
+  See :ref:`build-deliverables` for details.
+* The following settings in your ENV config:
+
+  * ``paths.main_portal_config``: The portal config that lists the deliverables.
+  * ``paths.target.target_base_dir``: The directory that contains your built deliverables.
+  * ``paths.target.target_dir_dyn``: The directory of a docset below ``target_base_dir``.
+
+Running the command
+-------------------
+
+Pass one or more doctypes, or use ``--all`` for all supported docsets in all languages:
+
+.. code-block:: console
+   :caption: Create the ZIP archive for SLES 16.0 in English
+
+   $ docbuild build zip sles/16.0/en-us
+
+.. code-block:: console
+   :caption: Create the ZIP archives for all supported docsets
+
+   $ docbuild build zip --all
+
+You cannot use doctypes and ``--all`` together.
+
+What the archive contains
+-------------------------
+
+Each product, docset and language gets its own archive.
+The archive is stored in the docset directory, for example :file:`en-us/sles/16.0/sles-16.0-en-us.zip`.
+It contains one root folder with the HTML, single-HTML and PDF output:
+
+.. code-block:: text
+   :caption: Structure of :file:`sles-16.0-en-us.zip`
+
+   sles-16.0-en-us/
+   ├── html/
+   ├── single-html/
+   └── pdf/
+
+Only formats that are enabled for at least one deliverable of the docset are added.
+An existing archive is replaced only when the new one is complete.
+
+Handling of errors and symlinks
+-------------------------------
+
+The command checks all doctypes and builds first.
+If a doctype matches no deliverables in the portal config, it reports the doctype and creates no archive.
+If the output of an enabled format is missing or empty, it lists the missing directories and creates no archive.
+
+Symlinks in the build output are followed, even when they point outside the target directory.
+The archive stores the real file under the name of the link, so it never contains a link.
+A broken symlink or a symlink loop stops the command with an error.

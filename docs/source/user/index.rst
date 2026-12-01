@@ -26,3 +26,4 @@
    build
    publishing
    create-llms
+   create-zip
