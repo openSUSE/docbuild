@@ -1,0 +1,1 @@
+Improved the docstrings of the :class:`~docbuild.models.homepage.Homepage` class and its parts in :mod:`docbuild.models.homepage` (related to :gh:`327`).
