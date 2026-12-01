@@ -16,6 +16,7 @@ Attributes
 
    docbuild.constants.DEFAULT_RSYNC_EXCLUDES
    docbuild.constants.APP_NAME
+   docbuild.constants.DOCS_BASE_URL
    docbuild.constants.DEFAULT_ENV_NAME
    docbuild.constants.DEFAULT_LANG
    docbuild.constants.ALLOWED_LANGUAGES
@@ -100,6 +101,14 @@ Module Contents
 
 
    The name of the application, used in paths and config files.
+
+
+.. py:data:: DOCS_BASE_URL
+   :type:  Final[str]
+   :value: 'https://opensuse.github.io/docbuild/latest'
+
+
+   Base URL for the current Docbuild documentation.
 
 
 .. py:data:: DEFAULT_ENV_NAME
