@@ -24,6 +24,16 @@ where Docbuild looks for environment configuration. Other topics are
 Each topic links to the full documentation and works without loading the
 configuration files.
 
+Command logs
+------------
+
+Docbuild writes file logs for :command:`docbuild build index`,
+:command:`docbuild build llms`, :command:`docbuild build run`,
+:command:`docbuild build sitemap`, :command:`docbuild metadata run`, and
+:command:`docbuild publish run`. The default log file opens when the first
+record is written. Routine commands such as :command:`docbuild config list`
+display diagnostics in the terminal.
+
 Command aliases
 ---------------
 
