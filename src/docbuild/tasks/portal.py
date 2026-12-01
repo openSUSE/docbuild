@@ -2,6 +2,7 @@
 
 import asyncio
 from dataclasses import dataclass
+import inspect
 import logging
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -13,6 +14,8 @@ from ..cli.console import console_err, console_out
 from ..config.xml.checks import CheckResult, register_check
 from ..config.xml.xinclude import parse_xml_with_xinclude_base
 from ..constants import XML_NS
+from ..models.doctype import Doctype
+from ..models.product import ProductCatalog
 from ..utils.decorators import RegistryDecorator
 from ..utils.shell import run_command
 
@@ -149,17 +152,23 @@ async def validate_rng(
 
 async def run_python_checks(
     tree: etree._ElementTree,
+    catalog: ProductCatalog | None = None,
 ) -> list[tuple[str, CheckResult]]:
     """Run all registered Python-based checks against a parsed XML tree.
 
     :param tree: The parsed XML element tree.
+    :param catalog: Optional product catalog used to validate product IDs.
     :return: A list of tuples containing check names and their results.
     """
     check_results = []
     for check in registry.registry:
         try:
+            accepts_catalog = "catalog" in inspect.signature(check).parameters
             # Call check which now returns a generator
-            generator = await asyncio.to_thread(check, tree)
+            if accepts_catalog:
+                generator = await asyncio.to_thread(check, tree, catalog)
+            else:
+                generator = await asyncio.to_thread(check, tree)
             # Collect all results from the generator
             for result in generator:
                 check_results.append((check.__name__, result))
@@ -212,17 +221,51 @@ async def parse_portal_config(filepath: Path | str) -> etree._ElementTree:
     return await asyncio.to_thread(parse_xml_with_xinclude_base, filepath)
 
 
+async def find_unmatched_doctypes(
+    main_portal_config: Path,
+    doctypes: tuple[Doctype, ...] | list[Doctype],
+) -> list[Doctype]:
+    """Return the doctypes that match no buildable deliverables.
+
+    :param main_portal_config: Path to the main portal config.
+    :param doctypes: The doctypes to check.
+    :return: The doctypes without any DC deliverable, in input order.
+    """
+    # Local import: the metadata package imports this module.
+    from .metadata.deliverables import get_deliverable_from_doctype
+
+    if not doctypes:
+        return []
+    # Own parse: get_deliverable_from_doctype adds synthetic nodes to the tree.
+    root = await parse_portal_config(main_portal_config)
+    return [
+        dt
+        for dt in doctypes
+        if not any(d.xml.is_dc for d in get_deliverable_from_doctype(root, dt))
+    ]
+
+
+def report_unmatched_doctypes(unmatched: list[Doctype]) -> None:
+    """Print an error for each doctype that matches no DC deliverables."""
+    for dt in unmatched:
+        console_err.print(
+            f"[error]No buildable (DC) deliverables found for doctype:[/] {escape(str(dt))}"
+        )
+
+
 async def run_checks_and_display(
     tree: etree._ElementTree,
     verbose: int = 0,
+    catalog: ProductCatalog | None = None,
 ) -> bool:
     """Execute registered Python checks and print formatted results.
 
     :param tree: Parsed XML tree to check.
     :param verbose: Verbosity level (0=disabled, 1=verbose, 2=debug).
+    :param catalog: Optional product catalog used to validate product IDs.
     :returns: True when all checks succeeded (or when no checks are registered).
     """
-    check_results = await run_python_checks(tree)
+    check_results = await run_python_checks(tree, catalog=catalog)
 
     summary_line: str | None = None
     if check_results:
@@ -275,12 +318,14 @@ async def validate_portal_config(
     main_portal_config: Path,
     portal_schema: Path,
     verbose: int = 0,
+    catalog: ProductCatalog | None = None,
 ) -> int:
     """Asynchronous function to process validation.
 
     :param main_portal_config: Path to the main Portal XML configuration file.
     :param portal_schema: Path to the Portal RELAX NG schema file.
     :param verbose: Output verbosity level.
+    :param catalog: Optional product catalog used to validate product IDs.
     :return: 0 if validation passed, 1 if any failures occurred.
     """
     log.debug("Starting validation process for Portal XML config %s", main_portal_config)
@@ -317,7 +362,10 @@ async def validate_portal_config(
     console_out.print("[header]Stage 2 (Python checks):[/] [success]success[/]")
 
     # Run custom Python checks only after RNG validation and XML parsing succeeded.
-    checks_passed = await run_checks_and_display(tree, verbose)
+    if catalog is not None:
+        checks_passed = await run_checks_and_display(tree, verbose, catalog=catalog)
+    else:
+        checks_passed = await run_checks_and_display(tree, verbose)
 
     if verbose > 0:  # pragma: no cover
         status = "successfully validated" if checks_passed else "failed validation"
