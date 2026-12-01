@@ -10,10 +10,10 @@ import zipfile
 from lxml import etree  # type: ignore
 import pytest
 
+from docbuild.constants import ALL_SUPPORTED_DELIVERABLES
+from docbuild.exceptions import ZipArchiveError
 from docbuild.models.doctype import Doctype
 from docbuild.tasks.build.zip import (
-    ALL_SUPPORTED,
-    ZipArchiveError,
     ZipTarget,
     collect_zip_targets,
     create_zip_archive,
@@ -121,7 +121,10 @@ def test_collect_zip_targets_all_supported(
 ) -> None:
     """Only supported docsets with HTML or PDF output are collected."""
     targets = collect_zip_targets(
-        portal_root, [Doctype.from_str(ALL_SUPPORTED)], tmp_path, TARGET_DIR_DYN
+        portal_root,
+        [Doctype.from_str(ALL_SUPPORTED_DELIVERABLES)],
+        tmp_path,
+        TARGET_DIR_DYN,
     )
 
     # sles/15-SP6 is unsupported and sled/16.0 only builds EPUB
@@ -173,12 +176,12 @@ def test_collect_zip_targets_skips_non_dc(tmp_path: Path) -> None:
 
 def test_find_missing_builds(target: ZipTarget) -> None:
     """Missing and empty format directories are reported."""
-    assert find_missing_builds([target]) == []
+    assert find_missing_builds([target], None) == []
 
     (target.target_dir / "pdf/admin.pdf").unlink()
     other = ZipTarget("sles", "15", "en-us", target.target_dir.parent / "15", ("html",))
 
-    assert find_missing_builds([target, other]) == [
+    assert find_missing_builds([target, other], None) == [
         target.target_dir / "pdf",
         other.target_dir / "html",
     ]
@@ -190,18 +193,18 @@ def test_find_missing_builds_format_links(target: ZipTarget) -> None:
     html_dir.rename(target.target_dir / "html-real")
     html_dir.symlink_to(target.target_dir / "html-real")
 
-    assert find_missing_builds([target]) == []
+    assert find_missing_builds([target], None) == []
 
     html_dir.unlink()
     html_dir.symlink_to(target.target_dir / "does-not-exist")
 
     with pytest.raises(ZipArchiveError, match="Broken symlink"):
-        find_missing_builds([target])
+        find_missing_builds([target], None)
 
 
 def test_create_zip_archive(target: ZipTarget) -> None:
     """The archive has one root folder with the format folders inside."""
-    zip_path = create_zip_archive(target)
+    zip_path = create_zip_archive(target, None)
 
     assert zip_path == target.zip_path
     assert read_names(zip_path) == [
@@ -219,7 +222,7 @@ def test_create_zip_archive_single_html(target: ZipTarget) -> None:
         "sles", "16.0", "en-us", target.target_dir, ("html", "single-html", "pdf")
     )
 
-    assert read_names(create_zip_archive(target)) == [
+    assert read_names(create_zip_archive(target, None)) == [
         "sles-16.0-en-us/html/admin/index.html",
         "sles-16.0-en-us/pdf/admin.pdf",
         "sles-16.0-en-us/single-html/admin/index.html",
@@ -229,7 +232,7 @@ def test_create_zip_archive_single_html(target: ZipTarget) -> None:
 def test_create_zip_archive_follows_outside_links(
     target: ZipTarget, tmp_path: Path
 ) -> None:
-    """Links outside the target directory are stored as real files."""
+    """Without a trusted root, links to anywhere are stored as real files."""
     outside = tmp_path / "outside"
     (outside / "images").mkdir(parents=True)
     (outside / "images/logo.svg").write_text("<svg/>")
@@ -238,7 +241,7 @@ def test_create_zip_archive_follows_outside_links(
     (html_dir / "images").symlink_to(outside / "images", target_is_directory=True)
     (html_dir / "style.css").symlink_to(outside / "style.css")
 
-    zip_path = create_zip_archive(target)
+    zip_path = create_zip_archive(target, None)
 
     assert read_names(zip_path) == [
         "sles-16.0-en-us/html/admin/index.html",
@@ -258,7 +261,7 @@ def test_create_zip_archive_broken_link(target: ZipTarget) -> None:
     (target.target_dir / "html/missing.css").symlink_to("does-not-exist.css")
 
     with pytest.raises(ZipArchiveError, match="Broken symlink"):
-        create_zip_archive(target)
+        create_zip_archive(target, None)
 
     assert target.zip_path.read_bytes() == b"old archive"
     assert not list(target.target_dir.glob(".*.tmp"))
@@ -269,7 +272,7 @@ def test_create_zip_archive_write_error(tmp_path: Path) -> None:
     target = ZipTarget("sles", "16.0", "en-us", tmp_path / "missing", ("html",))
 
     with pytest.raises(ZipArchiveError, match="Cannot create"):
-        create_zip_archive(target)
+        create_zip_archive(target, None)
 
 
 def test_iter_archive_files_broken_root_link(tmp_path: Path) -> None:
@@ -277,7 +280,7 @@ def test_iter_archive_files_broken_root_link(tmp_path: Path) -> None:
     (tmp_path / "html").symlink_to(tmp_path / "does-not-exist")
 
     with pytest.raises(ZipArchiveError, match="Broken symlink"):
-        list(iter_archive_files(tmp_path / "html", "root"))
+        list(iter_archive_files(tmp_path / "html", "root", None))
 
 
 def test_iter_archive_files_self_link(tmp_path: Path) -> None:
@@ -285,7 +288,7 @@ def test_iter_archive_files_self_link(tmp_path: Path) -> None:
     (tmp_path / "self").symlink_to(tmp_path / "self")
 
     with pytest.raises(ZipArchiveError, match="Symlink loop"):
-        list(iter_archive_files(tmp_path, "root"))
+        list(iter_archive_files(tmp_path, "root", None))
 
 
 def test_iter_archive_files_directory_loop(tmp_path: Path) -> None:
@@ -294,7 +297,7 @@ def test_iter_archive_files_directory_loop(tmp_path: Path) -> None:
     (tmp_path / "sub/up").symlink_to("..", target_is_directory=True)
 
     with pytest.raises(ZipArchiveError, match="Symlink loop"):
-        list(iter_archive_files(tmp_path, "root"))
+        list(iter_archive_files(tmp_path, "root", None))
 
 
 @pytest.mark.parametrize(
@@ -320,7 +323,7 @@ def test_iter_archive_files_resolve_errors(
     monkeypatch.setattr(Path, "resolve", fake_resolve)
 
     with pytest.raises(ZipArchiveError, match=message):
-        list(iter_archive_files(tmp_path, "root"))
+        list(iter_archive_files(tmp_path, "root", None))
 
 
 def test_iter_archive_files_skips_special_files(tmp_path: Path) -> None:
@@ -328,7 +331,7 @@ def test_iter_archive_files_skips_special_files(tmp_path: Path) -> None:
     os.mkfifo(tmp_path / "pipe")
     (tmp_path / "file.txt").write_text("text")
 
-    names = [name for _, name in iter_archive_files(tmp_path, "root")]
+    names = [name for _, name in iter_archive_files(tmp_path, "root", None)]
 
     assert names == ["root/file.txt"]
 
@@ -343,9 +346,122 @@ def test_iter_archive_files_same_target_twice(tmp_path: Path) -> None:
     (source / "one").symlink_to(shared, target_is_directory=True)
     (source / "two").symlink_to(shared, target_is_directory=True)
 
-    names = [name for _, name in iter_archive_files(source, "root")]
+    names = [name for _, name in iter_archive_files(source, "root", None)]
 
     assert names == ["root/one/a.txt", "root/two/a.txt"]
+
+
+def test_find_missing_builds_only_empty_directories(target: ZipTarget) -> None:
+    """A format directory with only empty directories has nothing to archive."""
+    pdf_dir = target.target_dir / "pdf"
+    (pdf_dir / "admin.pdf").unlink()
+    (pdf_dir / "empty").mkdir()
+
+    assert find_missing_builds([target], None) == [pdf_dir]
+
+
+def test_iter_archive_files_rejects_links_outside_root(tmp_path: Path) -> None:
+    """A link that leaves the trusted root stops the walk."""
+    root = tmp_path / "target"
+    (root / "html").mkdir(parents=True)
+    (tmp_path / "secret.txt").write_text("secret")
+    (root / "html/secret.txt").symlink_to(tmp_path / "secret.txt")
+
+    with pytest.raises(ZipArchiveError, match="points outside the target directory"):
+        list(iter_archive_files(root / "html", "root", root.resolve()))
+
+
+def test_iter_archive_files_rejects_root_link_outside(tmp_path: Path) -> None:
+    """A format directory that links outside the trusted root is rejected."""
+    root = tmp_path / "target"
+    root.mkdir()
+    (tmp_path / "elsewhere").mkdir()
+    (tmp_path / "elsewhere/page.html").write_text("<p/>")
+    (root / "html").symlink_to(tmp_path / "elsewhere", target_is_directory=True)
+
+    with pytest.raises(ZipArchiveError, match="points outside the target directory"):
+        list(iter_archive_files(root / "html", "root", root.resolve()))
+
+
+def test_iter_archive_files_rejects_parent_link_outside(tmp_path: Path) -> None:
+    """A symlinked parent directory cannot lead outside the trusted root."""
+    root = tmp_path / "target"
+    root.mkdir()
+    outside = tmp_path / "outside"
+    (outside / "16.0/html").mkdir(parents=True)
+    (outside / "16.0/html/page.html").write_text("<p/>")
+    (root / "sles").symlink_to(outside, target_is_directory=True)
+
+    with pytest.raises(ZipArchiveError, match="points outside the target directory"):
+        list(iter_archive_files(root / "sles/16.0/html", "root", root.resolve()))
+
+
+def test_find_missing_builds_reports_outside_format_link(target: ZipTarget) -> None:
+    """A format directory that links outside is reported as such, not as missing."""
+    outside = target.target_dir.parent.parent / "outside.pdf"
+    outside.write_text("%PDF")
+    pdf_dir = target.target_dir / "pdf"
+    (pdf_dir / "admin.pdf").unlink()
+    pdf_dir.rmdir()
+    pdf_dir.symlink_to(outside)
+    trusted_root = target.target_dir.resolve()
+
+    with pytest.raises(ZipArchiveError, match="points outside the target directory"):
+        find_missing_builds([target], trusted_root)
+
+
+def test_iter_archive_files_allows_links_inside_root(tmp_path: Path) -> None:
+    """A link to another place below the trusted root is followed."""
+    root = tmp_path / "target"
+    (root / "shared").mkdir(parents=True)
+    (root / "shared/style.css").write_text("body {}")
+    (root / "html").mkdir()
+    (root / "html/style.css").symlink_to(root / "shared/style.css")
+
+    names = [
+        name for _, name in iter_archive_files(root / "html", "root", root.resolve())
+    ]
+
+    assert names == ["root/style.css"]
+
+
+def test_create_zip_archive_ignores_planted_tmp_link(target: ZipTarget) -> None:
+    """A symlink at the old temporary path is not written through."""
+    victim = target.target_dir.parent / "victim.txt"
+    victim.write_text("keep me")
+    planted = target.zip_path.with_name(f".{target.zip_path.name}.tmp")
+    planted.symlink_to(victim)
+
+    create_zip_archive(target, None)
+
+    assert victim.read_text() == "keep me"
+    assert zipfile.is_zipfile(target.zip_path)
+    assert [p.name for p in target.target_dir.glob(".*.tmp")] == [planted.name]
+
+
+def test_create_zip_archive_mode_follows_umask(target: ZipTarget) -> None:
+    """The archive gets the normal file mode, not a private one."""
+    umask = os.umask(0)
+    os.umask(umask)
+
+    create_zip_archive(target, None)
+
+    assert stat.S_IMODE(target.zip_path.stat().st_mode) == 0o666 & ~umask
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every file")
+def test_create_zip_archive_read_error(target: ZipTarget) -> None:
+    """A file that cannot be read is reported, and no archive is left."""
+    pdf = target.target_dir / "pdf/admin.pdf"
+    pdf.chmod(0)
+    try:
+        with pytest.raises(ZipArchiveError, match="Cannot create"):
+            create_zip_archive(target, None)
+    finally:
+        pdf.chmod(0o644)
+
+    assert not target.zip_path.exists()
+    assert not list(target.target_dir.glob(".*.tmp"))
 
 
 @pytest.mark.asyncio
@@ -392,6 +508,31 @@ async def test_process_broken_format_link(tmp_path: Path, target: ZipTarget) -> 
         )
 
     assert not target.zip_path.exists()
+
+
+@pytest.mark.asyncio
+async def test_process_external_links_are_opt_in(
+    tmp_path: Path, target: ZipTarget
+) -> None:
+    """External links are an error unless they are allowed."""
+    portal = tmp_path / "portal.xml"
+    portal.write_text(PORTAL_XML, encoding="utf-8")
+    (tmp_path / "style.css").write_text("body {}")
+    (target.target_dir / "html/style.css").symlink_to(tmp_path / "style.css")
+    doctypes = [Doctype.from_str("sles/16.0")]
+
+    with pytest.raises(ZipArchiveError, match="--follow-external-links"):
+        await process(portal, tmp_path / "target", TARGET_DIR_DYN, doctypes)
+    assert not target.zip_path.exists()
+
+    await process(
+        portal,
+        tmp_path / "target",
+        TARGET_DIR_DYN,
+        doctypes,
+        follow_external_links=True,
+    )
+    assert "sles-16.0-en-us/html/style.css" in read_names(target.zip_path)
 
 
 @pytest.mark.asyncio

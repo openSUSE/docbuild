@@ -62,6 +62,16 @@ The command checks all doctypes and builds first.
 If a doctype matches no deliverables in the portal config, it reports the doctype and creates no archive.
 If the output of an enabled format is missing or empty, it lists the missing directories and creates no archive.
 
-Symlinks in the build output are followed, even when they point outside the target directory.
+Symlinks in the build output are followed.
 The archive stores the real file under the name of the link, so it never contains a link.
 A broken symlink or a symlink loop stops the command with an error.
+
+By default, every symlink must point to a file or directory inside the target directory (``paths.target.target_base_dir``).
+A symlink that points outside also stops the command with an error.
+This way, the archive cannot contain other files of the host by mistake.
+If your build output links to files outside on purpose, add them with ``--follow-external-links``:
+
+.. code-block:: console
+   :caption: Create the ZIP archive and follow symlinks to outside files
+
+   $ docbuild build zip --follow-external-links sles/16.0/en-us

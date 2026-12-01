@@ -7,11 +7,13 @@ import errno
 import logging
 import os
 from pathlib import Path
+import secrets
 from typing import Literal
 import zipfile
 
 from lxml import etree  # type: ignore
 
+from ...exceptions import ZipArchiveError
 from ...models.doctype import Doctype
 from ..metadata.deliverables import get_deliverable_from_doctype
 from ..portal import parse_portal_config
@@ -25,13 +27,6 @@ ZIP_FORMATS: tuple[Literal["html", "single-html", "pdf"], ...] = (
     "pdf",
 )
 """The build formats that go into a ZIP archive, in this order."""
-
-ALL_SUPPORTED = "*/*@supported/*"
-"""The doctype that selects all supported docsets in all languages."""
-
-
-class ZipArchiveError(Exception):
-    """Raised when a ZIP archive cannot be created."""
 
 
 @dataclass(frozen=True)
@@ -124,22 +119,30 @@ def collect_zip_targets(
     return targets
 
 
-def find_missing_builds(targets: Iterable[ZipTarget]) -> list[Path]:
-    """Find the format directories that do not exist or are empty.
+def find_missing_builds(
+    targets: Iterable[ZipTarget], trusted_root: Path | None
+) -> list[Path]:
+    """Find the format directories that have no file for the archive.
+
+    A format directory that only holds empty directories counts as missing,
+    because the archive would get nothing from it.
 
     :param targets: The ZIP targets to check.
+    :param trusted_root: The real path that all symlinks must stay below,
+        or ``None`` to follow symlinks to anywhere.
     :return: The missing format directories.
-    :raises ZipArchiveError: If a format directory is a broken link or
-        part of a loop.
+    :raises ZipArchiveError: If a link is broken, part of a loop or points
+        outside ``trusted_root``.
     """
     missing = []
     for target in targets:
         for fmt in target.formats:
             format_dir = target.target_dir / fmt
             if format_dir.is_symlink():
-                # Report a broken link as such, not as a missing build
-                _resolve_link(format_dir)
-            if not format_dir.is_dir() or not any(format_dir.iterdir()):
+                # Report a broken or outside link as such, not as a missing build
+                _resolve_trusted_link(format_dir, trusted_root)
+            files = iter_archive_files(format_dir, fmt, trusted_root)
+            if not format_dir.is_dir() or next(files, None) is None:
                 missing.append(format_dir)
     return missing
 
@@ -167,8 +170,42 @@ def _resolve_link(path: Path) -> Path:
         raise ZipArchiveError(f"Cannot resolve symlink {path}: {err}") from err
 
 
+def _check_trusted(path: Path, real: Path, trusted_root: Path | None) -> None:
+    """Make sure that the real path of ``path`` stays below the trusted root.
+
+    :param path: The path as it appears in the build output.
+    :param real: The real path of ``path``.
+    :param trusted_root: The real path that ``real`` must stay below, or
+        ``None`` to allow every path.
+    :raises ZipArchiveError: If ``real`` is outside ``trusted_root``.
+    """
+    if trusted_root is not None and not real.is_relative_to(trusted_root):
+        raise ZipArchiveError(
+            f"{path} points outside the target directory to {real}. "
+            "Use --follow-external-links to add files from outside."
+        )
+
+
+def _resolve_trusted_link(path: Path, trusted_root: Path | None) -> Path:
+    """Return the real path of a symlink that stays below the trusted root.
+
+    :param path: The symlink to resolve.
+    :param trusted_root: The real path that the link must stay below, or
+        ``None`` to allow links to anywhere.
+    :return: The resolved path.
+    :raises ZipArchiveError: If the link is broken, part of a loop or
+        points outside ``trusted_root``.
+    """
+    real = _resolve_link(path)
+    _check_trusted(path, real, trusted_root)
+    return real
+
+
 def _walk(
-    directory: Path, arcname: str, active: frozenset[Path]
+    directory: Path,
+    arcname: str,
+    active: frozenset[Path],
+    trusted_root: Path | None,
 ) -> Iterator[tuple[Path, str]]:
     """Walk a directory and follow all symlinks.
 
@@ -176,13 +213,19 @@ def _walk(
     :param arcname: The name of ``directory`` inside the archive.
     :param active: The real paths of all directories above ``directory``
         that are still being walked.
+    :param trusted_root: The real path that all symlinks must stay below,
+        or ``None`` to follow symlinks to anywhere.
     :yields: The real path of each file and its name inside the archive.
-    :raises ZipArchiveError: If a link is broken or leads back into a
-        directory that is still being walked.
+    :raises ZipArchiveError: If a link is broken, points outside
+        ``trusted_root`` or leads back into a directory that is still
+        being walked.
     """
-    real_dir = (
-        _resolve_link(directory) if directory.is_symlink() else directory.resolve()
-    )
+    if directory.is_symlink():
+        real_dir = _resolve_trusted_link(directory, trusted_root)
+    else:
+        real_dir = directory.resolve()
+        # A parent directory can be a symlink, too
+        _check_trusted(directory, real_dir, trusted_root)
     if real_dir in active:
         raise ZipArchiveError(f"Symlink loop at {directory} -> {real_dir}")
     active = active | {real_dir}
@@ -193,53 +236,75 @@ def _walk(
     for entry in entries:
         path = Path(entry.path)
         name = f"{arcname}/{entry.name}"
-        real = _resolve_link(path) if entry.is_symlink() else path
+        real = _resolve_trusted_link(path, trusted_root) if entry.is_symlink() else path
 
         if real.is_dir():
-            yield from _walk(path, name, active)
+            yield from _walk(path, name, active, trusted_root)
         elif real.is_file():
             yield real, name
         else:
             log.warning("Skipping special file %s", path)
 
 
-def iter_archive_files(source_dir: Path, arcname: str) -> Iterator[tuple[Path, str]]:
+def iter_archive_files(
+    source_dir: Path, arcname: str, trusted_root: Path | None
+) -> Iterator[tuple[Path, str]]:
     """Iterate over all files below a directory for a ZIP archive.
 
-    Symlinks are followed, even when they point outside the target directory.
-    The archive gets the real file under the name of the link.
-    So the archive never contains a link.
+    Symlinks are followed. The archive gets the real file under the name of
+    the link, so the archive never contains a link.
+    If ``trusted_root`` is set, every link must stay below it. This keeps
+    other files of the host out of the archive.
 
     :param source_dir: The directory to walk, for example the HTML directory.
     :param arcname: The name of ``source_dir`` inside the archive.
+    :param trusted_root: The real path that all symlinks must stay below,
+        or ``None`` to follow symlinks to anywhere.
     :yields: The real path of each file and its name inside the archive,
         sorted by name.
-    :raises ZipArchiveError: If a link is broken or part of a loop.
+    :raises ZipArchiveError: If a link is broken, part of a loop or points
+        outside ``trusted_root``.
     """
-    yield from _walk(source_dir, arcname, frozenset())
+    yield from _walk(source_dir, arcname, frozenset(), trusted_root)
 
 
-def create_zip_archive(target: ZipTarget) -> Path:
+def create_zip_archive(target: ZipTarget, trusted_root: Path | None) -> Path:
     """Create the ZIP archive of one product, docset and language.
 
     The archive has one root folder, ``PRODUCT-DOCSET-LANG``. It holds one
     folder for each format, for example ``html`` and ``pdf``.
-    The archive is first written to a temporary file. It replaces an older
-    archive only when it is complete.
+    The archive is first written to a new temporary file with a random name.
+    It replaces an older archive only when it is complete.
 
     :param target: The ZIP target to create the archive for.
+    :param trusted_root: The real path that all symlinks must stay below,
+        or ``None`` to follow symlinks to anywhere.
     :return: The path of the new ZIP archive.
-    :raises ZipArchiveError: If a link is broken or part of a loop, or if a
-        file cannot be read or written.
+    :raises ZipArchiveError: If a link is broken, part of a loop or points
+        outside ``trusted_root``, or if a file cannot be read or written.
     """
-    tmp_path = target.zip_path.with_name(f".{target.zip_path.name}.tmp")
+    tmp_path = target.zip_path.with_name(
+        f".{target.zip_path.name}.{secrets.token_hex(8)}.tmp"
+    )
     try:
-        with zipfile.ZipFile(
-            tmp_path, "w", compression=zipfile.ZIP_DEFLATED, strict_timestamps=False
-        ) as archive:
+        # O_EXCL fails if anything already exists at the path, including a symlink
+        fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    except OSError as err:
+        raise ZipArchiveError(f"Cannot create {target.zip_path}: {err}") from err
+
+    try:
+        with (
+            os.fdopen(fd, "wb") as tmp_file,
+            zipfile.ZipFile(
+                tmp_file,
+                "w",
+                compression=zipfile.ZIP_DEFLATED,
+                strict_timestamps=False,
+            ) as archive,
+        ):
             for fmt in target.formats:
                 for real_file, arcname in iter_archive_files(
-                    target.target_dir / fmt, f"{target.name}/{fmt}"
+                    target.target_dir / fmt, f"{target.name}/{fmt}", trusted_root
                 ):
                     archive.write(real_file, arcname)
         tmp_path.replace(target.zip_path)
@@ -258,21 +323,27 @@ async def process(
     target_base_dir: Path,
     target_dir_dyn: str,
     doctypes: Iterable[Doctype],
+    follow_external_links: bool = False,
 ) -> list[Path]:
     """Create the ZIP archives for all given doctypes.
 
     All builds are checked first. If one is missing, no archive is created.
+    By default, all symlinks must stay below ``target_base_dir``.
 
     :param main_portal_config: The path of the main portal config.
     :param target_base_dir: The base directory of the build output.
     :param target_dir_dyn: The template for the docset directory below
         ``target_base_dir``.
     :param doctypes: The doctypes to create the archives for.
+    :param follow_external_links: Also follow symlinks that point outside
+        ``target_base_dir``.
     :return: The paths of the new ZIP archives.
     :raises ZipArchiveError: If no deliverable enables a format of
-        :data:`ZIP_FORMATS`, if a build is missing, if a link is broken or
-        part of a loop, or if a file cannot be read or written.
+        :data:`ZIP_FORMATS`, if a build is missing, if a link is broken,
+        part of a loop or points outside ``target_base_dir`` without
+        ``follow_external_links``, or if a file cannot be read or written.
     """
+    trusted_root = None if follow_external_links else target_base_dir.resolve()
     root = await parse_portal_config(main_portal_config)
     doctypes = list(doctypes)
     targets = await asyncio.to_thread(
@@ -284,11 +355,14 @@ async def process(
             + ", ".join(str(dt) for dt in doctypes)
         )
 
-    missing = await asyncio.to_thread(find_missing_builds, targets)
+    missing = await asyncio.to_thread(find_missing_builds, targets, trusted_root)
     if missing:
         raise ZipArchiveError(
             "Missing build output. Build these first:\n"
             + "\n".join(f"  {path}" for path in missing)
         )
 
-    return [await asyncio.to_thread(create_zip_archive, target) for target in targets]
+    return [
+        await asyncio.to_thread(create_zip_archive, target, trusted_root)
+        for target in targets
+    ]

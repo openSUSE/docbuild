@@ -5,8 +5,10 @@ from pathlib import Path
 
 import click
 
+from ...constants import ALL_SUPPORTED_DELIVERABLES
+from ...exceptions import ZipArchiveError
 from ...models.doctype import Doctype
-from ...tasks.build.zip import ALL_SUPPORTED, ZipArchiveError, process
+from ...tasks.build.zip import process
 from ...tasks.portal import find_unmatched_doctypes, report_unmatched_doctypes
 from ..callback import validate_doctypes
 from ..completion import complete_doctypes
@@ -25,8 +27,19 @@ from ..context import DocBuildContext
     default=False,
     help="Create ZIP archives for all supported docsets in all languages.",
 )
+@click.option(
+    "--follow-external-links",
+    is_flag=True,
+    default=False,
+    help="Also add files from symlinks that point outside the target directory.",
+)
 @click.pass_context
-def zip_cmd(ctx: click.Context, doctypes: tuple[Doctype, ...], all_docs: bool) -> None:
+def zip_cmd(
+    ctx: click.Context,
+    doctypes: tuple[Doctype, ...],
+    all_docs: bool,
+    follow_external_links: bool,
+) -> None:
     """Create ZIP archives from the built HTML, single-HTML and PDF documentation.
 
     Each product, docset and language gets its own ZIP archive
@@ -38,6 +51,8 @@ def zip_cmd(ctx: click.Context, doctypes: tuple[Doctype, ...], all_docs: bool) -
     :param ctx: The Click context that holds the environment config.
     :param doctypes: The doctypes to create the ZIP archives for.
     :param all_docs: Create the ZIP archives for all supported docsets.
+    :param follow_external_links: Also follow symlinks that point outside
+        the target directory.
     """  # noqa: D301
     if all_docs and doctypes:
         raise click.UsageError("Use either DOCTYPES or --all, not both.")
@@ -49,7 +64,7 @@ def zip_cmd(ctx: click.Context, doctypes: tuple[Doctype, ...], all_docs: bool) -
     assert env is not None, "Environment configuration is missing."
 
     if all_docs:
-        doctypes = (Doctype.from_str(ALL_SUPPORTED),)
+        doctypes = (Doctype.from_str(ALL_SUPPORTED_DELIVERABLES),)
 
     unmatched = asyncio.run(
         find_unmatched_doctypes(env.paths.main_portal_config, doctypes)
@@ -65,6 +80,7 @@ def zip_cmd(ctx: click.Context, doctypes: tuple[Doctype, ...], all_docs: bool) -
                 target_base_dir=Path(env.paths.target.target_base_dir),
                 target_dir_dyn=env.paths.target.target_dir_dyn,
                 doctypes=doctypes,
+                follow_external_links=follow_external_links,
             )
         )
     except ZipArchiveError as err:

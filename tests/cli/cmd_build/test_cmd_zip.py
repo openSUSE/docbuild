@@ -7,8 +7,9 @@ from click.testing import CliRunner
 import pytest
 
 from docbuild.cli.cmd_cli import cli
+from docbuild.constants import ALL_SUPPORTED_DELIVERABLES
+from docbuild.exceptions import ZipArchiveError
 from docbuild.models.doctype import Doctype
-from docbuild.tasks.build.zip import ALL_SUPPORTED, ZipArchiveError
 
 
 @pytest.fixture(autouse=True)
@@ -65,7 +66,7 @@ def test_zip_all() -> None:
 
     assert result.exit_code == 0, result.output
     assert mock_process.call_args.kwargs["doctypes"] == (
-        Doctype.from_str(ALL_SUPPORTED),
+        Doctype.from_str(ALL_SUPPORTED_DELIVERABLES),
     )
 
 
@@ -99,3 +100,23 @@ def test_zip_unmatched_doctype(mock_find_unmatched: AsyncMock) -> None:
     assert result.exit_code == 1, result.output
     mock_report.assert_called_once_with(unmatched)
     mock_process.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "args, expected",
+    [
+        ([], False),
+        (["--follow-external-links"], True),
+    ],
+)
+def test_zip_follow_external_links(args: list[str], expected: bool) -> None:
+    """The option to follow external links is off by default."""
+    with patch(
+        "docbuild.cli.cmd_build.cmd_zip.process",
+        new_callable=AsyncMock,
+        return_value=[],
+    ) as mock_process:
+        result = CliRunner().invoke(cli, ["build", "zip", *args, "sles/16.0/en-us"])
+
+    assert result.exit_code == 0, result.output
+    assert mock_process.call_args.kwargs["follow_external_links"] is expected
