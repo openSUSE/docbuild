@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.deliverable.paths.DeliverablePaths &#8212; Docbuild Documentation 0.31.1.dev28+g8b5db1421.d20261201</title>
+    <title>docbuild.models.deliverable.paths.DeliverablePaths &#8212; Docbuild Documentation 0.31.1.dev29+g80c33283f.d20261201</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../../_static/documentation_options.js?v=30cb28db"></script>
+    <script src="../../../../../../_static/documentation_options.js?v=175416f9"></script>
     <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -709,52 +709,161 @@
 <dt class="sig sig-object py" id="docbuild.models.deliverable.paths.DeliverablePaths">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">docbuild.models.deliverable.paths.</span></span><span class="sig-name descname"><span class="pre">DeliverablePaths</span></span><a class="headerlink" href="#docbuild.models.deliverable.paths.DeliverablePaths" title="Link to this definition">#</a></dt>
 <dd><p>Path-related properties for a deliverable.</p>
+<p>All paths are built from the product, docset, language and DC file of
+<a class="reference internal" href="#docbuild.models.deliverable.paths.DeliverablePaths.xml" title="docbuild.models.deliverable.paths.DeliverablePaths.xml"><code class="xref py py-attr docutils literal notranslate"><span class="pre">xml</span></code></a>. The HTML, single-HTML and PDF paths leave out the language
+for the default language (<code class="docutils literal notranslate"><span class="pre">en-us</span></code>).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">docbuild.models.language</span><span class="w"> </span><span class="kn">import</span> <span class="n">LanguageCode</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">xml</span> <span class="o">=</span> <span class="n">SimpleNamespace</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">product_id</span><span class="o">=</span><span class="s2">&quot;sles&quot;</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">docset_path</span><span class="o">=</span><span class="s2">&quot;16.0&quot;</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">lang</span><span class="o">=</span><span class="n">LanguageCode</span><span class="p">(</span><span class="n">language</span><span class="o">=</span><span class="s2">&quot;en-us&quot;</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">dcfile</span><span class="o">=</span><span class="s2">&quot;DC-SLES-admin&quot;</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">paths</span> <span class="o">=</span> <span class="n">DeliverablePaths</span><span class="p">(</span><span class="n">xml</span><span class="o">=</span><span class="n">xml</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">paths</span><span class="o">.</span><span class="n">relpath</span>
+<span class="go">&#39;en-us/sles/16.0&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">paths</span><span class="o">.</span><span class="n">zip_path</span>
+<span class="go">&#39;en-us/sles/16.0/sles-16.0-en-us.zip&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">paths</span><span class="o">.</span><span class="n">html_path</span>
+<span class="go">&#39;/sles/16.0/html/SLES-admin/&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">paths</span><span class="o">.</span><span class="n">pdf_path</span>
+<span class="go">&#39;/sles/16.0/pdf/SLES-admin_en.pdf&#39;</span>
+</pre></div>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.deliverable.paths.DeliverablePaths.xml">
+<span class="sig-name descname"><span class="pre">xml</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../view/DeliverableXMLView.html#docbuild.models.deliverable.view.DeliverableXMLView" title="docbuild.models.deliverable.view.DeliverableXMLView"><span class="pre">docbuild.models.deliverable.view.DeliverableXMLView</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.paths.DeliverablePaths.xml" title="Link to this definition">#</a></dt>
+<dd><p>The XML data of the deliverable.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.deliverable.paths.DeliverablePaths.meta">
+<span class="sig-name descname"><span class="pre">meta</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../../metadata/Metadata.html#docbuild.models.metadata.Metadata" title="docbuild.models.metadata.Metadata"><span class="pre">docbuild.models.metadata.Metadata</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#docbuild.models.deliverable.paths.DeliverablePaths.meta" title="Link to this definition">#</a></dt>
+<dd><p>The metadata of the deliverable, used for its root ID.</p>
+</dd></dl>
+
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.paths.DeliverablePaths.product_docset">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">product_docset</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.paths.DeliverablePaths.product_docset" title="Link to this definition">#</a></dt>
 <dd><p>Return product and docset joined by a slash.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The path <code class="docutils literal notranslate"><span class="pre">PRODUCT/DOCSET</span></code>, for example <code class="docutils literal notranslate"><span class="pre">sles/16.0</span></code>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.paths.DeliverablePaths.relpath">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">relpath</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.paths.DeliverablePaths.relpath" title="Link to this definition">#</a></dt>
 <dd><p>Return the relative path of the deliverable.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The path <code class="docutils literal notranslate"><span class="pre">LANG/PRODUCT/DOCSET</span></code>, for example
+<code class="docutils literal notranslate"><span class="pre">en-us/sles/16.0</span></code>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.paths.DeliverablePaths.zip_path">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">zip_path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.paths.DeliverablePaths.zip_path" title="Link to this definition">#</a></dt>
 <dd><p>Return the path to the ZIP file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The path <code class="docutils literal notranslate"><span class="pre">LANG/PRODUCT/DOCSET/PRODUCT-DOCSET-LANG.zip</span></code>,
+for example <code class="docutils literal notranslate"><span class="pre">en-us/sles/16.0/sles-16.0-en-us.zip</span></code>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.paths.DeliverablePaths.base_format_path">
 <span class="sig-name descname"><span class="pre">base_format_path</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fmt</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.deliverable.paths.DeliverablePaths.base_format_path" title="Link to this definition">#</a></dt>
 <dd><p>Return the base path for a given format.</p>
+<p>The root ID comes from <a class="reference internal" href="#docbuild.models.deliverable.paths.DeliverablePaths.meta" title="docbuild.models.deliverable.paths.DeliverablePaths.meta"><code class="xref py py-attr docutils literal notranslate"><span class="pre">meta</span></code></a>. If there is no metadata or no
+root ID, it is derived from the DC file name. The language is only
+part of the path if it is not the default language.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>fmt</strong> – The output format, for example <code class="docutils literal notranslate"><span class="pre">html</span></code> or <code class="docutils literal notranslate"><span class="pre">single-html</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The path <code class="docutils literal notranslate"><span class="pre">/[LANG/]PRODUCT/DOCSET/FORMAT/ROOTID/</span></code>.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the deliverable has no DC file.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">types</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleNamespace</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">docbuild.models.language</span><span class="w"> </span><span class="kn">import</span> <span class="n">LanguageCode</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">xml</span> <span class="o">=</span> <span class="n">SimpleNamespace</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="n">product_id</span><span class="o">=</span><span class="s2">&quot;sles&quot;</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">docset_path</span><span class="o">=</span><span class="s2">&quot;16.0&quot;</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="n">lang</span><span class="o">=</span><span class="n">LanguageCode</span><span class="p">(</span><span class="n">language</span><span class="o">=</span><span class="s2">&quot;de-de&quot;</span><span class="p">),</span>
+<span class="gp">... </span>    <span class="n">dcfile</span><span class="o">=</span><span class="s2">&quot;DC-SLES-admin&quot;</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">DeliverablePaths</span><span class="p">(</span><span class="n">xml</span><span class="o">=</span><span class="n">xml</span><span class="p">)</span><span class="o">.</span><span class="n">base_format_path</span><span class="p">(</span><span class="s2">&quot;html&quot;</span><span class="p">)</span>
+<span class="go">&#39;/de-de/sles/16.0/html/SLES-admin/&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.paths.DeliverablePaths.html_path">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">html_path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.paths.DeliverablePaths.html_path" title="Link to this definition">#</a></dt>
 <dd><p>Return the path to the HTML directory.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The result of <a class="reference internal" href="#docbuild.models.deliverable.paths.DeliverablePaths.base_format_path" title="docbuild.models.deliverable.paths.DeliverablePaths.base_format_path"><code class="xref py py-meth docutils literal notranslate"><span class="pre">base_format_path()</span></code></a> for <code class="docutils literal notranslate"><span class="pre">html</span></code>.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the deliverable has no DC file.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.paths.DeliverablePaths.singlehtml_path">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">singlehtml_path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.paths.DeliverablePaths.singlehtml_path" title="Link to this definition">#</a></dt>
 <dd><p>Return the path to the single-HTML directory.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The result of <a class="reference internal" href="#docbuild.models.deliverable.paths.DeliverablePaths.base_format_path" title="docbuild.models.deliverable.paths.DeliverablePaths.base_format_path"><code class="xref py py-meth docutils literal notranslate"><span class="pre">base_format_path()</span></code></a> for <code class="docutils literal notranslate"><span class="pre">single-html</span></code>.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the deliverable has no DC file.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.paths.DeliverablePaths.pdf_path">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">pdf_path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.paths.DeliverablePaths.pdf_path" title="Link to this definition">#</a></dt>
 <dd><p>Return the path to the PDF file.</p>
+<p>The file name is built from the DC file name and the PDF language tag,
+for example <code class="docutils literal notranslate"><span class="pre">SLES-admin_en.pdf</span></code>. The language is only part of the
+path if it is not the default language.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The path <code class="docutils literal notranslate"><span class="pre">/[LANG/]PRODUCT/DOCSET/pdf/NAME_TAG.pdf</span></code>.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the deliverable has no DC file.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.paths.DeliverablePaths.__repr__">
 <span class="sig-name descname"><span class="pre">__repr__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.deliverable.paths.DeliverablePaths.__repr__" title="Link to this definition">#</a></dt>
 <dd><p>Return a string representation of the deliverable paths.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The class name with the <a class="reference internal" href="#docbuild.models.deliverable.paths.DeliverablePaths.xml" title="docbuild.models.deliverable.paths.DeliverablePaths.xml"><code class="xref py py-attr docutils literal notranslate"><span class="pre">xml</span></code></a> and <a class="reference internal" href="#docbuild.models.deliverable.paths.DeliverablePaths.meta" title="docbuild.models.deliverable.paths.DeliverablePaths.meta"><code class="xref py py-attr docutils literal notranslate"><span class="pre">meta</span></code></a> values.</p>
+</dd>
+</dl>
 </dd></dl>
 
 </dd></dl>
@@ -809,6 +918,8 @@
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.deliverable.paths.DeliverablePaths"><code class="docutils literal notranslate"><span class="pre">docbuild.models.deliverable.paths.DeliverablePaths</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.deliverable.paths.DeliverablePaths.xml"><code class="docutils literal notranslate"><span class="pre">docbuild.models.deliverable.paths.DeliverablePaths.xml</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.deliverable.paths.DeliverablePaths.meta"><code class="docutils literal notranslate"><span class="pre">docbuild.models.deliverable.paths.DeliverablePaths.meta</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.deliverable.paths.DeliverablePaths.product_docset"><code class="docutils literal notranslate"><span class="pre">docbuild.models.deliverable.paths.DeliverablePaths.product_docset</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.deliverable.paths.DeliverablePaths.relpath"><code class="docutils literal notranslate"><span class="pre">docbuild.models.deliverable.paths.DeliverablePaths.relpath</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.deliverable.paths.DeliverablePaths.zip_path"><code class="docutils literal notranslate"><span class="pre">docbuild.models.deliverable.paths.DeliverablePaths.zip_path</span></code></a></li>
