@@ -1,0 +1,2 @@
+Build transfers now omit hidden directories from target directories while
+preserving hidden files.
