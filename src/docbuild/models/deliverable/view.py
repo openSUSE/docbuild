@@ -165,6 +165,20 @@ class DeliverableXMLView:
         return self.target_id
 
     @cached_property
+    def subdeliverables(self) -> tuple[str, ...]:
+        """Return unique subdeliverable IDs configured for this deliverable."""
+        target = self.final_target_node if self.is_xref else self.node
+        if target is None or etree.QName(target).localname != "deliverable":
+            return ()
+
+        nodes = target.findall("subdeliverable") + target.findall("dc/subdeliverable")
+        seen: dict[str, None] = {}
+        for sub_node in nodes:
+            if sub_node.text and (sub_id := sub_node.text.strip()):
+                seen.setdefault(sub_id, None)
+        return tuple(seen)
+
+    @cached_property
     def translations(self) -> set[str]:
         """Return a set of all language codes available for this deliverable."""
         d_id = self.xml_id

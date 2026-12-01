@@ -15,6 +15,17 @@ from docbuild.tasks.build.llms.cleaners import (
 from docbuild.tasks.build.llms.dom import get_attrs, replace_node
 from docbuild.tasks.build.llms.markdown import replace_tables_and_images
 
+DOCBOOK_MAIN_SELECTORS: Final[str] = ", ".join(
+    (
+        "article.documentation > section.set",
+        "article.documentation > section.book",
+        "article.documentation > section.article",
+        "article.documentation > div.set",
+        "article.documentation > div.book",
+        "article.documentation > div.article",
+    )
+)
+
 
 def detect_generator(doc: JustHTML) -> str | None:
     """Detect the HTML type from the <meta name="generator"> tag."""
@@ -32,25 +43,48 @@ def detect_generator(doc: JustHTML) -> str | None:
     return None
 
 
-def get_cleaner(doc: JustHTML) -> HTMLCleaner:
+def is_main_html_doc(doc: JustHTML) -> bool:
+    """Detect from the DOM whether an HTML document is a main entry page."""
+    generator = detect_generator(doc)
+
+    if generator == "antora":
+        for meta in doc.query("meta"):
+            attrs = get_attrs(meta)
+            if (
+                attrs.get("name", "").lower() == "page-role"
+                and "home" in attrs.get("content", "").lower().split()
+            ):
+                return True
+        body = doc.query_one("body")
+        return body is not None and "home" in get_attrs(body).get("class", "").split()
+
+    if generator in {"daps", "docbook"} or (
+        doc.query_one("main#_content article.documentation") is not None
+    ):
+        return doc.query_one(DOCBOOK_MAIN_SELECTORS) is not None
+
+    return False
+
+
+def get_cleaner(doc: JustHTML, *, keep_toc: bool = False) -> HTMLCleaner:
     """Return the appropriate HTMLCleaner instance based on the document type."""
     generator = detect_generator(doc)
 
     match generator:
         case "antora":
-            return AntoraHTMLCleaner()
+            return AntoraHTMLCleaner(keep_toc=keep_toc)
         case "daps" | "docbook":
-            return DocBookHTMLCleaner()
+            return DocBookHTMLCleaner(keep_toc=keep_toc)
         case None if doc.query_one("main#_content article.documentation") is not None:
-            return DocBookHTMLCleaner()
+            return DocBookHTMLCleaner(keep_toc=keep_toc)
         case _:
             return HTMLCleaner(None, None, None)
 
 
-def clean_and_convert(html_content: str) -> str:
+def clean_and_convert(html_content: str, *, keep_toc: bool = False) -> str:
     """Parse HTML into a DOM tree, clean it, and convert to Markdown."""
     doc = JustHTML(html_content, sanitize=False)
-    cleaner = get_cleaner(doc)
+    cleaner = get_cleaner(doc, keep_toc=keep_toc)
 
     # Mutate the DOM tree in place
     cleaner.clean(doc.root)
@@ -66,7 +100,6 @@ def clean_and_convert(html_content: str) -> str:
         flags=re.MULTILINE,
     )
     return md
-
 
 def inject_llms_links(
     html_content: str, md_abs_path: str, llmstxt_abs_path: str

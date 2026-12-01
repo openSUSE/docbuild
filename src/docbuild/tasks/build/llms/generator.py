@@ -1,5 +1,6 @@
 """Orchestrator for generating LLMs Markdown from HTML builds."""
 
+from collections.abc import Sequence
 import fnmatch
 import json
 import logging
@@ -16,7 +17,11 @@ from docbuild.cli.message import WARNING
 from docbuild.models.deliverable import Deliverable
 from docbuild.models.json_ld import JsonLD
 from docbuild.models.product import Product, ProductCatalog
-from docbuild.tasks.build.llms.core import clean_and_convert, inject_llms_links
+from docbuild.tasks.build.llms.core import (
+    clean_and_convert,
+    inject_llms_links,
+    is_main_html_doc,
+)
 from docbuild.utils.merge import merge_and_deduplicate_lists
 
 log = logging.getLogger(__name__)
@@ -86,6 +91,50 @@ def resolve_product_name(
         return acronym
 
 
+def resolve_main_html_files(
+    deliverable: Deliverable,
+    html_files: Sequence[Path] | None = None,
+) -> set[str]:
+    """Determine main entry HTML filenames for a deliverable."""
+    main_files: set[str] = {"index.html"}
+
+    if html_files is not None and len(html_files) == 1:
+        main_files.add(html_files[0].name)
+
+    d_xml = getattr(deliverable, "xml", None)
+    if d_xml is not None:
+        for sub_id in getattr(d_xml, "subdeliverables", ()) or ():
+            main_files.add(f"{sub_id}.html")
+
+        prebuilt_url = getattr(d_xml, "resolved_prebuilt_html_url", None) or ""
+        if prebuilt_url.endswith(".html"):
+            main_files.add(Path(prebuilt_url).name)
+
+        basefile = getattr(d_xml, "basefile", None)
+        if basefile:
+            main_files.add(f"{basefile}.html")
+
+    meta = getattr(deliverable, "meta", None)
+    if meta is not None and getattr(meta, "rootid", None):
+        main_files.add(f"{meta.rootid}.html")
+
+    return main_files
+
+
+def is_main_html_file(
+    html_file: Path,
+    html_content: str,
+    main_files: set[str] | None = None,
+) -> bool:
+    """Return True if *html_file* is a main entry HTML page."""
+    if html_file.name == "index.html":
+        return True
+    if main_files is not None and html_file.name in main_files:
+        return True
+    doc = JustHTML(html_content, sanitize=False)
+    return is_main_html_doc(doc)
+
+
 async def process_single_html_file(
     html_file: Path,
     html_dir: Path,
@@ -96,6 +145,7 @@ async def process_single_html_file(
     categories: list[str] | None = None,
     only_md: bool = False,
     catalog: ProductCatalog | None = None,
+    main_files: set[str] | None = None,
 ) -> str | None:
     """Process an HTML file to generate Markdown and update HTML with link tags."""
     if not html_file.exists():
@@ -141,7 +191,8 @@ async def process_single_html_file(
     yaml_block = yaml.safe_dump(
         frontmatter, default_flow_style=False, sort_keys=False, allow_unicode=True, width=float("inf")
     )
-    md_content = clean_and_convert(html_content)
+    keep_toc = is_main_html_file(html_file, html_content, main_files=main_files)
+    md_content = clean_and_convert(html_content, keep_toc=keep_toc)
     full_md = f"---\n{yaml_block}---\n\n{md_content}"
     md_file.write_text(full_md, encoding="utf-8")
 
@@ -218,6 +269,8 @@ async def generate_llmstxt(
                 continue
             html_files.append(file)
 
+        main_files = resolve_main_html_files(deliverable, html_files=html_files)
+
         async def process_file(html_file: Path) -> str | None:
             return await process_single_html_file(
                 html_file=html_file,
@@ -229,6 +282,7 @@ async def generate_llmstxt(
                 categories=categories,
                 only_md=only_md,
                 catalog=catalog,
+                main_files=main_files,
             )
 
         pipeline = stream.iterate(html_files) | pipe.map(process_file, ordered=False, task_limit=10)

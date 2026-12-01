@@ -2,27 +2,32 @@
 
 from pathlib import Path
 import re
+from types import SimpleNamespace
 
 from justhtml import JustHTML
 from justhtml.dom import Element, Text
+from lxml import etree  # type: ignore
 import pytest
 
+from docbuild.models.deliverable import Deliverable
 from docbuild.tasks.build.llms.cleaners import (
-    AntoraHTMLCleaner,
-    DocBookHTMLCleaner,
-    HTMLCleaner,
+        AntoraHTMLCleaner,
+        DocBookHTMLCleaner,
+        HTMLCleaner,
 )
 from docbuild.tasks.build.llms.core import (
-    clean_and_convert,
-    detect_generator,
-    get_cleaner,
-    inject_llms_links,
+        clean_and_convert,
+        detect_generator,
+        get_cleaner,
+        inject_llms_links,
+        is_main_html_doc,
 )
 from docbuild.tasks.build.llms.dom import (
-    get_attrs,
-    get_classes,
-    replace_node,
+        get_attrs,
+        get_classes,
+        replace_node,
 )
+from docbuild.tasks.build.llms.generator import generate_llmstxt
 
 DATA_DIR = Path(__file__).parent / "data"
 
@@ -283,3 +288,185 @@ def test_clean_and_convert_full_flow() -> None:
     assert "Title" in md
     assert "Body paragraph." in md
     assert "Toolbar" not in md
+
+
+def test_main_page_keeps_in_article_toc_and_strips_sidebars() -> None:
+    """Keep main-page TOC links for routing while stripping navigation sidebars."""
+    html = """<!DOCTYPE html>
+    <html>
+        <head><meta name="generator" content="DAPS 4.0"><title>Deployment Guide</title></head>
+        <body>
+            <main id="_content">
+                <nav id="_side-toc-overall" class="side-toc">
+                    <div class="toc"><ul><li><a href="preface-deployment.html">Sidebar Preface</a></li></ul></div>
+                </nav>
+                <article class="documentation">
+                    <section class="book" id="book-deployment">
+                        <h1>Deployment Guide</h1>
+                        <div class="toc">
+                            <ul>
+                                <li><a href="cha-planning.html">1 Planning</a></li>
+                                <li><a href="cha-install.html">9 Installation steps</a></li>
+                            </ul>
+                        </div>
+                    </section>
+                </article>
+                <aside id="_side-toc-page" class="side-toc">
+                    <div class="toc"><ul><li><a href="#top">On this page</a></li></ul></div>
+                </aside>
+            </main>
+        </body>
+    </html>"""
+
+    main_md = clean_and_convert(html, keep_toc=True)
+    assert "[1 Planning](cha-planning.html)" in main_md
+    assert "[9 Installation steps](cha-install.html)" in main_md
+    assert "Sidebar Preface" not in main_md
+    assert "On this page" not in main_md
+
+    subpage_md = clean_and_convert(html, keep_toc=False)
+    assert "[1 Planning](cha-planning.html)" not in subpage_md
+    assert "[9 Installation steps](cha-install.html)" not in subpage_md
+
+
+def test_is_main_html_doc_distinguishes_book_and_part_pages() -> None:
+    """Detect book/set/article root pages as main while excluding part/chapter pages."""
+    book_doc = JustHTML(
+        """<!DOCTYPE html>
+        <html>
+            <head><meta name="generator" content="DAPS 4.0"></head>
+            <body><main id="_content"><article class="documentation"><section class="book"></section></article></main></body>
+        </html>""",
+        sanitize=False,
+    )
+    part_doc = JustHTML(
+        """<!DOCTYPE html>
+        <html>
+            <head><meta name="generator" content="DAPS 4.0"></head>
+            <body><main id="_content"><article class="documentation"><div class="part"></div></article></main></body>
+        </html>""",
+        sanitize=False,
+    )
+
+    assert is_main_html_doc(book_doc) is True
+    assert is_main_html_doc(part_doc) is False
+
+
+def test_antora_main_page_keeps_body_toc_and_strips_sidebar() -> None:
+    """Keep Antora in-body TOC on home pages while stripping aside.toc.sidebar."""
+    html = """<!DOCTYPE html>
+    <html>
+        <head><meta name="generator" content="Antora 3.2.2"><meta name="page-role" content="home"></head>
+        <body>
+            <aside class="toc sidebar"><div class="toc-menu"><a href="#nav-only">Sidebar TOC</a></div></aside>
+            <article class="doc">
+                <h1>Overview</h1>
+                <div id="toc" class="toc"><a href="#getting-started">Getting Started</a></div>
+                <h2 id="getting-started">Getting Started</h2>
+            </article>
+        </body>
+    </html>"""
+
+    doc = JustHTML(html, sanitize=False)
+    assert is_main_html_doc(doc) is True
+
+    md = clean_and_convert(html, keep_toc=True)
+    assert "[Getting Started](#getting-started)" in md
+    assert "Sidebar TOC" not in md
+
+
+@pytest.mark.asyncio
+async def test_generate_llmstxt_preserves_toc_on_index_and_subdeliverables(
+    tmp_path: Path,
+) -> None:
+    """Preserve TOCs on index.html and subdeliverable entry files, not part pages."""
+
+
+    xml_root = etree.fromstring(
+        """
+        <portal schemaversion="7.0">
+          <product xml:id="sles">
+            <name>SLES</name>
+            <docset xml:id="sles-15-sp7" path="15-SP7">
+              <version>15 SP7</version>
+              <resources>
+                <locale lang="en-us">
+                  <branch>main</branch>
+                  <deliverable xml:id="sles-all">
+                    <dc file="DC-SLES-all">
+                      <format html="1"/>
+                      <subdeliverable>book-deployment</subdeliverable>
+                    </dc>
+                  </deliverable>
+                </locale>
+              </resources>
+            </docset>
+          </product>
+        </portal>
+        """
+    )
+    deliv_node = xml_root.xpath("//deliverable[@xml:id='sles-all']")[0]
+    deliverable = Deliverable(_node=deliv_node)
+    deliverable._meta = SimpleNamespace(rootid=None)  # type: ignore[assignment]
+
+    html_dir = tmp_path / "en-us/sles/15-SP7/html/SLES-all"
+    html_dir.mkdir(parents=True)
+
+    page_tmpl = """<!DOCTYPE html>
+    <html>
+      <head><meta name="generator" content="DAPS 4.0"></head>
+      <body>
+        <main id="_content">
+          <article class="documentation">
+            <{container}>
+              <h1>{title}</h1>
+              <div class="toc"><ul><li><a href="{target}">{link_label}</a></li></ul></div>
+            </{container}>
+          </article>
+        </main>
+      </body>
+    </html>"""
+
+    (html_dir / "index.html").write_text(
+        page_tmpl.format(
+            container="section class='set'",
+            title="SLES Docs",
+            target="book-deployment.html",
+            link_label="Deployment Guide",
+        ),
+        encoding="utf-8",
+    )
+    (html_dir / "book-deployment.html").write_text(
+        page_tmpl.format(
+            container="section class='book'",
+            title="Deployment Guide",
+            target="cha-install.html",
+            link_label="Installation steps",
+        ),
+        encoding="utf-8",
+    )
+    (html_dir / "part-prep.html").write_text(
+        page_tmpl.format(
+            container="div class='part'",
+            title="Part I",
+            target="cha-planning.html",
+            link_label="Planning",
+        ),
+        encoding="utf-8",
+    )
+
+    llms_rel = "docs"
+    await generate_llmstxt(
+        deliverable=deliverable,
+        target_base_dir=tmp_path,
+        build_llmstxt=True,
+        llmstxt_dir=llms_rel,
+        only_md=True,
+        html_dir=html_dir,
+    )
+
+    md_base = tmp_path / llms_rel / "en-us/sles/15-SP7/html/SLES-all"
+    assert "[Deployment Guide](book-deployment.html)" in (md_base / "index.md").read_text(encoding="utf-8")
+    assert "[Installation steps](cha-install.html)" in (md_base / "book-deployment.md").read_text(encoding="utf-8")
+    assert "[Planning](cha-planning.md)" not in (md_base / "part-prep.md").read_text(encoding="utf-8")
+    assert "[Planning](cha-planning.html)" not in (md_base / "part-prep.md").read_text(encoding="utf-8")

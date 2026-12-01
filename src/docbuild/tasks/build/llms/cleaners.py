@@ -78,64 +78,67 @@ class HTMLCleaner:
 class DocBookHTMLCleaner(HTMLCleaner):
     """HTML Cleaner tailored for DAPS/DocBook output."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, keep_toc: bool = False) -> None:
         """Initialize cleaner with DAPS/DocBook specific rules."""
+        ids_to_strip = [
+            "_bypass-block",
+            "_header",
+            "_header-wrap",
+            "_logo",
+            "_fixed-header-wrap",
+            "_fixed-header",
+            "_toc-bubble-wrap",
+            "_toc-area",
+            "_nav-area",
+            "_toolbar",
+            "_find-area",
+            "_footer",
+            "_footer-wrap",
+            "_bottom-pagination",
+            "_side-toc-overall",
+            "_side-toc-page",
+            "_document-overview",
+            "_open-document-overview",
+            "navbar",
+            "_mainnav",
+            "_unfold-side-toc-page",
+            "_open-side-toc-overall",
+            "_print-button",
+            "_share-mail",
+            "_share-print",
+            "searchUnifyChatbot",
+            "qualtrics_container",
+        ]
+        classes_to_strip = [
+            "navbar",
+            "bypass-block",
+            "crumbs",
+            "bottom-pagination",
+            "side-toc",
+            "side-title",
+            "bubble-container",
+            "bubble-title",
+            "book-title",
+            "big-version-info",
+            "version-info",
+            "permalink",
+            "icon-editsource",
+            "icon-reportbug",
+            "icons",
+            "symbol",
+            "date",
+            "titlepage-revhistory",
+            "share",
+            "docsurvey-wrapper",
+        ]
+        if not keep_toc:
+            ids_to_strip.append("toc")
+            classes_to_strip.extend(["toc", "table-of-contents"])
+
         super().__init__(
             tags_to_strip=["nav", "header", "footer", "aside"],
-            ids_to_strip=[
-                "_bypass-block",
-                "_header",
-                "_header-wrap",
-                "_logo",
-                "_fixed-header-wrap",
-                "_fixed-header",
-                "_toc-bubble-wrap",
-                "_toc-area",
-                "_nav-area",
-                "_toolbar",
-                "_find-area",
-                "_footer",
-                "_footer-wrap",
-                "_bottom-pagination",
-                "_side-toc-overall",
-                "_side-toc-page",
-                "_document-overview",
-                "_open-document-overview",
-                "navbar",
-                "toc",
-                "_mainnav",
-                "_unfold-side-toc-page",
-                "_open-side-toc-overall",
-                "_print-button",
-                "_share-mail",
-                "_share-print",
-                "searchUnifyChatbot",
-                "qualtrics_container",
-            ],
-            classes_to_strip=[
-                "navbar",
-                "toc",
-                "table-of-contents",
-                "bypass-block",
-                "crumbs",
-                "bottom-pagination",
-                "side-toc",
-                "side-title",
-                "bubble-container",
-                "bubble-title",
-                "book-title",
-                "big-version-info",
-                "version-info",
-                "permalink",
-                "icon-editsource",
-                "icon-reportbug",
-                "icons",
-                "symbol",
-                "date",
-                "titlepage-revhistory",
-                "share",
-                "docsurvey-wrapper",
-            ],
+            ids_to_strip=ids_to_strip,
+            classes_to_strip=classes_to_strip,
         )
 
     def clean(self, node: NodeType) -> None:
@@ -151,20 +154,26 @@ class DocBookHTMLCleaner(HTMLCleaner):
 class AntoraHTMLCleaner(HTMLCleaner):
     """HTML Cleaner tailored for Antora output."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, keep_toc: bool = False) -> None:
         """Initialize cleaner with Antora specific rules."""
+        ids_to_strip = ["topbar-nav"]
+        classes_to_strip = [
+            "nav-panel-menu",
+            "nav-panel-explore",
+            "sidebar",
+            "nav-container",
+            "footer",
+            "toolbar",
+            "nav-wrapper",
+            "breadcrumbs",
+            "anchor",
+        ]
+        if not keep_toc:
+            ids_to_strip.append("toc")
+            classes_to_strip.append("toc")
+
         super().__init__(
             tags_to_strip=["nav", "header", "footer", "aside"],
-            ids_to_strip=["topbar-nav"],
-            classes_to_strip=[
-                "nav-panel-menu",
-                "nav-panel-explore",
-                "toc",
-                "nav-container",
-                "footer",
-                "toolbar",
-                "nav-wrapper",
-                "breadcrumbs",
-                "anchor",
-            ],
+            ids_to_strip=ids_to_strip,
+            classes_to_strip=classes_to_strip,
         )
