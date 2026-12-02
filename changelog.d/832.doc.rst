@@ -1,1 +1,0 @@
-Improved the docstrings of the placeholder handling in :mod:`docbuild.config.app` (related to :gh:`327`).

@@ -1,1 +1,0 @@
-Improved the docstrings of the :class:`~docbuild.cli.alias.AliasGroup` class in :mod:`docbuild.cli.alias` (related to :gh:`327`).

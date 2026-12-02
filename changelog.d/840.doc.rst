@@ -1,1 +1,0 @@
-Improved the docstrings of the :class:`~docbuild.models.deliverable.paths.DeliverablePaths` class in :mod:`docbuild.models.deliverable.paths` (related to :gh:`327`).
