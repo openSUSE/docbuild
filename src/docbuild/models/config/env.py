@@ -91,10 +91,14 @@ runtime during the build process.
         // Both keys are unset by default, so publish is disabled unless
         // [remote] is configured. Corresponds to the EnvRemote model.
         "remote": {"server": null, "path": null},
-        // Transfer exclusions. Corresponds to the EnvRsync model.
+        // Transfer options and exclusions. Corresponds to the EnvRsync model.
         "rsync": {
             "exclude": DEFAULT_RSYNC_EXCLUDES,
-            "exclude_extra": []
+            "exclude_extra": [],
+            "archive": true,
+            "compress": false,
+            "verbose": false,
+            "partial": false
         }
     }
 """
@@ -862,7 +866,7 @@ class EnvRemote(BaseModel):
 
 
 class EnvRsync(BaseModel):
-    """Configure exclusions for syncing built deliverables."""
+    """Configure options for syncing built deliverables."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -882,6 +886,34 @@ class EnvRsync(BaseModel):
         examples=[["*.tmp", "drafts/"]],
     )
     """Additional patterns that extend the selected base exclusion list."""
+
+    archive: bool = Field(
+        default=True,
+        title="Archive Mode",
+        description="Use rsync archive mode to keep permissions, times, and ownership.",
+    )
+    """Enable archive mode (``-a``)."""
+
+    compress: bool = Field(
+        default=False,
+        title="Compress Transfer Data",
+        description="Compress file data during the transfer.",
+    )
+    """Compress during the transfer (``-z``)."""
+
+    verbose: bool = Field(
+        default=False,
+        title="Verbose Output",
+        description="Increase the rsync output.",
+    )
+    """Increase verbosity (``-v``)."""
+
+    partial: bool = Field(
+        default=False,
+        title="Keep Partial Files",
+        description="Keep partially transferred files.",
+    )
+    """Keep partially transferred files (``--partial``)."""
 
     @field_validator("exclude", "exclude_extra")
     @classmethod
@@ -913,11 +945,19 @@ class EnvRsync(BaseModel):
         return self
 
     def to_options(self) -> RsyncOptions:
-        """Create rsync options with the combined exclusions.
+        """Create rsync options from the flags and the combined exclusions.
 
         :return: Options ready to pass to the rsync utility.
         """
-        return RsyncOptions(exclude=[*self.exclude, *self.exclude_extra])
+        return RsyncOptions(
+            archive=self.archive,
+            compress=self.compress,
+            verbose=self.verbose,
+            partial=self.partial,
+            exclude=[*self.exclude, *self.exclude_extra],
+            # Without -a, rsync skips directories and still exits successfully.
+            recursive=not self.archive,
+        )
 
 
 class EnvLlms(BaseModel):
@@ -985,9 +1025,9 @@ class EnvConfig(BaseModel):
     rsync: EnvRsync = Field(
         default_factory=EnvRsync,
         title="Rsync Configuration",
-        description="Exclusions applied when syncing built deliverables to the target.",
+        description="Options and exclusions applied when syncing built deliverables to the target.",
     )
-    """Transfer exclusions for built deliverables."""
+    """Transfer options and exclusions for built deliverables."""
 
     llms: EnvLlms = Field(
         default_factory=EnvLlms,

@@ -5,7 +5,6 @@ from collections.abc import Sequence
 import logging
 from pathlib import Path
 import sys
-import tempfile
 import tomllib
 from typing import Any, cast
 
@@ -346,13 +345,27 @@ def load_env_config(
             raise e
 
 
-def setup_logging_from_context(context: DocBuildContext, verbose: int) -> None:
+FILE_LOGGING_COMMANDS = frozenset(
+    {
+        ("build", "index"),
+        ("build", "llms"),
+        ("build", "run"),
+        ("build", "sitemap"),
+        ("metadata", "run"),
+        ("publish", "run"),
+    }
+)
+
+
+def setup_logging_from_context(
+    context: DocBuildContext, verbose: int, *, file_logging: bool
+) -> None:
     """Extract logging configuration from context and set it up."""
     if context.appconfig and context.envconfig:
         logging_config = context.appconfig.logging.model_dump(
             by_alias=True, exclude_none=True
         )
-        log_dir = context.envconfig.paths.tmp.log_dir
+        log_dir = context.envconfig.paths.tmp.log_dir if file_logging else None
     else:
         # Fall back to a safe, console-only configuration
         logging_config = {
@@ -363,7 +376,7 @@ def setup_logging_from_context(context: DocBuildContext, verbose: int) -> None:
             },
             "root": {"level": "INFO", "handlers": ["console"]}
         }
-        log_dir = Path(tempfile.gettempdir())
+        log_dir = None
 
     setup_logging(
         cliverbosity=verbose, log_dir=log_dir, user_config={"logging": logging_config}
@@ -571,7 +584,14 @@ def cli(
         load_env_config(ctx, env_config, env_overrides, skip_validation)
 
         # --- PHASE 3: Logging & Portal Config ---
-        setup_logging_from_context(context, verbose)
+        # A nested Click group can receive an explicit end-of-options marker.
+        command_args = (
+            subcommand_args[1:] if subcommand_args[:1] == ("--",) else subcommand_args
+        )
+        command = (ctx.invoked_subcommand, *command_args[:1])
+        setup_logging_from_context(
+            context, verbose, file_logging=command in FILE_LOGGING_COMMANDS
+        )
 
         # Initialize the Portal configuration if the XML file exists
         if (

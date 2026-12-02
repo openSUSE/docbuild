@@ -13,10 +13,8 @@ from .models.envroles import EnvRole
 from .models.lifecycle import LifecycleFlag
 
 DEFAULT_RSYNC_EXCLUDES: Final[tuple[str, ...]] = (
-    ".git/",
-    ".svn/",
-    ".hg/",
-    ".bzr/",
+    ".*/",
+    "log/*.log",
     "*~",
     "*.old",
     "*.bak",
@@ -25,7 +23,7 @@ DEFAULT_RSYNC_EXCLUDES: Final[tuple[str, ...]] = (
     "*.rej",
     "*.html.new",
 )
-"""Version-control directories and temporary files omitted from transfers."""
+"""Hidden/version-control directories and temporary files omitted from transfers."""
 
 # ---------------------------------------------------------------
 DOCBUILD_BANNER: Final[str] = """
@@ -54,6 +52,9 @@ ALLOWED_LANGUAGES: frozenset[str] = frozenset(
 
 DEFAULT_DELIVERABLES: str = "*/@supported/en-us"
 """The default deliverables when no specific doctype is provided."""
+
+ALL_SUPPORTED_DELIVERABLES: str = "*/*@supported/*"
+"""The doctype that selects all supported docsets in all languages."""
 
 # The primary, unique values of the Enum ('production', 'staging', 'testing')
 ENV_ROLES: tuple[str, ...] = tuple(

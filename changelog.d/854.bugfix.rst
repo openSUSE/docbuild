@@ -1,0 +1,5 @@
+Fixed the HTML and PDF paths of deliverables whose DC file name starts with
+``DC-C`` or ``DC-D``. The ``DC-`` prefix was removed with :meth:`str.lstrip`,
+which also removed all following ``C``, ``D`` and ``-`` characters, so
+``DC-Container-guide`` became ``ontainer-guide``. The prefix is now removed
+with :meth:`str.removeprefix` (:gh:`841`).
