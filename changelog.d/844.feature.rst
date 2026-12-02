@@ -1,0 +1,1 @@
+Added the :command:`docbuild build zip` subcommand. It creates one ZIP archive of the HTML, single-HTML and PDF output for each product, docset and language (:gh:`783`).

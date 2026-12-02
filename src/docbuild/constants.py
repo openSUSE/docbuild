@@ -53,6 +53,9 @@ ALLOWED_LANGUAGES: frozenset[str] = frozenset(
 DEFAULT_DELIVERABLES: str = "*/@supported/en-us"
 """The default deliverables when no specific doctype is provided."""
 
+ALL_SUPPORTED_DELIVERABLES: str = "*/*@supported/*"
+"""The doctype that selects all supported docsets in all languages."""
+
 # The primary, unique values of the Enum ('production', 'staging', 'testing')
 ENV_ROLES: tuple[str, ...] = tuple(
     [role.value for role in EnvRole]
