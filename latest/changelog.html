@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.31.1.dev41+gf01bd3105.d20261202</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.31.1.dev42+g1e14b3fdd</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=2aa13881"></script>
+    <script src="_static/documentation_options.js?v=6419a4c6"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -65,7 +65,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.31.0" />
+  <meta name="docsearch:version" content="0.32.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -462,8 +462,8 @@
 and adheres to <a class="reference external" href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <p>Changes for the upcoming release can be found in the
 <a class="reference external" href="https://github.com/openSUSE/docbuild/tree/main/changelog.d">“changelog.d” directory</a> of the repository.</p>
-<section id="version-latest">
-<h2>Version latest<a class="headerlink" href="#version-latest" title="Link to this heading">#</a></h2>
+<section id="version-0-32-0">
+<h2>Version 0.32.0<a class="headerlink" href="#version-0-32-0" title="Link to this heading">#</a></h2>
 <section id="bug-fixes">
 <h3>Bug Fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">#</a></h3>
 <ul class="simple">
@@ -486,21 +486,38 @@ with <a class="reference external" href="https://docs.python.org/3/builtins/stdt
 <section id="improved-documentation">
 <h3>Improved Documentation<a class="headerlink" href="#improved-documentation" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>Improved the docstrings of the <code class="docutils literal notranslate"><span class="pre">docbuild</span> <span class="pre">portal</span> <span class="pre">list</span></code> module. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/327">GH #327</a>)</p></li>
+<li><p>Improved docstrings throughout the codebase (related to <a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/327">GH #327</a>):</p>
+<ul>
+<li><p>Improved the <code class="docutils literal notranslate"><span class="pre">docbuild</span> <span class="pre">portal</span> <span class="pre">list</span></code> module docstrings. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/810">GH #810</a>)</p></li>
+<li><p>Improved the <strong class="command">docbuild cache</strong> module docstrings. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/811">GH #811</a>)</p></li>
+<li><p>Improved the <strong class="command">docbuild build index</strong> and
+<strong class="command">docbuild build sitemap</strong> command docstrings. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/817">GH #817</a>)</p></li>
+<li><p>Improved the <strong class="command">docbuild config list</strong> and
+<strong class="command">docbuild config theme</strong> command docstrings. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/820">GH #820</a>)</p></li>
+<li><p>Improved the lifecycle and product model docstrings and fixed wrong
+examples in <a class="reference internal" href="reference/_autoapi/docbuild/models/lifecycle/LifecycleFlag.html#docbuild.models.lifecycle.LifecycleFlag" title="docbuild.models.lifecycle.LifecycleFlag"><code class="xref py py-class docutils literal notranslate"><span class="pre">LifecycleFlag</span></code></a>. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/821">GH #821</a>)</p></li>
+<li><p>Improved the <a class="reference internal" href="reference/_autoapi/docbuild/models/language/LanguageCode.html#docbuild.models.language.LanguageCode" title="docbuild.models.language.LanguageCode"><code class="xref py py-class docutils literal notranslate"><span class="pre">LanguageCode</span></code></a> docstrings.
+(<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/825">GH #825</a>)</p></li>
+<li><p>Improved the <a class="reference internal" href="reference/_autoapi/docbuild/models/repo/Repo.html#docbuild.models.repo.Repo" title="docbuild.models.repo.Repo"><code class="xref py py-class docutils literal notranslate"><span class="pre">Repo</span></code></a> and
+<a class="reference internal" href="reference/_autoapi/docbuild/utils/git/ManagedGitRepo.html#docbuild.utils.git.ManagedGitRepo.create_worktree" title="docbuild.utils.git.ManagedGitRepo.create_worktree"><code class="xref py py-meth docutils literal notranslate"><span class="pre">create_worktree()</span></code></a> docstrings.
+(<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/829">GH #829</a>)</p></li>
+<li><p>Improved the placeholder handling docstrings in
+<a class="reference internal" href="reference/_autoapi/docbuild/config/app/index.html#module-docbuild.config.app" title="docbuild.config.app"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.config.app</span></code></a>. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/832">GH #832</a>)</p></li>
+<li><p>Improved the validator and serializer docstrings in
+<a class="reference internal" href="reference/_autoapi/docbuild/models/manifest/index.html#module-docbuild.models.manifest" title="docbuild.models.manifest"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.models.manifest</span></code></a>. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/834">GH #834</a>)</p></li>
+<li><p>Improved the <a class="reference internal" href="reference/_autoapi/docbuild/models/cache/Cache.html#docbuild.models.cache.Cache" title="docbuild.models.cache.Cache"><code class="xref py py-class docutils literal notranslate"><span class="pre">Cache</span></code></a> docstrings in
+<a class="reference internal" href="reference/_autoapi/docbuild/models/cache/index.html#module-docbuild.models.cache" title="docbuild.models.cache"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.models.cache</span></code></a>. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/836">GH #836</a>)</p></li>
+<li><p>Improved the <a class="reference internal" href="reference/_autoapi/docbuild/cli/alias/AliasGroup.html#docbuild.cli.alias.AliasGroup" title="docbuild.cli.alias.AliasGroup"><code class="xref py py-class docutils literal notranslate"><span class="pre">AliasGroup</span></code></a> docstrings in
+<a class="reference internal" href="reference/_autoapi/docbuild/cli/alias/index.html#module-docbuild.cli.alias" title="docbuild.cli.alias"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.cli.alias</span></code></a>. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/839">GH #839</a>)</p></li>
+<li><p>Improved the
+<a class="reference internal" href="reference/_autoapi/docbuild/models/deliverable/paths/DeliverablePaths.html#docbuild.models.deliverable.paths.DeliverablePaths" title="docbuild.models.deliverable.paths.DeliverablePaths"><code class="xref py py-class docutils literal notranslate"><span class="pre">DeliverablePaths</span></code></a> docstrings
+in <a class="reference internal" href="reference/_autoapi/docbuild/models/deliverable/paths/index.html#module-docbuild.models.deliverable.paths" title="docbuild.models.deliverable.paths"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.models.deliverable.paths</span></code></a>. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/840">GH #840</a>)</p></li>
+<li><p>Improved the <a class="reference internal" href="reference/_autoapi/docbuild/models/homepage/Homepage.html#docbuild.models.homepage.Homepage" title="docbuild.models.homepage.Homepage"><code class="xref py py-class docutils literal notranslate"><span class="pre">Homepage</span></code></a> and related
+class docstrings in <a class="reference internal" href="reference/_autoapi/docbuild/models/homepage/index.html#module-docbuild.models.homepage" title="docbuild.models.homepage"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.models.homepage</span></code></a>. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/847">GH #847</a>)</p></li>
+</ul>
+</li>
 <li><p>Introduce steps directive to make procedures visually more distinctive. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/812">GH #812</a>)</p></li>
 <li><p>Applied steps/step directive for all procedures in all guides. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/813">GH #813</a>)</p></li>
-<li><p>Improved the docstrings of the <strong class="command">docbuild build index</strong> and <strong class="command">docbuild build sitemap</strong> commands. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/817">GH #817</a>)</p></li>
-<li><p>Improved the docstrings of the placeholder handling in <a class="reference internal" href="reference/_autoapi/docbuild/config/app/index.html#module-docbuild.config.app" title="docbuild.config.app"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.config.app</span></code></a> (related to <a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/327">GH #327</a>). (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/832">GH #832</a>)</p></li>
-<li><p>Improved the docstrings of the validators and serializers in <a class="reference internal" href="reference/_autoapi/docbuild/models/manifest/index.html#module-docbuild.models.manifest" title="docbuild.models.manifest"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.models.manifest</span></code></a> (related to <a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/327">GH #327</a>). (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/834">GH #834</a>)</p></li>
-<li><p>Improved the docstrings of the <a class="reference internal" href="reference/_autoapi/docbuild/models/cache/Cache.html#docbuild.models.cache.Cache" title="docbuild.models.cache.Cache"><code class="xref py py-class docutils literal notranslate"><span class="pre">Cache</span></code></a> class in <a class="reference internal" href="reference/_autoapi/docbuild/models/cache/index.html#module-docbuild.models.cache" title="docbuild.models.cache"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.models.cache</span></code></a> (related to <a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/327">GH #327</a>). (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/836">GH #836</a>)</p></li>
-<li><p>Improved the docstrings of the <a class="reference internal" href="reference/_autoapi/docbuild/cli/alias/AliasGroup.html#docbuild.cli.alias.AliasGroup" title="docbuild.cli.alias.AliasGroup"><code class="xref py py-class docutils literal notranslate"><span class="pre">AliasGroup</span></code></a> class in <a class="reference internal" href="reference/_autoapi/docbuild/cli/alias/index.html#module-docbuild.cli.alias" title="docbuild.cli.alias"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.cli.alias</span></code></a> (related to <a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/327">GH #327</a>). (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/839">GH #839</a>)</p></li>
-<li><p>Improved the docstrings of the <a class="reference internal" href="reference/_autoapi/docbuild/models/deliverable/paths/DeliverablePaths.html#docbuild.models.deliverable.paths.DeliverablePaths" title="docbuild.models.deliverable.paths.DeliverablePaths"><code class="xref py py-class docutils literal notranslate"><span class="pre">DeliverablePaths</span></code></a> class in <a class="reference internal" href="reference/_autoapi/docbuild/models/deliverable/paths/index.html#module-docbuild.models.deliverable.paths" title="docbuild.models.deliverable.paths"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.models.deliverable.paths</span></code></a> (related to <a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/327">GH #327</a>). (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/840">GH #840</a>)</p></li>
-<li><p>Improved the docstrings of the <a class="reference internal" href="reference/_autoapi/docbuild/models/homepage/Homepage.html#docbuild.models.homepage.Homepage" title="docbuild.models.homepage.Homepage"><code class="xref py py-class docutils literal notranslate"><span class="pre">Homepage</span></code></a> class and its parts in <a class="reference internal" href="reference/_autoapi/docbuild/models/homepage/index.html#module-docbuild.models.homepage" title="docbuild.models.homepage"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.models.homepage</span></code></a> (related to <a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/327">GH #327</a>). (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/847">GH #847</a>)</p></li>
-<li><p>Improved the docstrings of <a class="reference internal" href="reference/_autoapi/docbuild/models/language/LanguageCode.html#docbuild.models.language.LanguageCode" title="docbuild.models.language.LanguageCode"><code class="xref py py-class docutils literal notranslate"><span class="pre">LanguageCode</span></code></a>.</p></li>
-<li><p>Improved the docstrings of <a class="reference internal" href="reference/_autoapi/docbuild/models/repo/Repo.html#docbuild.models.repo.Repo" title="docbuild.models.repo.Repo"><code class="xref py py-class docutils literal notranslate"><span class="pre">Repo</span></code></a> and <a class="reference internal" href="reference/_autoapi/docbuild/utils/git/ManagedGitRepo.html#docbuild.utils.git.ManagedGitRepo.create_worktree" title="docbuild.utils.git.ManagedGitRepo.create_worktree"><code class="xref py py-meth docutils literal notranslate"><span class="pre">create_worktree()</span></code></a>.</p></li>
-<li><p>Improved the docstrings of the <strong class="command">docbuild cache</strong> module.</p></li>
-<li><p>Improved the docstrings of the <strong class="command">docbuild config list</strong> and <strong class="command">docbuild config theme</strong> commands.</p></li>
-<li><p>Improved the docstrings of the lifecycle and product models, and fixed wrong examples in <a class="reference internal" href="reference/_autoapi/docbuild/models/lifecycle/LifecycleFlag.html#docbuild.models.lifecycle.LifecycleFlag" title="docbuild.models.lifecycle.LifecycleFlag"><code class="xref py py-class docutils literal notranslate"><span class="pre">LifecycleFlag</span></code></a>.</p></li>
 </ul>
 </section>
 <section id="features">
@@ -527,6 +544,17 @@ configuration, portal XML, doctype syntax, and logging. (<a class="extlink-gh re
 <li><p>The changelog check now excludes <code class="docutils literal notranslate"><span class="pre">changelog.d/README.rst</span></code> from newsfragment filename validation, so updates to the README no longer fail the check. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/814">GH #814</a>)</p></li>
 <li><p>Fixed SLES 16.1 Portal Config file for Quickstart Guide. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/851">GH #851</a>)</p></li>
 <li><p>Restricted macOS CI to Python 3.15 to reduce workload after recent GitHub-hosted runner timeouts. This may mitigate the issue, which appears to be on GitHub’s side. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/852">GH #852</a>)</p></li>
+<li><p>Updated project dependencies and CI actions.</p>
+<ul>
+<li><p>Updated Sphinx Design from 0.7.0 to 0.8.0. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/792">GH #792</a>)</p></li>
+<li><p>Updated JustHTML from 3.16.0 to 3.17.1. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/793">GH #793</a>)</p></li>
+<li><p>Updated pytest-asyncio from 1.4.0 to 1.5.0. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/790">GH #790</a>)</p></li>
+<li><p>Updated Pyrefly from 1.4.0 to 1.5.0. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/826">GH #826</a>)</p></li>
+<li><p>Updated IPython from 9.18.1 to 9.19.1. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/827">GH #827</a>)</p></li>
+<li><p>Updated <code class="docutils literal notranslate"><span class="pre">astral-sh/setup-uv</span></code> from 10.3.2 to 10.4.0. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/843">GH #843</a>)</p></li>
+<li><p>Updated SemVer from 3.1.0 to 3.1.3. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/849">GH #849</a>)</p></li>
+</ul>
+</li>
 </ul>
 </section>
 <section id="security">
@@ -1884,7 +1912,7 @@ these are renamed:</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#version-latest">Version latest</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#version-0-32-0">Version 0.32.0</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#bug-fixes">Bug Fixes</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#improved-documentation">Improved Documentation</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#features">Features</a></li>
