@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.31.1.dev36+gd162ff4c7.d20261202</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.31.1.dev37+gf52442bf9.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=668656b6"></script>
+    <script src="_static/documentation_options.js?v=0a3c1213"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -467,6 +467,8 @@ and adheres to <a class="reference external" href="https://semver.org/spec/v2.0.
 <section id="bug-fixes">
 <h3>Bug Fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">#</a></h3>
 <ul class="simple">
+<li><p>Routine commands now skip file logging. Build, metadata, and publish runs
+open the default log file when the first record is written. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/784">GH #784</a>)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">docbuild</span> <span class="pre">build</span> <span class="pre">run</span></code> now checks all doctypes against the portal
 configuration first. If a doctype matches no deliverables, it prints an
 error message and exits with a non-zero code before updating repositories
