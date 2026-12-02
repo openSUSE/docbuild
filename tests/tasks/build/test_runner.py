@@ -128,9 +128,9 @@ async def test_build_format_default_template_has_no_runtime_braces(
             "-d",
             "DC-test",
             "html",
-                "--stringparam",
-                expected_parameter,
-            ],
+            "--stringparam",
+            expected_parameter,
+        ],
         cwd=cwd,
     )
 
@@ -153,6 +153,12 @@ async def test_process_single_deliverable_success(tmp_path: Path, rsync_options:
     mock_deliverable.xml.docset_path = "15"
     mock_deliverable.xml.lang = "en-us"
     mock_deliverable.xml.translations = {"en-us", "de-de"}
+    mock_deliverable.xml.subdeliverables = ()
+    mock_deliverable.xml.resolved_prebuilt_html_url = None
+    mock_deliverable.xml.basefile = None
+    mock_deliverable.xml.category_titles.return_value = []
+    mock_deliverable.meta.rootid = None
+    mock_deliverable.paths.html = None
     mock_deliverable.make_safe_name.return_value = "safe_sles_15_TEST"
 
     daps_tmpls = {"html": "daps -d {dcfile} --builddir {builddir} {format}"}
@@ -351,33 +357,33 @@ async def test_process_entry_point(tmp_path: Path) -> None:
 
 @pytest.fixture
 def llms_deliverable() -> Deliverable:
-        """Return an XML-backed deliverable for LLM frontmatter tests."""
-        root = etree.fromstring("""
-                <portal schemaversion="7.0">
-                    <product xml:id="sles">
-                        <name>SUSE Linux Enterprise Server</name>
-                        <docset xml:id="sles-16.1" path="16.1">
-                            <version>16.1</version>
-                            <resources>
-                                <locale lang="en-us">
-                                    <branch>main</branch>
-                                    <deliverable xml:id="test-deliverable">
-                                        <dc file="DC-test"><format html="1"/></dc>
-                                    </deliverable>
-                                </locale>
-                            </resources>
-                        </docset>
-                    </product>
-                </portal>
-        """)
-        node = root.find(".//deliverable")
-        assert node is not None
-        return Deliverable(node)
+    """Return an XML-backed deliverable for LLM frontmatter tests."""
+    root = etree.fromstring("""
+            <portal schemaversion="7.0">
+                <product xml:id="sles">
+                    <name>SUSE Linux Enterprise Server</name>
+                    <docset xml:id="sles-16.1" path="16.1">
+                        <version>16.1</version>
+                        <resources>
+                            <locale lang="en-us">
+                                <branch>main</branch>
+                                <deliverable xml:id="test-deliverable">
+                                    <dc file="DC-test"><format html="1"/></dc>
+                                </deliverable>
+                            </locale>
+                        </resources>
+                    </docset>
+                </product>
+            </portal>
+    """)
+    node = root.find(".//deliverable")
+    assert node is not None
+    return Deliverable(node)
 
 
 @pytest.mark.asyncio
 async def test_generate_llmstxt_yaml_frontmatter_extraction(
-        tmp_path: Path, llms_deliverable: Deliverable
+    tmp_path: Path, llms_deliverable: Deliverable
 ) -> None:
     """Test YAML frontmatter extraction, relative path URL building, and date handling."""
     target_dir = tmp_path / "target"
@@ -403,12 +409,12 @@ async def test_generate_llmstxt_yaml_frontmatter_extraction(
     html_file.write_text(html_content, encoding="utf-8")
 
     await generate_llmstxt(
-            deliverable=llms_deliverable,
-            target_base_dir=target_dir,
-            build_llmstxt=True,
-            llmstxt_dir="docs",
-            canonical_domain="https://doc.example.com",
-        )
+        deliverable=llms_deliverable,
+        target_base_dir=target_dir,
+        build_llmstxt=True,
+        llmstxt_dir="docs",
+        canonical_domain="https://doc.example.com",
+    )
 
     md_file = target_dir / "docs" / "en-us" / "sles" / "16.1" / "html" / "books" / "chapter.md"
     assert md_file.exists()
@@ -432,71 +438,71 @@ async def test_generate_llmstxt_yaml_frontmatter_extraction(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-        ("category", "expected"),
-        [
-            ("administration", ["Administration"]),
-            ("administration security", ["Administration", "Security"]),
-            (None, []),
-        ],
-        ids=["single", "multiple", "missing"],
-    )
+    ("category", "expected"),
+    [
+        ("administration", ["Administration"]),
+        ("administration security", ["Administration", "Security"]),
+        (None, []),
+    ],
+    ids=["single", "multiple", "missing"],
+)
 async def test_generate_llmstxt_assigned_categories(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
     category: str | None,
     expected: list[str],
 ) -> None:
-        """Serialize assigned category IDs, not product category XML elements."""
-        root = etree.fromstring("""
-                <docservconfig>
-                    <product xml:id="sles">
-                        <categories>
-                            <category>
-                                <language xml:id="administration"><title>Administration</title></language>
-                                <language xml:id="security"><title>Security</title></language>
-                                <language xml:id="unused"><title>Unused</title></language>
-                            </category>
-                        </categories>
-                        <docset xml:id="sles-16.1" path="16.1">
-                        <version>16.1</version>
-                            <resources>
-                                <locale lang="en-us">
-                                    <branch>main</branch>
-                                    <deliverable><dc file="DC-test"/></deliverable>
-                                </locale>
-                            </resources>
-                        </docset>
-                    </product>
-                </docservconfig>
-        """)
-        node = root.find(".//deliverable")
-        assert node is not None
-        if category is not None:
-                node.set("category", category)
-        html_file = tmp_path / "en-us" / "sles" / "16.1" / "html" / "index.html"
-        html_file.parent.mkdir(parents=True, exist_ok=True)
-        html_file.write_text(
-                "<html><head><title>Test</title></head><body>Content</body></html>",
-                encoding="utf-8",
-        )
+    """Serialize assigned category IDs, not product category XML elements."""
+    root = etree.fromstring("""
+            <docservconfig>
+                <product xml:id="sles">
+                    <categories>
+                        <category>
+                            <language xml:id="administration"><title>Administration</title></language>
+                            <language xml:id="security"><title>Security</title></language>
+                            <language xml:id="unused"><title>Unused</title></language>
+                        </category>
+                    </categories>
+                    <docset xml:id="sles-16.1" path="16.1">
+                    <version>16.1</version>
+                        <resources>
+                            <locale lang="en-us">
+                                <branch>main</branch>
+                                <deliverable><dc file="DC-test"/></deliverable>
+                            </locale>
+                        </resources>
+                    </docset>
+                </product>
+            </docservconfig>
+    """)
+    node = root.find(".//deliverable")
+    assert node is not None
+    if category is not None:
+        node.set("category", category)
+    html_file = tmp_path / "en-us" / "sles" / "16.1" / "html" / "index.html"
+    html_file.parent.mkdir(parents=True, exist_ok=True)
+    html_file.write_text(
+        "<html><head><title>Test</title></head><body>Content</body></html>",
+        encoding="utf-8",
+    )
 
-        caplog.set_level("DEBUG", logger="docbuild.tasks.metadata.prebuilt")
-        await generate_llmstxt(
-            deliverable=Deliverable(node),
-            target_base_dir=tmp_path,
-            build_llmstxt=True,
-            llmstxt_dir="docs",
-        )
+    caplog.set_level("DEBUG", logger="docbuild.tasks.metadata.prebuilt")
+    await generate_llmstxt(
+        deliverable=Deliverable(node),
+        target_base_dir=tmp_path,
+        build_llmstxt=True,
+        llmstxt_dir="docs",
+    )
 
-        content = (tmp_path / "docs" / "en-us" / "sles" / "16.1" / "html" / "index.md").read_text(encoding="utf-8")
-        data = yaml.safe_load(content.split("---")[1])
-        if expected:
-                assert data["categories"] == expected
-        else:
-                assert "categories" not in data
-        assert "/docs/en-us/sles/16.1/html/index.md" in html_file.read_text(encoding="utf-8")
-        assert "/docs/en-us/sles/16.1/html/index.md" in (tmp_path / "docs" / "llms.txt").read_text(encoding="utf-8")
-        assert f"No JSON-LD block found in {html_file}" in caplog.text
+    content = (tmp_path / "docs" / "en-us" / "sles" / "16.1" / "html" / "index.md").read_text(encoding="utf-8")
+    data = yaml.safe_load(content.split("---")[1])
+    if expected:
+        assert data["categories"] == expected
+    else:
+        assert "categories" not in data
+    assert "/docs/en-us/sles/16.1/html/index.md" in html_file.read_text(encoding="utf-8")
+    assert "/docs/en-us/sles/16.1/html/index.md" in (tmp_path / "docs" / "llms.txt").read_text(encoding="utf-8")
+    assert f"No JSON-LD block found in {html_file}" in caplog.text
 
 
 @pytest.mark.asyncio
@@ -582,11 +588,11 @@ async def test_generate_llmstxt_frontmatter_omits_missing_date(
     html_file.write_text(html_content, encoding="utf-8")
 
     await generate_llmstxt(
-            deliverable=llms_deliverable,
-            target_base_dir=target_dir,
-            build_llmstxt=True,
-            llmstxt_dir="docs",
-        )
+        deliverable=llms_deliverable,
+        target_base_dir=target_dir,
+        build_llmstxt=True,
+        llmstxt_dir="docs",
+    )
 
     md_file = target_dir / "docs" / "en-us" / "sles" / "16.1" / "html" / "index.md"
     assert md_file.exists()

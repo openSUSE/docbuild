@@ -138,7 +138,7 @@ def normalize_node(node: NodeType) -> None:
     tag = node.name.lower()
     classes = get_classes(node)
 
-    if tag in {"h1", "h2", "h3", "h4", "h5", "h6"}:
+    if tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
         strip_heading_anchors(node)
     elif tag == "span" and any(c in {"title-number", "number"} for c in classes):
         text = node.to_text(strip=False)

@@ -285,6 +285,51 @@ class DeliverableXMLView:
         yield from self.categories()
         yield from self.categories_from_root()
 
+    def category_titles(self, lang: str | None = None) -> list[str]:
+        """Resolve assigned category IDs to human-readable titles."""
+        ids = (self.categoryid or "").split()
+        if not ids:
+            return []
+
+        target_lang = (lang or str(self.lang)).strip().lower()
+        localized: dict[str, str] = {}
+        fallback: dict[str, str] = {}
+
+        for cat_block in (*self.categories(), *self.categories_from_root()):
+            block_lang = (cat_block.attrib.get("lang") or "").strip().lower()
+            target_map = (
+                localized if (target_lang and block_lang == target_lang) else fallback
+            )
+            for node in cat_block.xpath(".//*[@xml:id or @linkend or @id]"):
+                cat_id = (
+                    node.get("{http://www.w3.org/XML/1998/namespace}id")
+                    or node.attrib.get("linkend")
+                    or node.attrib.get("id")
+                    or ""
+                ).strip()
+                title = (
+                    node.findtext("title")
+                    or node.attrib.get("title")
+                    or node.attrib.get("name")
+                    or ""
+                ).strip()
+                if cat_id and title:
+                    target_map.setdefault(cat_id, title)
+
+        default_title = self.category_title
+        resolved: list[str] = []
+        seen: set[str] = set()
+        for cat_id in ids:
+            name = localized.get(cat_id) or fallback.get(cat_id)
+            if not name and len(ids) == 1 and default_title and default_title.strip():
+                name = default_title.strip()
+            final_name = name or cat_id
+            if final_name not in seen:
+                seen.add(final_name)
+                resolved.append(final_name)
+
+        return resolved
+
     @cached_property
     def category_title(self) -> str | None:
         """Return the resolved category title, or the raw ID if not found."""
