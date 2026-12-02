@@ -24,10 +24,25 @@ docbuild.models.manifest.CategoryTranslation
 
       Auto-mark English translations as default when not explicitly set.
 
+      An explicit ``default`` value is never overwritten.
+
+      :return: The validated category translation.
+
+      For example:
+
+      .. code-block:: python
+
+          >>> CategoryTranslation(lang="en-us", title="About").default
+          True
+
 
 
    .. py:method:: serialize_lang(value: docbuild.models.language.LanguageCode, info: pydantic.SerializationInfo) -> str
 
       Serialize LanguageCode to a string like 'en-us'.
+
+      :param value: The language code to serialize.
+      :param info: Additional serialization information from Pydantic.
+      :return: The language code as a string.
 
 

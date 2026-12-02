@@ -1,0 +1,73 @@
+docbuild.models.product.ProductCatalog
+======================================
+
+.. py:class:: docbuild.models.product.ProductCatalog
+
+   Read-only collection of known products keyed by canonical acronym.
+
+
+   .. py:method:: __post_init__() -> None
+
+      Ensure internal mapping cannot be mutated after construction.
+
+
+
+   .. py:method:: from_mapping(mapping: collections.abc.Mapping[str, str]) -> ProductCatalog
+      :classmethod:
+
+
+      Build a read-only catalog from an ``{acronym: name}`` mapping.
+
+
+
+   .. py:method:: default() -> ProductCatalog
+      :classmethod:
+
+
+      Return the built-in default product catalog.
+
+
+
+   .. py:method:: get(acronym: str) -> ProductInfo | None
+
+      Look up a product by acronym, returning ``None`` if absent.
+
+
+
+   .. py:method:: __getitem__(acronym: str) -> ProductInfo
+
+      Look up a product by acronym or raise ``KeyError`` with hints.
+
+
+
+   .. py:method:: __contains__(acronym: object) -> bool
+
+      Return whether *acronym* is present in the catalog.
+
+
+
+   .. py:method:: __iter__() -> collections.abc.Iterator[ProductInfo]
+
+      Iterate over :class:`ProductInfo` entries in insertion order.
+
+
+
+   .. py:method:: __len__() -> int
+
+      Return number of products in the catalog.
+
+
+
+   .. py:property:: acronyms
+      :type: tuple[str, ...]
+
+
+      Return all configured product acronyms as an immutable tuple.
+
+
+
+   .. py:method:: suggest(acronym: str, limit: int = 3) -> list[str]
+
+      Return close-match product acronyms for typo reporting.
+
+

@@ -7,6 +7,10 @@ docbuild.models.deliverable.paths
 
    Path calculation helper for deliverables.
 
+   The :class:`DeliverablePaths` class builds the paths of a deliverable from
+   its XML data: the relative directory, the ZIP archive and the paths of the
+   HTML, single-HTML and PDF output.
+
 
 
 Classes

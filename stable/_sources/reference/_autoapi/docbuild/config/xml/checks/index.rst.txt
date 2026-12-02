@@ -45,6 +45,7 @@ Functions
    docbuild.config.xml.checks.has_circular_reference
    docbuild.config.xml.checks.check_reference_nesting
    docbuild.config.xml.checks.check_deliverable_reference
+   docbuild.config.xml.checks.check_unknown_product_ids
 
 
 Module Contents
@@ -319,5 +320,13 @@ Module Contents
 
    :param tree: The XML tree to check.
    :yield: CheckResult for each broken, circular, or invalid reference.
+
+
+.. py:function:: check_unknown_product_ids(tree: lxml.etree._Element | lxml.etree._ElementTree, catalog: docbuild.models.product.ProductCatalog | None = None) -> collections.abc.Iterator[CheckResult]
+
+   Check that ``<product xml:id="...">`` entries match known products.
+
+   Catches typos in product IDs (such as ``slse`` instead of ``sles``) against
+   the configured product catalog and suggests close matches.
 
 

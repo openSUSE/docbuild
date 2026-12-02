@@ -161,7 +161,7 @@ Module Contents
    Load and validate Environment configuration.
 
 
-.. py:function:: setup_logging_from_context(context: docbuild.cli.context.DocBuildContext, verbose: int) -> None
+.. py:function:: setup_logging_from_context(context: docbuild.cli.context.DocBuildContext, verbose: int, *, file_logging: bool) -> None
 
    Extract logging configuration from context and set it up.
 

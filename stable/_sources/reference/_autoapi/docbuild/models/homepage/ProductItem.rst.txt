@@ -11,3 +11,77 @@ docbuild.models.homepage.ProductItem
 
    Represents an individual product listing on the homepage.
 
+   The docsets of the product are split into two lists by their lifecycle.
+   Docsets with the lifecycle ``unpublished`` are left out.
+   In the JSON output, :attr:`product_family` is called ``productFamily``.
+
+   >>> item = ProductItem(name="SUSE Linux Enterprise Server", product_family="Linux", rank="1")
+   >>> item.model_dump(by_alias=True)["productFamily"]
+   'Linux'
+   >>> ProductItem(name="SUSE Linux Enterprise Server")
+   Traceback (most recent call last):
+   ...
+   pydantic_core._pydantic_core.ValidationError: 2 validation errors for ProductItem
+
+
+   .. py:attribute:: name
+      :type:  str
+
+      The name of the product.
+
+
+
+   .. py:attribute:: acronym
+      :type:  str
+      :value: None
+
+
+      The ID of the product in the portal config, for example ``sles``.
+
+
+
+   .. py:attribute:: product_family
+      :type:  str
+      :value: None
+
+
+      The name of the product family of the product.
+
+      If no product family has the ID from the ``family`` attribute, it is
+      the value of this attribute.
+
+
+
+   .. py:attribute:: description
+      :type:  list[ProductDescription]
+      :value: None
+
+
+      The descriptions of the product, one for each language.
+
+
+
+   .. py:attribute:: rank
+      :type:  str
+
+      The sort position of the product on the homepage.
+
+
+
+   .. py:attribute:: supported
+      :type:  list[DocsetLink]
+      :value: None
+
+
+      The docsets with the lifecycle ``supported`` or ``beta``.
+
+
+
+   .. py:attribute:: unsupported
+      :type:  list[DocsetLink]
+      :value: None
+
+
+      The docsets with any other lifecycle, for example ``unsupported``.
+
+

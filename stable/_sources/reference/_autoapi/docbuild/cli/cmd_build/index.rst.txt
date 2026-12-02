@@ -20,6 +20,7 @@ Submodules
    /reference/_autoapi/docbuild/cli/cmd_build/cmd_llms/index
    /reference/_autoapi/docbuild/cli/cmd_build/cmd_run/index
    /reference/_autoapi/docbuild/cli/cmd_build/cmd_sitemap/index
+   /reference/_autoapi/docbuild/cli/cmd_build/cmd_zip/index
 
 
 Functions

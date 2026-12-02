@@ -7,6 +7,11 @@ docbuild.models.cache
 
    Caching related classes.
 
+   The :class:`Cache` class stores the hashes of the source files of a
+   deliverable and the hash of the environment config.
+   The metadata step compares the cache of the last run with a new one.
+   If both are equal, it skips the DAPS call for that deliverable.
+
 
 
 Classes

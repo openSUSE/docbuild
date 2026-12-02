@@ -24,11 +24,35 @@ docbuild.models.manifest.Description
 
       Auto-mark English descriptions as default when not explicitly set.
 
+      An explicit ``default`` value is never overwritten.
+
+      :return: The validated description.
+
+      For example:
+
+      .. code-block:: python
+
+          >>> Description(lang="en-us").default
+          True
+          >>> Description(lang="en-us", default=False).default
+          False
+
 
 
    .. py:method:: serialize_lang(value: docbuild.models.language.LanguageCode, info: pydantic.SerializationInfo) -> str
 
       Serialize LanguageCode to a string like 'en-us'.
+
+      :param value: The language code to serialize.
+      :param info: Additional serialization information from Pydantic.
+      :return: The language code as a string.
+
+      For example:
+
+      .. code-block:: python
+
+          >>> Description(lang="en-us").model_dump()["lang"]
+          'en-us'
 
 
 

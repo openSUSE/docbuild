@@ -1,0 +1,26 @@
+docbuild.exceptions
+===================
+
+.. py:module:: docbuild.exceptions
+
+.. autoapi-nested-parse::
+
+   Custom exceptions for docbuild.
+
+
+
+Exceptions
+----------
+
+.. toctree::
+   :hidden:
+
+   /reference/_autoapi/docbuild/exceptions/NoDeliverablesError
+   /reference/_autoapi/docbuild/exceptions/ZipArchiveError
+
+.. autoapisummary::
+
+   docbuild.exceptions.NoDeliverablesError
+   docbuild.exceptions.ZipArchiveError
+
+

@@ -16,10 +16,12 @@ Attributes
 
    docbuild.constants.DEFAULT_RSYNC_EXCLUDES
    docbuild.constants.APP_NAME
+   docbuild.constants.DOCS_BASE_URL
    docbuild.constants.DEFAULT_ENV_NAME
    docbuild.constants.DEFAULT_LANG
    docbuild.constants.ALLOWED_LANGUAGES
    docbuild.constants.DEFAULT_DELIVERABLES
+   docbuild.constants.ALL_SUPPORTED_DELIVERABLES
    docbuild.constants.ENV_ROLES
    docbuild.constants.ENV_ROLES_ALIASES
    docbuild.constants.DEFAULT_LIFECYCLE
@@ -88,10 +90,10 @@ Module Contents
 
 .. py:data:: DEFAULT_RSYNC_EXCLUDES
    :type:  Final[tuple[str, ...]]
-   :value: ('.git/', '.svn/', '.hg/', '.bzr/', '*~', '*.old', '*.bak', '*.BAK', '*.orig', '*.rej', '*.html.new')
+   :value: ('.*/', 'log/*.log', '*~', '*.old', '*.bak', '*.BAK', '*.orig', '*.rej', '*.html.new')
 
 
-   Version-control directories and temporary files omitted from transfers.
+   Hidden/version-control directories and temporary files omitted from transfers.
 
 
 .. py:data:: APP_NAME
@@ -100,6 +102,14 @@ Module Contents
 
 
    The name of the application, used in paths and config files.
+
+
+.. py:data:: DOCS_BASE_URL
+   :type:  Final[str]
+   :value: 'https://opensuse.github.io/docbuild/latest'
+
+
+   Base URL for the current Docbuild documentation.
 
 
 .. py:data:: DEFAULT_ENV_NAME
@@ -129,6 +139,14 @@ Module Contents
 
 
    The default deliverables when no specific doctype is provided.
+
+
+.. py:data:: ALL_SUPPORTED_DELIVERABLES
+   :type:  str
+   :value: '*/*@supported/*'
+
+
+   The doctype that selects all supported docsets in all languages.
 
 
 .. py:data:: ENV_ROLES

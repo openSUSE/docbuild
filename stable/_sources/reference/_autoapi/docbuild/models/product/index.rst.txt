@@ -5,7 +5,7 @@ docbuild.models.product
 
 .. autoapi-nested-parse::
 
-   Products for the docbuild application.
+   Product definitions and read-only catalog for the docbuild application.
 
 
 
@@ -15,14 +15,34 @@ Classes
 .. toctree::
    :hidden:
 
+   /reference/_autoapi/docbuild/models/product/ProductInfo
+   /reference/_autoapi/docbuild/models/product/ProductCatalog
    /reference/_autoapi/docbuild/models/product/StrEnumMeta
    /reference/_autoapi/docbuild/models/product/BaseProductEnum
    /reference/_autoapi/docbuild/models/product/Product
 
 .. autoapisummary::
 
+   docbuild.models.product.ProductInfo
+   docbuild.models.product.ProductCatalog
    docbuild.models.product.StrEnumMeta
    docbuild.models.product.BaseProductEnum
    docbuild.models.product.Product
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.models.product.normalize_product_acronym
+
+
+Module Contents
+---------------
+
+.. py:function:: normalize_product_acronym(acronym: str) -> str
+
+   Normalize a product acronym to canonical lowercase hyphenated form.
 
 

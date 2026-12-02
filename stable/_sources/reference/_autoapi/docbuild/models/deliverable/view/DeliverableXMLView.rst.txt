@@ -160,6 +160,14 @@ docbuild.models.deliverable.view.DeliverableXMLView
 
 
 
+   .. py:property:: subdeliverables
+      :type: tuple[str, ...]
+
+
+      Return unique subdeliverable IDs configured for this deliverable.
+
+
+
    .. py:property:: translations
       :type: set[str]
 
@@ -244,11 +252,20 @@ docbuild.models.deliverable.view.DeliverableXMLView
 
 
 
+   .. py:method:: category_titles(lang: str | None = None) -> list[str]
+
+      Resolve assigned category IDs to human-readable titles.
+
+
+
    .. py:property:: category_title
       :type: str | None
 
 
-      Return the resolved category title, or the raw ID if not found.
+      Return the first resolved category title for the deliverable's language.
+
+      Uses :meth:`category_titles` with the deliverable's own language and
+      returns the first resolved title, or ``None`` if no category ID is set.
 
 
 

@@ -41,6 +41,16 @@ docbuild.models.manifest.SingleDocument
 
       Treat the serialized empty date as an absent date.
 
+      :param value: The raw ``dateModified`` value.
+      :return: None for an empty string, else the unchanged value.
+
+      For example:
+
+      .. code-block:: python
+
+          >>> SingleDocument(title="Intro", dateModified="").datemodified is None
+          True
+
 
 
    .. py:method:: warn_missing_title(v: str | None, info: pydantic.ValidationInfo) -> str | None
@@ -49,10 +59,32 @@ docbuild.models.manifest.SingleDocument
 
       Check for missing titles and log a warning with the document origin.
 
+      The warning names the ``dcfile`` and ``lang`` of the document.
+      A missing title does not fail the validation.
+
+      :param v: The title of the document.
+      :param info: Validation information with the fields validated
+          before ``title``.
+      :return: The unchanged title.
+
 
 
    .. py:method:: serialize_date(value: datetime.date | None, _info: pydantic.SerializationInfo) -> str
 
       Serialize date to 'YYYY-MM-DD' or an empty string if None.
+
+      :param value: The modification date of the document.
+      :param _info: Additional serialization information from Pydantic.
+      :return: The date as a string.
+
+      For example:
+
+      .. code-block:: python
+
+          >>> doc = SingleDocument(title="Intro", dateModified="2026-04-01")
+          >>> doc.model_dump()["datemodified"]
+          '2026-04-01'
+          >>> SingleDocument(title="Intro").model_dump()["datemodified"]
+          ''
 
 

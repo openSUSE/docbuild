@@ -1,0 +1,13 @@
+docbuild.exceptions.NoDeliverablesError
+=======================================
+
+.. py:exception:: docbuild.exceptions.NoDeliverablesError
+
+   Bases: :py:obj:`LookupError`
+
+   .. autoapi-inheritance-diagram:: docbuild.exceptions.NoDeliverablesError
+      :parts: 1
+
+
+   Raised when a doctype matches no deliverables in the portal config.
+

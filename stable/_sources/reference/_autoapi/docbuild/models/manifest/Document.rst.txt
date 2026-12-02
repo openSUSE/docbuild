@@ -44,10 +44,36 @@ docbuild.models.manifest.Document
 
       Coerce rank to an integer, treating empty strings or None as None to match legacy parity.
 
+      :param value: The raw rank value.
+      :return: The rank as an integer, or None if it is empty.
+      :raises ValueError: If ``value`` is a string that is not a number.
+
+      For example:
+
+      .. code-block:: python
+
+          >>> Document(rank="3").rank
+          3
+          >>> Document(rank="").rank is None
+          True
+
 
 
    .. py:method:: serialize_rank(value: int | str | None, info: pydantic.SerializationInfo) -> str
 
       Serialize rank to an empty string if None to match legacy parity.
+
+      :param value: The rank of the document.
+      :param info: Additional serialization information from Pydantic.
+      :return: The rank as a string.
+
+      For example:
+
+      .. code-block:: python
+
+          >>> Document(rank=3).model_dump()["rank"]
+          '3'
+          >>> Document().model_dump()["rank"]
+          ''
 
 
