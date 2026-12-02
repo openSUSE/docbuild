@@ -134,11 +134,20 @@ def test_resolve_class_stdlib():
     assert cls is logging.Formatter
 
 
-def test_setup_logging_opens_file_on_first_record(tmp_path):
+@pytest.mark.parametrize(
+    "handler_class",
+    [
+        "logging.FileHandler",
+        "logging.handlers.RotatingFileHandler",
+        "logging.handlers.TimedRotatingFileHandler",
+    ],
+)
+def test_setup_logging_opens_file_on_first_record(tmp_path, handler_class):
     """Start the listener and create a log file only after a record is emitted."""
     log_dir = tmp_path / "logs"
     log_dir.mkdir()
-    setup_logging(2, log_dir)
+    user_config = {"logging": {"handlers": {"file": {"class": handler_class}}}}
+    setup_logging(2, log_dir, user_config=user_config)
 
     listener = _LOGGING_STATE["listener"].get()
     handlers = _LOGGING_STATE["handlers"].get()
@@ -156,6 +165,20 @@ def test_setup_logging_opens_file_on_first_record(tmp_path):
     files = list(log_dir.glob(f"{APP_NAME}_*.log"))
     assert len(files) == 1
     assert "First file log record" in files[0].read_text(encoding="utf-8")
+
+
+def test_setup_logging_accepts_file_handler_without_delay(tmp_path, monkeypatch):
+    class CustomFileHandler(logging.FileHandler):
+        def __init__(self, filename):
+            super().__init__(filename)
+
+    monkeypatch.setattr(logging, "CustomFileHandler", CustomFileHandler, raising=False)
+    user_config = {
+        "logging": {"handlers": {"file": {"class": "logging.CustomFileHandler"}}}
+    }
+    setup_logging(2, tmp_path, user_config=user_config)
+
+    assert len(list(tmp_path.glob(f"{APP_NAME}_*.log"))) == 1
 
 
 def test_console_only_logging_skips_configured_file_handlers(tmp_path, capsys):

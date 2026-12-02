@@ -5,6 +5,7 @@ from contextlib import suppress
 import contextvars
 import copy
 import importlib
+from inspect import Parameter, signature
 import logging
 import logging.handlers
 from pathlib import Path
@@ -218,8 +219,14 @@ def setup_logging(
         timestamp = time.strftime("%Y-%m-%d_%H-%M-%S")
         file_handler = config["handlers"]["file"]
         file_handler["filename"] = str(log_dir / f"{APP_NAME}_{timestamp}.log")
-        if file_handler["class"] == "logging.FileHandler":
-            file_handler.setdefault("delay", True)
+        file_handler_class = resolve_class(file_handler["class"])
+        if issubclass(file_handler_class, logging.FileHandler):
+            delay_param = signature(file_handler_class).parameters.get("delay")
+            if delay_param is not None and delay_param.kind in (
+                Parameter.POSITIONAL_OR_KEYWORD,
+                Parameter.KEYWORD_ONLY,
+            ):
+                file_handler.setdefault("delay", True)
 
     # Build handlers (use helper to keep logic in one place)
     handlers = build_handlers_from_config(config, file_logging=log_dir is not None)
