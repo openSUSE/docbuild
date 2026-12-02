@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.homepage.ProductItem &#8212; Docbuild Documentation 0.31.1.dev38+gefb29f5c8.d20261202</title>
+    <title>docbuild.models.homepage.ProductItem &#8212; Docbuild Documentation 0.31.1.dev39+gcb94e0129.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=e67d54ce"></script>
+    <script src="../../../../../_static/documentation_options.js?v=f6875323"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -712,6 +712,62 @@
 <map id="inheritance2bbafcb5cf" name="inheritance2bbafcb5cf">
 <area shape="rect" id="node2" href="#docbuild.models.homepage.ProductItem" target="_top" title="Represents an individual product listing on the homepage." alt="" coords="147,5,247,33"/>
 </map><p>Represents an individual product listing on the homepage.</p>
+<p>The docsets of the product are split into two lists by their lifecycle.
+Docsets with the lifecycle <code class="docutils literal notranslate"><span class="pre">unpublished</span></code> are left out.
+In the JSON output, <a class="reference internal" href="#docbuild.models.homepage.ProductItem.product_family" title="docbuild.models.homepage.ProductItem.product_family"><code class="xref py py-attr docutils literal notranslate"><span class="pre">product_family</span></code></a> is called <code class="docutils literal notranslate"><span class="pre">productFamily</span></code>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">item</span> <span class="o">=</span> <span class="n">ProductItem</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;SUSE Linux Enterprise Server&quot;</span><span class="p">,</span> <span class="n">product_family</span><span class="o">=</span><span class="s2">&quot;Linux&quot;</span><span class="p">,</span> <span class="n">rank</span><span class="o">=</span><span class="s2">&quot;1&quot;</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">item</span><span class="o">.</span><span class="n">model_dump</span><span class="p">(</span><span class="n">by_alias</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="s2">&quot;productFamily&quot;</span><span class="p">]</span>
+<span class="go">&#39;Linux&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ProductItem</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;SUSE Linux Enterprise Server&quot;</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="c">...</span>
+<span class="gr">pydantic_core._pydantic_core.ValidationError</span>: <span class="n">2 validation errors for ProductItem</span>
+</pre></div>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.ProductItem.name">
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.homepage.ProductItem.name" title="Link to this definition">#</a></dt>
+<dd><p>The name of the product.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.ProductItem.acronym">
+<span class="sig-name descname"><span class="pre">acronym</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#docbuild.models.homepage.ProductItem.acronym" title="Link to this definition">#</a></dt>
+<dd><p>The ID of the product in the portal config, for example <code class="docutils literal notranslate"><span class="pre">sles</span></code>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.ProductItem.product_family">
+<span class="sig-name descname"><span class="pre">product_family</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#docbuild.models.homepage.ProductItem.product_family" title="Link to this definition">#</a></dt>
+<dd><p>The name of the product family of the product.</p>
+<p>If no product family has the ID from the <code class="docutils literal notranslate"><span class="pre">family</span></code> attribute, it is
+the value of this attribute.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.ProductItem.description">
+<span class="sig-name descname"><span class="pre">description</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="ProductDescription.html#docbuild.models.homepage.ProductDescription" title="docbuild.models.homepage.ProductDescription"><span class="pre">ProductDescription</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#docbuild.models.homepage.ProductItem.description" title="Link to this definition">#</a></dt>
+<dd><p>The descriptions of the product, one for each language.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.ProductItem.rank">
+<span class="sig-name descname"><span class="pre">rank</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.homepage.ProductItem.rank" title="Link to this definition">#</a></dt>
+<dd><p>The sort position of the product on the homepage.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.ProductItem.supported">
+<span class="sig-name descname"><span class="pre">supported</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="DocsetLink.html#docbuild.models.homepage.DocsetLink" title="docbuild.models.homepage.DocsetLink"><span class="pre">DocsetLink</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#docbuild.models.homepage.ProductItem.supported" title="Link to this definition">#</a></dt>
+<dd><p>The docsets with the lifecycle <code class="docutils literal notranslate"><span class="pre">supported</span></code> or <code class="docutils literal notranslate"><span class="pre">beta</span></code>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.ProductItem.unsupported">
+<span class="sig-name descname"><span class="pre">unsupported</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="DocsetLink.html#docbuild.models.homepage.DocsetLink" title="docbuild.models.homepage.DocsetLink"><span class="pre">DocsetLink</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#docbuild.models.homepage.ProductItem.unsupported" title="Link to this definition">#</a></dt>
+<dd><p>The docsets with any other lifecycle, for example <code class="docutils literal notranslate"><span class="pre">unsupported</span></code>.</p>
+</dd></dl>
+
 </dd></dl>
 
 </section>
@@ -763,7 +819,16 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductItem"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductItem</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductItem"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductItem</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductItem.name"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductItem.name</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductItem.acronym"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductItem.acronym</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductItem.product_family"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductItem.product_family</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductItem.description"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductItem.description</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductItem.rank"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductItem.rank</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductItem.supported"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductItem.supported</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductItem.unsupported"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductItem.unsupported</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 

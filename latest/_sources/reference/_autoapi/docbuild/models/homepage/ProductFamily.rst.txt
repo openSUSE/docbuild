@@ -11,3 +11,40 @@ docbuild.models.homepage.ProductFamily
 
    Represents a product family on the homepage.
 
+   A product family groups products, for example all Linux products.
+   The data comes from an ``<item>`` in ``<productfamilies>`` of the
+   portal config.
+
+   >>> ProductFamily(name="Linux", rank="1", path="/linux")
+   ProductFamily(name='Linux', rank='1', path='/linux')
+   >>> ProductFamily(name="Linux")
+   Traceback (most recent call last):
+   ...
+   pydantic_core._pydantic_core.ValidationError: 1 validation error for ProductFamily
+
+
+   .. py:attribute:: name
+      :type:  str
+
+      The name of the product family, for example ``Linux``.
+
+
+
+   .. py:attribute:: rank
+      :type:  str
+
+      The sort position on the homepage.
+
+      If the portal config has no rank, it is the position of the family in
+      the list, starting at ``1``.
+
+
+
+   .. py:attribute:: path
+      :type:  str
+      :value: ''
+
+
+      The ``path`` attribute of the family in the portal config.
+
+

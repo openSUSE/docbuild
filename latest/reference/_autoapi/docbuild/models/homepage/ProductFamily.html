@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.homepage.ProductFamily &#8212; Docbuild Documentation 0.31.1.dev38+gefb29f5c8.d20261202</title>
+    <title>docbuild.models.homepage.ProductFamily &#8212; Docbuild Documentation 0.31.1.dev39+gcb94e0129.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=e67d54ce"></script>
+    <script src="../../../../../_static/documentation_options.js?v=f6875323"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -712,6 +712,37 @@
 <map id="inheritanceb12486e658" name="inheritanceb12486e658">
 <area shape="rect" id="node2" href="#docbuild.models.homepage.ProductFamily" target="_top" title="Represents a product family on the homepage." alt="" coords="147,5,260,33"/>
 </map><p>Represents a product family on the homepage.</p>
+<p>A product family groups products, for example all Linux products.
+The data comes from an <code class="docutils literal notranslate"><span class="pre">&lt;item&gt;</span></code> in <code class="docutils literal notranslate"><span class="pre">&lt;productfamilies&gt;</span></code> of the
+portal config.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">ProductFamily</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Linux&quot;</span><span class="p">,</span> <span class="n">rank</span><span class="o">=</span><span class="s2">&quot;1&quot;</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="s2">&quot;/linux&quot;</span><span class="p">)</span>
+<span class="go">ProductFamily(name=&#39;Linux&#39;, rank=&#39;1&#39;, path=&#39;/linux&#39;)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ProductFamily</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Linux&quot;</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="c">...</span>
+<span class="gr">pydantic_core._pydantic_core.ValidationError</span>: <span class="n">1 validation error for ProductFamily</span>
+</pre></div>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.ProductFamily.name">
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.homepage.ProductFamily.name" title="Link to this definition">#</a></dt>
+<dd><p>The name of the product family, for example <code class="docutils literal notranslate"><span class="pre">Linux</span></code>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.ProductFamily.rank">
+<span class="sig-name descname"><span class="pre">rank</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.homepage.ProductFamily.rank" title="Link to this definition">#</a></dt>
+<dd><p>The sort position on the homepage.</p>
+<p>If the portal config has no rank, it is the position of the family in
+the list, starting at <code class="docutils literal notranslate"><span class="pre">1</span></code>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.ProductFamily.path">
+<span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">''</span></span><a class="headerlink" href="#docbuild.models.homepage.ProductFamily.path" title="Link to this definition">#</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">path</span></code> attribute of the family in the portal config.</p>
+</dd></dl>
+
 </dd></dl>
 
 </section>
@@ -763,7 +794,12 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductFamily"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductFamily</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductFamily"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductFamily</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductFamily.name"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductFamily.name</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductFamily.rank"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductFamily.rank</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.ProductFamily.path"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.ProductFamily.path</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.homepage &#8212; Docbuild Documentation 0.31.1.dev38+gefb29f5c8.d20261202</title>
+    <title>docbuild.models.homepage &#8212; Docbuild Documentation 0.31.1.dev39+gcb94e0129.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=e67d54ce"></script>
+    <script src="../../../../../_static/documentation_options.js?v=f6875323"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -702,6 +702,21 @@
   <section id="module-docbuild.models.homepage">
 <span id="docbuild-models-homepage"></span><h1>docbuild.models.homepage<a class="headerlink" href="#module-docbuild.models.homepage" title="Link to this heading">#</a></h1>
 <p>Pydantic models for the Portal Homepage JSON.</p>
+<p>The metadata step creates a <a class="reference internal" href="Homepage.html#docbuild.models.homepage.Homepage" title="docbuild.models.homepage.Homepage"><code class="xref py py-class docutils literal notranslate"><span class="pre">Homepage</span></code></a> from
+the portal config with <a class="reference internal" href="Homepage.html#docbuild.models.homepage.Homepage.from_portal" title="docbuild.models.homepage.Homepage.from_portal"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_portal()</span></code></a>
+and writes it to <code class="file docutils literal notranslate"><span class="pre">homepage.json</span></code> with
+<a class="reference internal" href="Homepage.html#docbuild.models.homepage.Homepage.save" title="docbuild.models.homepage.Homepage.save"><code class="xref py py-meth docutils literal notranslate"><span class="pre">save()</span></code></a>. This file holds the data for
+the homepage of the documentation portal: the product families, the products
+with their docsets, the SBP, TRD and Smart Docs categories, and the spotlight.</p>
+<p>The other classes are the parts of this file:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="ProductFamily.html#docbuild.models.homepage.ProductFamily" title="docbuild.models.homepage.ProductFamily"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProductFamily</span></code></a> for a product family.</p></li>
+<li><p><a class="reference internal" href="ProductItem.html#docbuild.models.homepage.ProductItem" title="docbuild.models.homepage.ProductItem"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProductItem</span></code></a> for a product, with its
+<a class="reference internal" href="ProductDescription.html#docbuild.models.homepage.ProductDescription" title="docbuild.models.homepage.ProductDescription"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProductDescription</span></code></a> and
+<a class="reference internal" href="DocsetLink.html#docbuild.models.homepage.DocsetLink" title="docbuild.models.homepage.DocsetLink"><code class="xref py py-class docutils literal notranslate"><span class="pre">DocsetLink</span></code></a> items.</p></li>
+<li><p><a class="reference internal" href="CategoryItem.html#docbuild.models.homepage.CategoryItem" title="docbuild.models.homepage.CategoryItem"><code class="xref py py-class docutils literal notranslate"><span class="pre">CategoryItem</span></code></a> for an item in the SBP, TRD
+and Smart Docs lists.</p></li>
+</ul>
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <div class="toctree-wrapper compound">

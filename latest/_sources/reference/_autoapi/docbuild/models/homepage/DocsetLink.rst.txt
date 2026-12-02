@@ -11,3 +11,26 @@ docbuild.models.homepage.DocsetLink
 
    Represents a link to a docset.
 
+   >>> DocsetLink(name="16.0", path="/sles/16.0/")
+   DocsetLink(name='16.0', path='/sles/16.0/')
+   >>> DocsetLink(name="16.0")
+   Traceback (most recent call last):
+   ...
+   pydantic_core._pydantic_core.ValidationError: 1 validation error for DocsetLink
+
+
+   .. py:attribute:: name
+      :type:  str
+
+      The version of the docset, for example ``16.0``.
+
+      If the docset has no ``<version>``, it is the ``xml:id`` of the docset.
+
+
+
+   .. py:attribute:: path
+      :type:  str
+
+      The relative path of the docset, ``/PRODUCT/DOCSET/``.
+
+

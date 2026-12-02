@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.homepage.CategoryItem &#8212; Docbuild Documentation 0.31.1.dev38+gefb29f5c8.d20261202</title>
+    <title>docbuild.models.homepage.CategoryItem &#8212; Docbuild Documentation 0.31.1.dev39+gcb94e0129.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=e67d54ce"></script>
+    <script src="../../../../../_static/documentation_options.js?v=f6875323"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -712,6 +712,28 @@
 <map id="inheritance155b761837" name="inheritance155b761837">
 <area shape="rect" id="node2" href="#docbuild.models.homepage.CategoryItem" target="_top" title="Represents an item in SBP, TRD, or SmartDocs lists." alt="" coords="147,5,257,33"/>
 </map><p>Represents an item in SBP, TRD, or SmartDocs lists.</p>
+<p>Each docset of the <code class="docutils literal notranslate"><span class="pre">sbp</span></code>, <code class="docutils literal notranslate"><span class="pre">trd</span></code> or <code class="docutils literal notranslate"><span class="pre">smart</span></code> product in the portal
+config becomes one item.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">CategoryItem</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Containerization&quot;</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="s2">&quot;/smart/container/&quot;</span><span class="p">)</span>
+<span class="go">CategoryItem(name=&#39;Containerization&#39;, path=&#39;/smart/container/&#39;)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">CategoryItem</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;Containerization&quot;</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="c">...</span>
+<span class="gr">pydantic_core._pydantic_core.ValidationError</span>: <span class="n">1 validation error for CategoryItem</span>
+</pre></div>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.CategoryItem.name">
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.homepage.CategoryItem.name" title="Link to this definition">#</a></dt>
+<dd><p>The <code class="docutils literal notranslate"><span class="pre">&lt;listingversion&gt;</span></code> of the docset, or its <code class="docutils literal notranslate"><span class="pre">&lt;version&gt;</span></code>.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.CategoryItem.path">
+<span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.homepage.CategoryItem.path" title="Link to this definition">#</a></dt>
+<dd><p>The relative path of the docset, <code class="docutils literal notranslate"><span class="pre">/PRODUCT/DOCSET/</span></code>.</p>
+</dd></dl>
+
 </dd></dl>
 
 </section>
@@ -763,7 +785,11 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.CategoryItem"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.CategoryItem</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.CategoryItem"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.CategoryItem</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.CategoryItem.name"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.CategoryItem.name</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.CategoryItem.path"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.CategoryItem.path</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 

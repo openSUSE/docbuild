@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.homepage.DocsetLink &#8212; Docbuild Documentation 0.31.1.dev38+gefb29f5c8.d20261202</title>
+    <title>docbuild.models.homepage.DocsetLink &#8212; Docbuild Documentation 0.31.1.dev39+gcb94e0129.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=e67d54ce"></script>
+    <script src="../../../../../_static/documentation_options.js?v=f6875323"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -712,6 +712,27 @@
 <map id="inheritance8dba975a7a" name="inheritance8dba975a7a">
 <area shape="rect" id="node2" href="#docbuild.models.homepage.DocsetLink" target="_top" title="Represents a link to a docset." alt="" coords="147,5,240,33"/>
 </map><p>Represents a link to a docset.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">DocsetLink</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;16.0&quot;</span><span class="p">,</span> <span class="n">path</span><span class="o">=</span><span class="s2">&quot;/sles/16.0/&quot;</span><span class="p">)</span>
+<span class="go">DocsetLink(name=&#39;16.0&#39;, path=&#39;/sles/16.0/&#39;)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">DocsetLink</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;16.0&quot;</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="c">...</span>
+<span class="gr">pydantic_core._pydantic_core.ValidationError</span>: <span class="n">1 validation error for DocsetLink</span>
+</pre></div>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.DocsetLink.name">
+<span class="sig-name descname"><span class="pre">name</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.homepage.DocsetLink.name" title="Link to this definition">#</a></dt>
+<dd><p>The version of the docset, for example <code class="docutils literal notranslate"><span class="pre">16.0</span></code>.</p>
+<p>If the docset has no <code class="docutils literal notranslate"><span class="pre">&lt;version&gt;</span></code>, it is the <code class="docutils literal notranslate"><span class="pre">xml:id</span></code> of the docset.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.homepage.DocsetLink.path">
+<span class="sig-name descname"><span class="pre">path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.homepage.DocsetLink.path" title="Link to this definition">#</a></dt>
+<dd><p>The relative path of the docset, <code class="docutils literal notranslate"><span class="pre">/PRODUCT/DOCSET/</span></code>.</p>
+</dd></dl>
+
 </dd></dl>
 
 </section>
@@ -763,7 +784,11 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.DocsetLink"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.DocsetLink</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.DocsetLink"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.DocsetLink</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.DocsetLink.name"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.DocsetLink.name</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.homepage.DocsetLink.path"><code class="docutils literal notranslate"><span class="pre">docbuild.models.homepage.DocsetLink.path</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 
