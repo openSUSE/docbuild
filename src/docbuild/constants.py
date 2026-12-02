@@ -13,10 +13,8 @@ from .models.envroles import EnvRole
 from .models.lifecycle import LifecycleFlag
 
 DEFAULT_RSYNC_EXCLUDES: Final[tuple[str, ...]] = (
-    ".git/",
-    ".svn/",
-    ".hg/",
-    ".bzr/",
+    ".*/",
+    "log/*.log",
     "*~",
     "*.old",
     "*.bak",
@@ -25,7 +23,7 @@ DEFAULT_RSYNC_EXCLUDES: Final[tuple[str, ...]] = (
     "*.rej",
     "*.html.new",
 )
-"""Version-control directories and temporary files omitted from transfers."""
+"""Hidden/version-control directories and temporary files omitted from transfers."""
 
 # ---------------------------------------------------------------
 DOCBUILD_BANNER: Final[str] = """
