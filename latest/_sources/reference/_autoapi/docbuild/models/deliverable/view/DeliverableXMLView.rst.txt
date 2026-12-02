@@ -160,6 +160,14 @@ docbuild.models.deliverable.view.DeliverableXMLView
 
 
 
+   .. py:property:: subdeliverables
+      :type: tuple[str, ...]
+
+
+      Return unique subdeliverable IDs configured for this deliverable.
+
+
+
    .. py:property:: translations
       :type: set[str]
 
