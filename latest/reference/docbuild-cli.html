@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild CLI &#8212; Docbuild Documentation 0.31.1.dev37+gf52442bf9.d20261202</title>
+    <title>docbuild CLI &#8212; Docbuild Documentation 0.31.1.dev38+gefb29f5c8.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=0a3c1213"></script>
+    <script src="../_static/documentation_options.js?v=e67d54ce"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -417,6 +417,7 @@
 <li class="toctree-l4"><a class="reference internal" href="_autoapi/docbuild/cli/cmd_build/cmd_llms/index.html">docbuild.cli.cmd_build.cmd_llms</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autoapi/docbuild/cli/cmd_build/cmd_run/index.html">docbuild.cli.cmd_build.cmd_run</a></li>
 <li class="toctree-l4"><a class="reference internal" href="_autoapi/docbuild/cli/cmd_build/cmd_sitemap/index.html">docbuild.cli.cmd_build.cmd_sitemap</a></li>
+<li class="toctree-l4"><a class="reference internal" href="_autoapi/docbuild/cli/cmd_build/cmd_zip/index.html">docbuild.cli.cmd_build.cmd_zip</a></li>
 </ul>
 </details></li>
 <li class="toctree-l3"><a class="reference internal" href="_autoapi/docbuild/cli/cmd_c14n/index.html">docbuild.cli.cmd_c14n</a></li>
@@ -496,6 +497,7 @@
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="_autoapi/docbuild/exceptions/index.html">docbuild.exceptions</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3"><a class="reference internal" href="_autoapi/docbuild/exceptions/NoDeliverablesError.html">docbuild.exceptions.NoDeliverablesError</a></li>
+<li class="toctree-l3"><a class="reference internal" href="_autoapi/docbuild/exceptions/ZipArchiveError.html">docbuild.exceptions.ZipArchiveError</a></li>
 </ul>
 </details></li>
 <li class="toctree-l2"><a class="reference internal" href="_autoapi/docbuild/logging/index.html">docbuild.logging</a></li>
@@ -970,6 +972,52 @@ doctypes (e.g., sles/15-SP3). Use –all to process the entire target directory.
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>docbuild<span class="w"> </span>build<span class="w"> </span>sitemap<span class="w"> </span><span class="o">[</span>OPTIONS<span class="o">]</span>
 </pre></div>
 </div>
+</section>
+<section id="docbuild-build-zip">
+<h4>zip<a class="headerlink" href="#docbuild-build-zip" title="Link to this heading">#</a></h4>
+<p>Create ZIP archives from the built HTML, single-HTML and PDF documentation.</p>
+<p>Each product, docset and language gets its own ZIP archive
+PRODUCT-DOCSET-LANG.zip in its docset directory.
+Build the documentation first with “docbuild build run”.</p>
+<dl class="field-list simple">
+<dt class="field-odd">param ctx<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The Click context that holds the environment config.</p>
+</dd>
+<dt class="field-even">param doctypes<span class="colon">:</span></dt>
+<dd class="field-even"><p>The doctypes to create the ZIP archives for.</p>
+</dd>
+<dt class="field-odd">param all_docs<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Create the ZIP archives for all supported docsets.</p>
+</dd>
+<dt class="field-even">param follow_external_links<span class="colon">:</span></dt>
+<dd class="field-even"><p>Also follow symlinks that point outside
+the target directory.</p>
+</dd>
+</dl>
+<p class="rubric">Usage</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>docbuild<span class="w"> </span>build<span class="w"> </span>zip<span class="w"> </span><span class="o">[</span>OPTIONS<span class="o">]</span><span class="w"> </span><span class="o">[</span>DOCTYPES<span class="o">]</span>...
+</pre></div>
+</div>
+<p class="rubric">Options</p>
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-docbuild-build-zip-all">
+<span class="sig-name descname"><span class="pre">--all</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-docbuild-build-zip-all" title="Link to this definition">#</a></dt>
+<dd><p>Create ZIP archives for all supported docsets in all languages.</p>
+</dd></dl>
+
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-docbuild-build-zip-follow-external-links">
+<span class="sig-name descname"><span class="pre">--follow-external-links</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-docbuild-build-zip-follow-external-links" title="Link to this definition">#</a></dt>
+<dd><p>Also add files from symlinks that point outside the target directory.</p>
+</dd></dl>
+
+<p class="rubric">Arguments</p>
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-docbuild-build-zip-arg-DOCTYPES">
+<span class="sig-name descname"><span class="pre">DOCTYPES</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-docbuild-build-zip-arg-DOCTYPES" title="Link to this definition">#</a></dt>
+<dd><p>Optional argument(s)</p>
+</dd></dl>
+
 </section>
 </section>
 <section id="docbuild-c14n">
@@ -1775,6 +1823,7 @@ no repositories are available.</p>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild-build-llms">llms</a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild-build-run">run</a></li>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild-build-sitemap">sitemap</a></li>
+<li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild-build-zip">zip</a></li>
 </ul>
 </li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild-c14n">c14n</a></li>

@@ -21,6 +21,7 @@ Attributes
    docbuild.constants.DEFAULT_LANG
    docbuild.constants.ALLOWED_LANGUAGES
    docbuild.constants.DEFAULT_DELIVERABLES
+   docbuild.constants.ALL_SUPPORTED_DELIVERABLES
    docbuild.constants.ENV_ROLES
    docbuild.constants.ENV_ROLES_ALIASES
    docbuild.constants.DEFAULT_LIFECYCLE
@@ -138,6 +139,14 @@ Module Contents
 
 
    The default deliverables when no specific doctype is provided.
+
+
+.. py:data:: ALL_SUPPORTED_DELIVERABLES
+   :type:  str
+   :value: '*/*@supported/*'
+
+
+   The doctype that selects all supported docsets in all languages.
 
 
 .. py:data:: ENV_ROLES

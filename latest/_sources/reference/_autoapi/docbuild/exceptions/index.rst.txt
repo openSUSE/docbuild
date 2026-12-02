@@ -16,9 +16,11 @@ Exceptions
    :hidden:
 
    /reference/_autoapi/docbuild/exceptions/NoDeliverablesError
+   /reference/_autoapi/docbuild/exceptions/ZipArchiveError
 
 .. autoapisummary::
 
    docbuild.exceptions.NoDeliverablesError
+   docbuild.exceptions.ZipArchiveError
 
 
