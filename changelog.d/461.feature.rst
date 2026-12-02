@@ -1,0 +1,2 @@
+Added the ``archive``, ``compress``, ``verbose``, and ``partial`` settings to the
+``[rsync]`` section of the ENV config (related to :gh:`461`).

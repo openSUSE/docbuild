@@ -1,6 +1,7 @@
 """Unit tests for docbuild.utils.sync."""
 
 import asyncio
+from dataclasses import replace
 from pathlib import Path
 from subprocess import CompletedProcess
 from unittest.mock import AsyncMock, patch
@@ -539,3 +540,17 @@ async def test_rsync_run_command_errors_propagate(
     mock_run_command.side_effect = error
     with pytest.raises(type(error)):
         await rsync("source_dir", "target_dir")
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        RsyncOptions(archive=False, recursive=True),
+        RsyncOptions(recursive=True, files_from="list.txt"),
+    ],
+    ids=["without_archive", "with_files_from"],
+)
+def test_rsync_options_recursive(options: RsyncOptions) -> None:
+    """Pass -r exactly once, also after the extra arguments are replaced."""
+    changed = replace(options, extra_args=["--bwlimit=1000"])
+    assert changed.to_args().count("-r") == 1
