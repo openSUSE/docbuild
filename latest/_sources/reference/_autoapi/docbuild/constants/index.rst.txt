@@ -89,10 +89,10 @@ Module Contents
 
 .. py:data:: DEFAULT_RSYNC_EXCLUDES
    :type:  Final[tuple[str, ...]]
-   :value: ('.git/', '.svn/', '.hg/', '.bzr/', '*~', '*.old', '*.bak', '*.BAK', '*.orig', '*.rej', '*.html.new')
+   :value: ('.*/', 'log/*.log', '*~', '*.old', '*.bak', '*.BAK', '*.orig', '*.rej', '*.html.new')
 
 
-   Version-control directories and temporary files omitted from transfers.
+   Hidden/version-control directories and temporary files omitted from transfers.
 
 
 .. py:data:: APP_NAME

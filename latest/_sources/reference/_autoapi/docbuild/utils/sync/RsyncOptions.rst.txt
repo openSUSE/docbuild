@@ -62,7 +62,7 @@ docbuild.utils.sync.RsyncOptions
 
    .. py:attribute:: exclude
       :type:  list[str] | tuple[str, ...]
-      :value: ('.git/', '.svn/', '.hg/', '.bzr/', '*~', '*.old', '*.bak', '*.BAK', '*.orig', '*.rej', '*.html.new')
+      :value: ('.*/', 'log/*.log', '*~', '*.old', '*.bak', '*.BAK', '*.orig', '*.rej', '*.html.new')
 
 
       Patterns excluded from transfer, replacing the defaults when supplied.

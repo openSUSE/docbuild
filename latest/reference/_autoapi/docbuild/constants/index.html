@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.constants &#8212; Docbuild Documentation 0.31.1.dev31+gef5aa7ad7.d20261202</title>
+    <title>docbuild.constants &#8212; Docbuild Documentation 0.31.1.dev33+gf63d83df7.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../_static/documentation_options.js?v=68925336"></script>
+    <script src="../../../../_static/documentation_options.js?v=9678e937"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -702,7 +702,7 @@
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
 <tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.constants.DEFAULT_RSYNC_EXCLUDES" title="docbuild.constants.DEFAULT_RSYNC_EXCLUDES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_RSYNC_EXCLUDES</span></code></a></p></td>
-<td><p>Version-control directories and temporary files omitted from transfers.</p></td>
+<td><p>Hidden/version-control directories and temporary files omitted from transfers.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#docbuild.constants.APP_NAME" title="docbuild.constants.APP_NAME"><code class="xref py py-obj docutils literal notranslate"><span class="pre">APP_NAME</span></code></a></p></td>
 <td><p>The name of the application, used in paths and config files.</p></td>
@@ -874,8 +874,8 @@
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
 <dl class="py data">
 <dt class="sig sig-object py" id="docbuild.constants.DEFAULT_RSYNC_EXCLUDES">
-<span class="sig-prename descclassname"><span class="pre">docbuild.constants.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_RSYNC_EXCLUDES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Final</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('.git/',</span> <span class="pre">'.svn/',</span> <span class="pre">'.hg/',</span> <span class="pre">'.bzr/',</span> <span class="pre">'*~',</span> <span class="pre">'*.old',</span> <span class="pre">'*.bak',</span> <span class="pre">'*.BAK',</span> <span class="pre">'*.orig',</span> <span class="pre">'*.rej',</span> <span class="pre">'*.html.new')</span></span><a class="headerlink" href="#docbuild.constants.DEFAULT_RSYNC_EXCLUDES" title="Link to this definition">#</a></dt>
-<dd><p>Version-control directories and temporary files omitted from transfers.</p>
+<span class="sig-prename descclassname"><span class="pre">docbuild.constants.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_RSYNC_EXCLUDES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Final</span><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('.*/',</span> <span class="pre">'log/*.log',</span> <span class="pre">'*~',</span> <span class="pre">'*.old',</span> <span class="pre">'*.bak',</span> <span class="pre">'*.BAK',</span> <span class="pre">'*.orig',</span> <span class="pre">'*.rej',</span> <span class="pre">'*.html.new')</span></span><a class="headerlink" href="#docbuild.constants.DEFAULT_RSYNC_EXCLUDES" title="Link to this definition">#</a></dt>
+<dd><p>Hidden/version-control directories and temporary files omitted from transfers.</p>
 </dd></dl>
 
 <dl class="py data">
