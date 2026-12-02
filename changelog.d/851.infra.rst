@@ -1,1 +1,0 @@
-Fixed SLES 16.1 Portal Config file for Quickstart Guide.

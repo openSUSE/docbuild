@@ -1,1 +1,0 @@
-Preserve table of contents links in generated Markdown for main HTML pages (such as ``index.html``, subdeliverable entry pages, and book/set landing pages) while keeping navigation sidebars and non-main page TOCs stripped.
