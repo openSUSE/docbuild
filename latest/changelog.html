@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.31.1.dev40+g8397d971a.d20261202</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.31.1.dev41+gf01bd3105.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=e64e7f5d"></script>
+    <script src="_static/documentation_options.js?v=2aa13881"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -516,6 +516,7 @@ configuration, portal XML, doctype syntax, and logging. (<a class="extlink-gh re
 <li><p>Log missing or invalid JSON-LD metadata fields at <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> level and display a Rich <code class="docutils literal notranslate"><span class="pre">Warning</span></code> message on stderr during LLM Markdown generation. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/802">GH #802</a>)</p></li>
 <li><p>Support configuring products via a <code class="docutils literal notranslate"><span class="pre">[products]</span></code> mapping (<code class="docutils literal notranslate"><span class="pre">acronym</span> <span class="pre">=</span> <span class="pre">&quot;Full</span> <span class="pre">Name&quot;</span></code>) in <code class="file docutils literal notranslate"><span class="pre">env.toml</span></code> with layered configuration merging and a read-only product catalog, validate portal XML product IDs with typo suggestions, and use the catalog across CLI completion, portal listing, and LLM documentation generation. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/803">GH #803</a>)</p></li>
 <li><p>Preserve table of contents links in generated Markdown for main HTML pages (such as <code class="docutils literal notranslate"><span class="pre">index.html</span></code>, subdeliverable entry pages, and book/set landing pages) while keeping navigation sidebars and non-main page TOCs stripped. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/805">GH #805</a>)</p></li>
+<li><p>Resolve human-readable category names in LLM Markdown frontmatter and normalize heading anchors, list spacing, and alert markers. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/828">GH #828</a>)</p></li>
 <li><p>Added the <strong class="command">docbuild build zip</strong> subcommand. It creates one ZIP archive of the HTML, single-HTML and PDF output for each product, docset and language (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/783">GH #783</a>). (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/844">GH #844</a>)</p></li>
 </ul>
 </section>
