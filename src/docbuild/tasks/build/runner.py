@@ -90,6 +90,7 @@ async def process_single_deliverable(
     build_llmstxt: bool = True,
     llmstxt_dir: str = "docs",
     rsync_options: RsyncOptions | None = None,
+    llms_result_dir_dyn: str | None = None,
 ) -> tuple[bool, Deliverable]:
     """Build and sync formats for a single deliverable using an existing worktree."""
     safe_id = deliverable.make_safe_name(deliverable.full_id)
@@ -136,7 +137,9 @@ async def process_single_deliverable(
                             target_base_dir=target_base_dir,
                             build_llmstxt=build_llmstxt,
                             llmstxt_dir=llmstxt_dir,
-                            html_dir=target_dest
+                            html_dir=target_dest,
+                            llms_result_dir_dyn=llms_result_dir_dyn,
+                            target_dir_dyn=target_dir_dyn,
                         )
                     if sync_result.returncode == 0:
                         log.info("Successfully synced %s for %s", fmt, deliverable.full_id)
@@ -172,6 +175,7 @@ async def process_doctype(
     build_llmstxt: bool = True,
     llmstxt_dir: str = "docs",
     rsync_options: RsyncOptions | None = None,
+    llms_result_dir_dyn: str | None = None,
 ) -> list[Deliverable]:
     """Process a doctype and build its deliverables using grouped aiostream pipelines.
 
@@ -222,6 +226,7 @@ async def process_doctype(
                     build_llmstxt,
                     llmstxt_dir,
                     rsync_options=rsync_options,
+                    llms_result_dir_dyn=llms_result_dir_dyn,
                 )
                 if item and not success:
                     item.fail()
@@ -251,6 +256,7 @@ async def process(
     build_llmstxt: bool = True,
     llmstxt_dir: str = "docs",
     rsync_options: RsyncOptions | None = None,
+    llms_result_dir_dyn: str | None = None,
 ) -> int:
     """Execute the build task pipeline."""
     root = await parse_portal_config(main_portal_config)
@@ -286,6 +292,7 @@ async def process(
                     build_llmstxt=build_llmstxt,
                     llmstxt_dir=llmstxt_dir,
                     rsync_options=rsync_options,
+                    llms_result_dir_dyn=llms_result_dir_dyn,
                 )
             except NoDeliverablesError:
                 unmatched.append(dt)

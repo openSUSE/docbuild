@@ -104,7 +104,7 @@ runtime during the build process.
 """
 
 from copy import deepcopy
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 from typing import Annotated, Any, Final, Self
 
@@ -130,10 +130,12 @@ from ...constants import (
     APP_NAME,
     CACHE_HOME,
     CONFIG_HOME,
+    CONFIG_SINGLE_BRACE_PLACEHOLDER_REGEX,
     DATA_HOME,
     DEFAULT_ENV_NAME,
     DEFAULT_RSYNC_EXCLUDES,
     HOSTNAME_REGEX,
+    LLMS_RESULT_DIR_PLACEHOLDERS,
     RUNTIME_DIR,
     SSH_USERNAME_REGEX,
     STATE_HOME,
@@ -492,6 +494,50 @@ class EnvTargetPaths(BaseModel):
         return value
 
 
+def validate_llms_result_dir_dyn_template(
+    value: str, *, allow_static: bool = False
+) -> None:
+    """Validate a ``paths.llms_result_dir_dyn`` template string.
+
+    :param value: Raw or statically resolved template string.
+    :param allow_static: When ``True``, permit single-brace static config
+        placeholders prior to :func:`replace_placeholders`.
+    :raises ValueError: If the template is blank, escapes ``llmstxt_dir``,
+        uses invalid brace syntax, or contains unknown placeholders.
+    """
+    if not value.strip():
+        raise ValueError("paths.llms_result_dir_dyn must not be empty or whitespace.")
+
+    if "\\" in value or PurePosixPath(value).is_absolute() or Path(value).is_absolute():
+        raise ValueError(
+            f"paths.llms_result_dir_dyn must be a relative POSIX path: {value!r}."
+        )
+
+    if any(part in {".", ".."} for part in value.split("/")):
+        raise ValueError(
+            f"paths.llms_result_dir_dyn must not contain '.' or '..': {value!r}."
+        )
+
+    double_brace = re.compile(r"\{\{([^{}]*)\}\}")
+    names = {match.group(1) for match in double_brace.finditer(value)}
+    unknown = sorted(names - LLMS_RESULT_DIR_PLACEHOLDERS)
+    if unknown:
+        bad = ", ".join(repr(name) for name in unknown)
+        allowed = ", ".join(sorted(LLMS_RESULT_DIR_PLACEHOLDERS))
+        raise ValueError(
+            f"Unknown placeholder(s) in paths.llms_result_dir_dyn: {bad}. "
+            f"Allowed placeholders: {allowed}."
+        )
+
+    residual = double_brace.sub("", value)
+    if allow_static:
+        residual = CONFIG_SINGLE_BRACE_PLACEHOLDER_REGEX.sub("", residual)
+    if "{" in residual or "}" in residual:
+        raise ValueError(
+            f"Invalid placeholder syntax in paths.llms_result_dir_dyn: {value!r}."
+        )
+
+
 class EnvPaths(BaseModel):
     """Configuration for file and directory paths."""
 
@@ -502,6 +548,35 @@ class EnvPaths(BaseModel):
         title="LLMs Text Directory",
         description="Directory name to store the generated llms.txt and Markdown files.",
     )
+
+    llms_result_dir_dyn: str | None = Field(
+        default=None,
+        title="LLMs Result Directory (Dynamic)",
+        description=(
+            "Optional dynamic template for the output subdirectory of generated "
+            "Markdown files under llmstxt_dir. Supports {{lang}}, {{product}}, "
+            "{{docset}}, and {{deliverable}} placeholders. When None, preserves "
+            "the HTML directory hierarchy."
+        ),
+        examples=["{{lang}}/{{product}}/{{docset}}/{{deliverable}}"],
+    )
+    "Dynamic template for the Markdown output directory under llmstxt_dir."
+
+    @field_validator("llms_result_dir_dyn")
+    @classmethod
+    def _validate_llms_result_dir_dyn(cls, value: str | None) -> str | None:
+        """Validate dynamic placeholders in ``paths.llms_result_dir_dyn``.
+
+        :param value: The configured ``llms_result_dir_dyn`` template, or ``None``.
+        :returns: The validated template string, or ``None``.
+        :raises ValueError: If the template has invalid syntax, unsafe path
+            segments, or unknown placeholders.
+        """
+        if value is None:
+            return None
+
+        validate_llms_result_dir_dyn_template(value)
+        return value
 
     config_dir: Path = Field(
         default="{root_config_dir}/config.d",
@@ -1004,8 +1079,18 @@ class EnvConfig(BaseModel):
     def _resolve_placeholders(cls, data: dict[str, Any]) -> dict[str, Any] | None:
         """Resolve placeholders before any other validation."""
         if isinstance(data, dict):
+            work_data = deepcopy(data)
+            paths = work_data.get("paths")
+            if isinstance(paths, dict) and isinstance(
+                raw_dyn := paths.get("llms_result_dir_dyn"), str
+            ):
+                validate_llms_result_dir_dyn_template(raw_dyn, allow_static=True)
+                if "{{deliverable}}" in raw_dyn:
+                    paths["llms_result_dir_dyn"] = raw_dyn.replace(
+                        "{{deliverable}}", "{{{{deliverable}}}}"
+                    )
             try:
-                return replace_placeholders(deepcopy(data), keep_runtime=True)
+                return replace_placeholders(work_data, keep_runtime=True)
             except (
                 PlaceholderResolutionError,
                 CircularReferenceError,

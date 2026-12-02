@@ -41,6 +41,8 @@ class _DummyXML:
     subdeliverables: tuple[str, ...] = ()
     resolved_prebuilt_html_url: str | None = None
     basefile: str | None = None
+    dcfile: str | None = None
+    target_id: str | None = None
 
     def __init__(self, target_dest: Path) -> None:
         self.title = f"Documentation Index for {target_dest.name}"
@@ -130,6 +132,8 @@ def _run_llmstxt_for_target(
             llms_exclude_extra=envconfig.llms.exclude_extra,
             only_md=only_md,
             html_dir=target_dest,
+            llms_result_dir_dyn=envconfig.paths.llms_result_dir_dyn,
+            target_dir_dyn=envconfig.paths.target.target_dir_dyn,
             catalog=envconfig.product_catalog,
         )
     )

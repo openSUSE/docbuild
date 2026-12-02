@@ -185,6 +185,7 @@ def run(  # noqa: C901
             rsync_options=env.rsync.to_options(),
             build_llmstxt=env.build.build_llmstxt,
             llmstxt_dir=env.paths.llmstxt_dir,
+            llms_result_dir_dyn=env.paths.llms_result_dir_dyn,
         )
 
     t = None
