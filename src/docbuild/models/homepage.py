@@ -1,17 +1,20 @@
 """Pydantic models for the Portal Homepage JSON.
 
-The metadata step creates a :class:`Homepage` from the portal config with
-:meth:`Homepage.from_portal` and writes it to :file:`homepage.json` with
-:meth:`Homepage.save`. This file holds the data for the homepage of the
-documentation portal: the product families, the products with their
-docsets, the SBP, TRD and Smart Docs categories, and the spotlight.
+The metadata step creates a :class:`~docbuild.models.homepage.Homepage` from
+the portal config with :meth:`~docbuild.models.homepage.Homepage.from_portal`
+and writes it to :file:`homepage.json` with
+:meth:`~docbuild.models.homepage.Homepage.save`. This file holds the data for
+the homepage of the documentation portal: the product families, the products
+with their docsets, the SBP, TRD and Smart Docs categories, and the spotlight.
 
 The other classes are the parts of this file:
 
-* :class:`ProductFamily` for a product family.
-* :class:`ProductItem` for a product, with its :class:`ProductDescription`
-  and :class:`DocsetLink` items.
-* :class:`CategoryItem` for an item in the SBP, TRD and Smart Docs lists.
+* :class:`~docbuild.models.homepage.ProductFamily` for a product family.
+* :class:`~docbuild.models.homepage.ProductItem` for a product, with its
+  :class:`~docbuild.models.homepage.ProductDescription` and
+  :class:`~docbuild.models.homepage.DocsetLink` items.
+* :class:`~docbuild.models.homepage.CategoryItem` for an item in the SBP, TRD
+  and Smart Docs lists.
 """
 
 from pathlib import Path
@@ -93,7 +96,7 @@ class DocsetLink(BaseModel):
     """
 
     path: str
-    """The URL path of the docset, ``/PRODUCT/DOCSET/``."""
+    """The relative path of the docset, ``/PRODUCT/DOCSET/``."""
 
 
 class ProductItem(BaseModel):
@@ -156,7 +159,7 @@ class CategoryItem(BaseModel):
     """The ``<listingversion>`` of the docset, or its ``<version>``."""
 
     path: str
-    """The URL path of the docset, ``/PRODUCT/DOCSET/``."""
+    """The relative path of the docset, ``/PRODUCT/DOCSET/``."""
 
 
 class Homepage(BaseModel):
