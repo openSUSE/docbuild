@@ -123,8 +123,7 @@ def strip_heading_anchors(heading: Node) -> None:
     """Remove empty anchor links inside heading elements."""
     for anchor in list(heading.query("a")):
         href = get_attrs(anchor).get("href", "").strip()
-        text = anchor.to_text(strip=True)
-        if not text and (not href or href.startswith("#")):
+        if is_empty_removable(anchor) and (not href or href.startswith("#")):
             replace_node(anchor, None)
 
 

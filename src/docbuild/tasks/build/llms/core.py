@@ -26,6 +26,11 @@ DOCBOOK_MAIN_SELECTORS: Final[str] = ", ".join(
     )
 )
 
+_FENCED_CODE_BLOCK_RE = re.compile(
+    r"(^```[^\n]*\n.*?^```[ \t]*$|^~~~[^\n]*\n.*?^~~~[ \t]*$)",
+    re.DOTALL | re.MULTILINE,
+)
+
 
 def detect_generator(doc: JustHTML) -> str | None:
     """Detect the HTML type from the <meta name="generator"> tag."""
@@ -81,6 +86,25 @@ def get_cleaner(doc: JustHTML, *, keep_toc: bool = False) -> HTMLCleaner:
             return HTMLCleaner(None, None, None)
 
 
+def _normalize_list_spacing(markdown: str) -> str:
+    """Normalize list item spacing outside fenced code blocks."""
+    parts = _FENCED_CODE_BLOCK_RE.split(markdown)
+    for idx in range(0, len(parts), 2):
+        segment = re.sub(
+            r"^([ \t]*(?:[-*+]|\d+\.)[ \t]+)\n+[ \t]*(\S)",
+            r"\1\2",
+            parts[idx],
+            flags=re.MULTILINE,
+        )
+        parts[idx] = re.sub(
+            r"^([ \t]*(?:[-*+]|\d+\.)[ \t]+[^\n]+)\n\n([ \t]*(?:[-*+]|\d+\.)[ \t]+)",
+            r"\1\n\2",
+            segment,
+            flags=re.MULTILINE,
+        )
+    return "".join(parts)
+
+
 def clean_and_convert(html_content: str, *, keep_toc: bool = False) -> str:
     """Parse HTML into a DOM tree, clean it, and convert to Markdown."""
     doc = JustHTML(html_content, sanitize=False)
@@ -94,24 +118,14 @@ def clean_and_convert(html_content: str, *, keep_toc: bool = False) -> str:
     for key, val in placeholders.items():
         md = md.replace(key, val)
     md = re.sub(
-        r"^(>[ \t]*)\\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\\](?:[ \t]*\n>[ \t]*)?\n",
+        r"^(>[ \t]*)\\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\\](?:[ \t]*\n>[ \t]*)*\n",
         r"\1[!\2]\n",
         md,
         flags=re.MULTILINE,
     )
-    md = re.sub(
-        r"^([ \t]*(?:[-*+]|\d+\.)[ \t]+)\n+[ \t]*(\S)",
-        r"\1\2",
-        md,
-        flags=re.MULTILINE,
-    )
-    md = re.sub(
-        r"^([ \t]*(?:[-*+]|\d+\.)[ \t]+[^\n]+)\n\n([ \t]*(?:[-*+]|\d+\.)[ \t]+)",
-        r"\1\n\2",
-        md,
-        flags=re.MULTILINE,
-    )
+    md = _normalize_list_spacing(md)
     return md
+
 
 def inject_llms_links(
     html_content: str, md_abs_path: str, llmstxt_abs_path: str
@@ -155,4 +169,3 @@ def inject_llms_links(
         head.append_child(parsed_fallback.children[0])
 
     return doc.to_html()
-

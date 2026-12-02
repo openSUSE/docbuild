@@ -297,12 +297,9 @@ class DeliverableXMLView:
 
         for cat_block in (*self.categories(), *self.categories_from_root()):
             block_lang = (cat_block.attrib.get("lang") or "").strip().lower()
-            target_map = (
-                localized if (target_lang and block_lang == target_lang) else fallback
-            )
             for node in cat_block.xpath(".//*[@xml:id or @linkend or @id]"):
                 cat_id = (
-                    node.get("{http://www.w3.org/XML/1998/namespace}id")
+                    node.get(XML_ID)
                     or node.attrib.get("linkend")
                     or node.attrib.get("id")
                     or ""
@@ -313,17 +310,18 @@ class DeliverableXMLView:
                     or node.attrib.get("name")
                     or ""
                 ).strip()
-                if cat_id and title:
-                    target_map.setdefault(cat_id, title)
+                if not cat_id or not title:
+                    continue
+                node_lang = (node.attrib.get("lang") or block_lang).strip().lower()
+                if target_lang and node_lang == target_lang:
+                    localized.setdefault(cat_id, title)
+                else:
+                    fallback.setdefault(cat_id, title)
 
-        default_title = self.category_title
         resolved: list[str] = []
         seen: set[str] = set()
         for cat_id in ids:
-            name = localized.get(cat_id) or fallback.get(cat_id)
-            if not name and len(ids) == 1 and default_title and default_title.strip():
-                name = default_title.strip()
-            final_name = name or cat_id
+            final_name = localized.get(cat_id) or fallback.get(cat_id) or cat_id
             if final_name not in seen:
                 seen.add(final_name)
                 resolved.append(final_name)
@@ -332,21 +330,13 @@ class DeliverableXMLView:
 
     @cached_property
     def category_title(self) -> str | None:
-        """Return the resolved category title, or the raw ID if not found."""
-        cat_id = self.categoryid
-        if not cat_id:
-            return None
+        """Return the first resolved category title for the deliverable's language.
 
-        for cat in self.all_categories:
-            lang_nodes = cat.xpath("id($cat_id)", cat_id=cat_id)
-            if lang_nodes:
-                title = lang_nodes[0].findtext("title")
-                if not title:
-                    title = lang_nodes[0].get("title")
-                if not title:
-                    title = lang_nodes[0].get("name")
-                return title.strip() if title else cat_id
-        return cat_id
+        Uses :meth:`category_titles` with the deliverable's own language and
+        returns the first resolved title, or ``None`` if no category ID is set.
+        """
+        titles = self.category_titles()
+        return titles[0] if titles else None
 
     def desc(self) -> Generator[etree._Element, None, None]:
         """Yield product ``<desc>`` elements."""

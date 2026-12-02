@@ -512,13 +512,14 @@ def test_category_titles_across_languages_and_fallbacks() -> None:
 
 
 def test_clean_and_convert_heading_anchors_and_list_spacing() -> None:
-    """Strip empty heading anchors and keep nested list items compact."""
+    """Strip empty heading anchors, keep linked heading images, and preserve fenced code."""
     html = """<!DOCTYPE html>
     <html lang="en">
       <head><meta name="generator" content="Antora 3.2.2"><title>Architecture</title></head>
       <body>
         <article class="doc">
           <h2 id="_components"><a class="anchor" href="#_components"></a>Components</h2>
+          <h2><a href="#link"><img src="img/badge.png" alt="Badge"></a>Linked Icon Heading</h2>
           <ul>
             <li>
               <p><strong>LLM (Reasoning Engine)</strong>:</p>
@@ -530,6 +531,13 @@ def test_clean_and_convert_heading_anchors_and_list_spacing() -> None:
               </div>
             </li>
           </ul>
+          <div class="listingblock">
+            <div class="content">
+              <pre class="highlight"><code class="language-text">- first
+
+- second</code></pre>
+            </div>
+          </div>
         </article>
       </body>
     </html>"""
@@ -538,4 +546,7 @@ def test_clean_and_convert_heading_anchors_and_list_spacing() -> None:
 
     assert "## Components" in md
     assert "[](#_components)" not in md
+    assert "![Badge](img/badge.png)" in md
+    assert "Linked Icon Heading" in md
     assert "- **LLM (Reasoning Engine)**:\n  - Interprets natural language inputs." in md
+    assert "- first\n\n- second" in md
