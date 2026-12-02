@@ -464,6 +464,18 @@ def test_create_zip_archive_read_error(target: ZipTarget) -> None:
     assert not list(target.target_dir.glob(".*.tmp"))
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read every directory")
+def test_find_missing_builds_unreadable_directory(target: ZipTarget) -> None:
+    """A directory that cannot be read gives an archive error, not a traceback."""
+    admin_dir = target.target_dir / "html/admin"
+    admin_dir.chmod(0)
+    try:
+        with pytest.raises(ZipArchiveError, match="Cannot read directory"):
+            find_missing_builds([target], None)
+    finally:
+        admin_dir.chmod(0o755)
+
+
 @pytest.mark.asyncio
 async def test_process(tmp_path: Path, target: ZipTarget) -> None:
     """The process creates one archive for each docset."""

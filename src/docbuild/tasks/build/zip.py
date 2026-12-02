@@ -132,7 +132,7 @@ def find_missing_builds(
         or ``None`` to follow symlinks to anywhere.
     :return: The missing format directories.
     :raises ZipArchiveError: If a link is broken, part of a loop or points
-        outside ``trusted_root``.
+        outside ``trusted_root``, or if a directory cannot be read.
     """
     missing = []
     for target in targets:
@@ -218,7 +218,7 @@ def _walk(
     :yields: The real path of each file and its name inside the archive.
     :raises ZipArchiveError: If a link is broken, points outside
         ``trusted_root`` or leads back into a directory that is still
-        being walked.
+        being walked, or if a directory cannot be read.
     """
     if directory.is_symlink():
         real_dir = _resolve_trusted_link(directory, trusted_root)
@@ -230,8 +230,11 @@ def _walk(
         raise ZipArchiveError(f"Symlink loop at {directory} -> {real_dir}")
     active = active | {real_dir}
 
-    with os.scandir(directory) as scan:
-        entries = sorted(scan, key=lambda entry: entry.name)
+    try:
+        with os.scandir(directory) as scan:
+            entries = sorted(scan, key=lambda entry: entry.name)
+    except OSError as err:
+        raise ZipArchiveError(f"Cannot read directory {directory}: {err}") from err
 
     for entry in entries:
         path = Path(entry.path)
@@ -263,7 +266,7 @@ def iter_archive_files(
     :yields: The real path of each file and its name inside the archive,
         sorted by name.
     :raises ZipArchiveError: If a link is broken, part of a loop or points
-        outside ``trusted_root``.
+        outside ``trusted_root``, or if a directory cannot be read.
     """
     yield from _walk(source_dir, arcname, frozenset(), trusted_root)
 
@@ -308,7 +311,7 @@ def create_zip_archive(target: ZipTarget, trusted_root: Path | None) -> Path:
                 ):
                     archive.write(real_file, arcname)
         tmp_path.replace(target.zip_path)
-    except BaseException as err:
+    except Exception as err:
         tmp_path.unlink(missing_ok=True)
         if isinstance(err, OSError):
             raise ZipArchiveError(f"Cannot create {target.zip_path}: {err}") from err
