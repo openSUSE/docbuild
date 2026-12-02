@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Creating Markdown for AI Tools &#8212; Docbuild Documentation 0.31.1.dev42+g1e14b3fdd</title>
+    <title>Creating Markdown for AI Tools &#8212; Docbuild Documentation 0.32.1.dev1+g52df7b727.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=6419a4c6"></script>
+    <script src="../_static/documentation_options.js?v=6e2c3497"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -532,6 +532,17 @@ The command exits without doing anything when this option is <code class="docuti
 <li><p><code class="docutils literal notranslate"><span class="pre">paths.llmstxt_dir</span></code>: The subdirectory for the Markdown files and the index.
 The default is <code class="file docutils literal notranslate"><span class="pre">docs</span></code>.
 A relative path is resolved against <code class="docutils literal notranslate"><span class="pre">target_base_dir</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">paths.llms_result_dir_dyn</span></code>: Optional dynamic directory template for
+generated Markdown files inside <code class="docutils literal notranslate"><span class="pre">llmstxt_dir</span></code>.
+Supports <code class="docutils literal notranslate"><span class="pre">{{lang}}</span></code>, <code class="docutils literal notranslate"><span class="pre">{{product}}</span></code>, <code class="docutils literal notranslate"><span class="pre">{{docset}}</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">{{deliverable}}</span></code> placeholders.
+For example, <code class="docutils literal notranslate"><span class="pre">&quot;{{lang}}/{{product}}/{{docset}}/{{deliverable}}&quot;</span></code> places
+<code class="docutils literal notranslate"><span class="pre">DC-SLES-compose</span></code> under <code class="file docutils literal notranslate"><span class="pre">en-us/sles/16.1/SLES-compose/index.md</span></code>
+instead of keeping the <code class="file docutils literal notranslate"><span class="pre">html/</span></code> directory.
+When unset, the HTML directory layout is preserved.
+Omitting distinguishing placeholders (such as <code class="docutils literal notranslate"><span class="pre">{{lang}}</span></code>,
+<code class="docutils literal notranslate"><span class="pre">{{product}}</span></code>, or <code class="docutils literal notranslate"><span class="pre">{{deliverable}}</span></code>) can cause outputs from different
+deliverables to overwrite each other.</p></li>
 </ul>
 </li>
 </ul>

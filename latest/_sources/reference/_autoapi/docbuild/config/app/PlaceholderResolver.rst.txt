@@ -7,7 +7,7 @@ docbuild.config.app.PlaceholderResolver
 
 
    .. py:attribute:: PLACEHOLDER_PATTERN
-      :type:  re.Pattern[str]
+      :type:  ClassVar[re.Pattern[str]]
 
       Compiled regex for standard placeholders in configuration
       files (like ``{placeholder}``).

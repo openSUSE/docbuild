@@ -61,6 +61,8 @@ Attributes
    docbuild.constants.XLINK_NS
    docbuild.constants.SITEMAP_NS
    docbuild.constants.RUNTIME_PLACEHOLDERS
+   docbuild.constants.CONFIG_SINGLE_BRACE_PLACEHOLDER_REGEX
+   docbuild.constants.LLMS_RESULT_DIR_PLACEHOLDERS
    docbuild.constants.ESCAPE_REGEX
 
 
@@ -441,6 +443,18 @@ Module Contents
    :type:  frozenset[str]
 
    Set of placeholder names that are resolved at runtime by the build system.
+
+
+.. py:data:: CONFIG_SINGLE_BRACE_PLACEHOLDER_REGEX
+   :type:  re.Pattern[str]
+
+   Pattern matching single-brace configuration placeholders.
+
+
+.. py:data:: LLMS_RESULT_DIR_PLACEHOLDERS
+   :type:  Final[frozenset[str]]
+
+   Set of dynamic placeholder names allowed in ``paths.llms_result_dir_dyn``.
 
 
 .. py:data:: ESCAPE_REGEX

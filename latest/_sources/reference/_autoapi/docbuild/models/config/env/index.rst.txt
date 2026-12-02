@@ -154,6 +154,7 @@ Functions
 .. autoapisummary::
 
    docbuild.models.config.env.target_is_remote
+   docbuild.models.config.env.validate_llms_result_dir_dyn_template
 
 
 Module Contents
@@ -175,5 +176,16 @@ Module Contents
 
    :param value: The path string to inspect.
    :return: True if the value looks like a remote destination; False otherwise.
+
+
+.. py:function:: validate_llms_result_dir_dyn_template(value: str, *, allow_static: bool = False) -> None
+
+   Validate a ``paths.llms_result_dir_dyn`` template string.
+
+   :param value: Raw or statically resolved template string.
+   :param allow_static: When ``True``, permit single-brace static config
+       placeholders prior to :func:`replace_placeholders`.
+   :raises ValueError: If the template is blank, escapes ``llmstxt_dir``,
+       uses invalid brace syntax, or contains unknown placeholders.
 
 
