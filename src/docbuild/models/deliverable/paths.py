@@ -103,7 +103,7 @@ class DeliverablePaths:
         if dcfile is None:
             raise ValueError("No DC filename found for path generation")
 
-        fallback_rootid = dcfile.lstrip("DC-")
+        fallback_rootid = dcfile.removeprefix("DC-")
         if self.meta is not None:
             if (rootid := self.meta.rootid) is None:
                 # Derive rootid from the DC file
@@ -152,7 +152,7 @@ class DeliverablePaths:
         dcfile = self.xml.dcfile
         if dcfile is None:
             raise ValueError("No DC filename found for PDF path generation")
-        name = dcfile.lstrip("DC-")
+        name = dcfile.removeprefix("DC-")
         if self.xml.lang != DEFAULT_LANG:
             path += f"{self.xml.lang}/"
 
