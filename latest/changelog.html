@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.31.1.dev35+g4e9acc6a8.d20261202</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.31.1.dev36+gd162ff4c7.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=22fe2cc9"></script>
+    <script src="_static/documentation_options.js?v=668656b6"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -474,6 +474,11 @@ or generating any files. Previously, it silently reported success without
 building anything. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/830">GH #830</a>)</p></li>
 <li><p>Build transfers now omit hidden directories from target directories while
 preserving hidden files. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/845">GH #845</a>)</p></li>
+<li><p>Fixed the HTML and PDF paths of deliverables whose DC file name starts with
+<code class="docutils literal notranslate"><span class="pre">DC-C</span></code> or <code class="docutils literal notranslate"><span class="pre">DC-D</span></code>. The <code class="docutils literal notranslate"><span class="pre">DC-</span></code> prefix was removed with <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str.lstrip" title="(in Python v3.15)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">str.lstrip()</span></code></a>,
+which also removed all following <code class="docutils literal notranslate"><span class="pre">C</span></code>, <code class="docutils literal notranslate"><span class="pre">D</span></code> and <code class="docutils literal notranslate"><span class="pre">-</span></code> characters, so
+<code class="docutils literal notranslate"><span class="pre">DC-Container-guide</span></code> became <code class="docutils literal notranslate"><span class="pre">ontainer-guide</span></code>. The prefix is now removed
+with <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str.removeprefix" title="(in Python v3.15)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">str.removeprefix()</span></code></a> (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/841">GH #841</a>). (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/854">GH #854</a>)</p></li>
 </ul>
 </section>
 <section id="improved-documentation">
