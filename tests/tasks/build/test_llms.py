@@ -11,21 +11,21 @@ import pytest
 
 from docbuild.models.deliverable import Deliverable
 from docbuild.tasks.build.llms.cleaners import (
-        AntoraHTMLCleaner,
-        DocBookHTMLCleaner,
-        HTMLCleaner,
+    AntoraHTMLCleaner,
+    DocBookHTMLCleaner,
+    HTMLCleaner,
 )
 from docbuild.tasks.build.llms.core import (
-        clean_and_convert,
-        detect_generator,
-        get_cleaner,
-        inject_llms_links,
-        is_main_html_doc,
+    clean_and_convert,
+    detect_generator,
+    get_cleaner,
+    inject_llms_links,
+    is_main_html_doc,
 )
 from docbuild.tasks.build.llms.dom import (
-        get_attrs,
-        get_classes,
-        replace_node,
+    get_attrs,
+    get_classes,
+    replace_node,
 )
 from docbuild.tasks.build.llms.generator import generate_llmstxt
 
@@ -33,50 +33,50 @@ DATA_DIR = Path(__file__).parent / "data"
 
 
 @pytest.mark.parametrize(
-        "generator_meta",
-        ["", '<meta name="generator" content="DAPS 4.0">'],
-        ids=["without-generator", "with-generator"],
+    "generator_meta",
+    ["", '<meta name="generator" content="DAPS 4.0">'],
+    ids=["without-generator", "with-generator"],
 )
 def test_clean_and_convert_daps_page_chrome(generator_meta: str) -> None:
-        """Remove DAPS navigation chrome while preserving document content."""
-        html = f"""<!DOCTYPE html>
-        <html>
-            <head>{generator_meta}<title>Introduction to Valkey</title></head>
-            <body>
-                <div class="bypass-block">
-                    <a href="#_content">Jump to content</a>
-                    <a href="#_bottom-pagination">Jump to page navigation</a>
-                </div>
-                <header id="_mainnav">
-                    <img src="static/images/logo.svg" alt="Logo">
-                </header>
-                <div class="crumbs">
-                    <a class="crumb" href="index.html">Introduction to Valkey</a>
-                </div>
-                <main id="_content">
-                    <nav id="_side-toc-overall" class="side-toc">
-                        <div class="side-title">Introduction to Valkey</div>
-                    </nav>
-                    <article class="documentation">
-                        <h1>Introduction to Valkey</h1>
-                        <p>Install and configure Valkey.</p>
-                        <img src="images/valkey.png" alt="Valkey architecture">
-                    </article>
-                </main>
-                <footer>Site footer</footer>
-            </body>
-        </html>"""
+    """Remove DAPS navigation chrome while preserving document content."""
+    html = f"""<!DOCTYPE html>
+    <html>
+        <head>{generator_meta}<title>Introduction to Valkey</title></head>
+        <body>
+            <div class="bypass-block">
+                <a href="#_content">Jump to content</a>
+                <a href="#_bottom-pagination">Jump to page navigation</a>
+            </div>
+            <header id="_mainnav">
+                <img src="static/images/logo.svg" alt="Logo">
+            </header>
+            <div class="crumbs">
+                <a class="crumb" href="index.html">Introduction to Valkey</a>
+            </div>
+            <main id="_content">
+                <nav id="_side-toc-overall" class="side-toc">
+                    <div class="side-title">Introduction to Valkey</div>
+                </nav>
+                <article class="documentation">
+                    <h1>Introduction to Valkey</h1>
+                    <p>Install and configure Valkey.</p>
+                    <img src="images/valkey.png" alt="Valkey architecture">
+                </article>
+            </main>
+            <footer>Site footer</footer>
+        </body>
+    </html>"""
 
-        assert isinstance(get_cleaner(JustHTML(html, sanitize=False)), DocBookHTMLCleaner)
-        md = clean_and_convert(html)
+    assert isinstance(get_cleaner(JustHTML(html, sanitize=False)), DocBookHTMLCleaner)
+    md = clean_and_convert(html)
 
-        assert md.lstrip().startswith("# Introduction to Valkey")
-        assert md.count("Introduction to Valkey") == 1
-        assert "Install and configure Valkey." in md
-        assert "![Valkey architecture](images/valkey.png)" in md
-        assert "Jump to" not in md
-        assert "static/images/logo.svg" not in md
-        assert "Site footer" not in md
+    assert md.lstrip().startswith("# Introduction to Valkey")
+    assert md.count("Introduction to Valkey") == 1
+    assert "Install and configure Valkey." in md
+    assert "![Valkey architecture](images/valkey.png)" in md
+    assert "Jump to" not in md
+    assert "static/images/logo.svg" not in md
+    assert "Site footer" not in md
 
 
 def test_clean_and_convert_daps_article() -> None:
@@ -380,8 +380,6 @@ async def test_generate_llmstxt_preserves_toc_on_index_and_subdeliverables(
     tmp_path: Path,
 ) -> None:
     """Preserve TOCs on index.html and subdeliverable entry files, not part pages."""
-
-
     xml_root = etree.fromstring(
         """
         <portal schemaversion="7.0">
@@ -470,3 +468,85 @@ async def test_generate_llmstxt_preserves_toc_on_index_and_subdeliverables(
     assert "[Installation steps](cha-install.html)" in (md_base / "book-deployment.md").read_text(encoding="utf-8")
     assert "[Planning](cha-planning.md)" not in (md_base / "part-prep.md").read_text(encoding="utf-8")
     assert "[Planning](cha-planning.html)" not in (md_base / "part-prep.md").read_text(encoding="utf-8")
+
+
+def test_category_titles_across_languages_and_fallbacks() -> None:
+    """Resolve category IDs across two languages in succession with fallback titles."""
+    xml_root = etree.fromstring(
+        """
+        <portal schemaversion="7.0">
+          <categories>
+            <category lang="en-us">
+              <language xml:id="cat.cloudnative.rancher"><title>Rancher</title></language>
+              <language xml:id="cat.cloudnative.ops"><title>Operations</title></language>
+            </category>
+            <category lang="de-de">
+              <language id="cat.cloudnative.rancher"><title>Rancher (DE)</title></language>
+            </category>
+          </categories>
+          <product xml:id="cloudnative">
+            <name>Cloud Native</name>
+            <docset xml:id="rancher-ai-1-1-0" path="rancher-ai/1.1.0">
+              <version>1.1.0</version>
+              <resources>
+                <locale lang="en-us">
+                  <branch>main</branch>
+                  <deliverable xml:id="rancher-ai" category="cat.cloudnative.rancher cat.cloudnative.ops cat.unknown">
+                    <dc file="rancher-ai"><format html="1"/></dc>
+                  </deliverable>
+                </locale>
+              </resources>
+            </docset>
+          </product>
+        </portal>
+        """
+    )
+    deliv_node = xml_root.xpath("//deliverable[@xml:id='rancher-ai']")[0]
+    deliverable = Deliverable(_node=deliv_node)
+
+    en_titles = deliverable.xml.category_titles(lang="en-us")
+    de_titles = deliverable.xml.category_titles(lang="de-de")
+
+    assert en_titles == ["Rancher", "Operations", "cat.unknown"]
+    assert de_titles == ["Rancher (DE)", "Operations", "cat.unknown"]
+
+
+def test_clean_and_convert_heading_anchors_and_list_spacing() -> None:
+    """Strip empty heading anchors, keep linked heading images, and preserve fenced code."""
+    html = """<!DOCTYPE html>
+    <html lang="en">
+      <head><meta name="generator" content="Antora 3.2.2"><title>Architecture</title></head>
+      <body>
+        <article class="doc">
+          <h2 id="_components"><a class="anchor" href="#_components"></a>Components</h2>
+          <h2><a href="#link"><img src="img/badge.png" alt="Badge"></a>Linked Icon Heading</h2>
+          <ul>
+            <li>
+              <p><strong>LLM (Reasoning Engine)</strong>:</p>
+              <div class="ulist">
+                <ul>
+                  <li>Interprets natural language inputs.</li>
+                  <li>Synthesizes tool outputs.</li>
+                </ul>
+              </div>
+            </li>
+          </ul>
+          <div class="listingblock">
+            <div class="content">
+              <pre class="highlight"><code class="language-text">- first
+
+- second</code></pre>
+            </div>
+          </div>
+        </article>
+      </body>
+    </html>"""
+
+    md = clean_and_convert(html)
+
+    assert "## Components" in md
+    assert "[](#_components)" not in md
+    assert "![Badge](img/badge.png)" in md
+    assert "Linked Icon Heading" in md
+    assert "- **LLM (Reasoning Engine)**:\n  - Interprets natural language inputs." in md
+    assert "- first\n\n- second" in md

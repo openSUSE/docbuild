@@ -1,0 +1,1 @@
+Resolve human-readable category names in LLM Markdown frontmatter and normalize heading anchors, list spacing, and alert markers.

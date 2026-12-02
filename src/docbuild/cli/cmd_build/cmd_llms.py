@@ -18,6 +18,50 @@ from ..context import DocBuildContext
 log = logging.getLogger(__name__)
 
 
+class _DummyPaths:
+    """Minimal paths stub for retroactive directory LLMs generation."""
+
+    html = None
+
+
+class _DummyMeta:
+    """Minimal metadata stub for retroactive directory LLMs generation."""
+
+    rootid = None
+
+
+class _DummyXML:
+    """Minimal XML view stub for retroactive directory LLMs generation."""
+
+    categoryid: str | None = None
+    product_id = "unknown"
+    docset_version = "unknown"
+    docset_path = "unknown"
+    lang = "unknown"
+    subdeliverables: tuple[str, ...] = ()
+    resolved_prebuilt_html_url: str | None = None
+    basefile: str | None = None
+
+    def __init__(self, target_dest: Path) -> None:
+        self.title = f"Documentation Index for {target_dest.name}"
+
+    def category_titles(self, lang: str | None = None) -> list[str]:
+        """Return empty titles for retroactive directory runs."""
+        return []
+
+
+class _DummyDeliverable:
+    """Minimal deliverable stub expected by generate_llmstxt."""
+
+    subdir = ""
+    paths = _DummyPaths()
+    meta = _DummyMeta()
+
+    def __init__(self, target_dest: Path) -> None:
+        self.full_id = f"retroactive_build_{target_dest.name}"
+        self.xml = _DummyXML(target_dest)
+
+
 def resolve_targets(target_base: Path, target_dir_dyn: str, doctypes: tuple[Doctype, ...]) -> set[Path]:
     """Resolve specific directories to process based on doctypes or --all flag."""
     if not doctypes:
@@ -64,6 +108,31 @@ def resolve_targets(target_base: Path, target_dir_dyn: str, doctypes: tuple[Doct
             log.warning("No matching directories found for doctype: %s", dt)
 
     return targets_to_process
+
+
+def _run_llmstxt_for_target(
+    context: DocBuildContext,
+    target_base: Path,
+    target_dest: Path,
+    build_llmstxt: bool,
+    only_md: bool,
+) -> None:
+    """Run generate_llmstxt for a single resolved target directory."""
+    envconfig = context.envconfig
+    assert envconfig is not None
+    asyncio.run(
+        generate_llmstxt(
+            deliverable=_DummyDeliverable(target_dest),  # type: ignore[arg-type]
+            target_base_dir=target_base,
+            build_llmstxt=build_llmstxt,
+            llmstxt_dir=envconfig.paths.llmstxt_dir,
+            llms_exclude=envconfig.llms.exclude,
+            llms_exclude_extra=envconfig.llms.exclude_extra,
+            only_md=only_md,
+            html_dir=target_dest,
+            catalog=envconfig.product_catalog,
+        )
+    )
 
 
 @click.command(name="llms")
@@ -116,7 +185,7 @@ def llms(context: DocBuildContext, doctypes: tuple[Doctype, ...], all_docs: bool
         msg = "LLMs generation is disabled in configuration (build.build_llmstxt = false)."
         log.info(msg)
         click.echo(msg)
-        click.echo("To run this command, either update your env.toml or pass '-C build.build_llmstxt=true'." )
+        click.echo("To run this command, either update your env.toml or pass '-C build.build_llmstxt=true'.")
         sys.exit(0)
 
     # Note: Pydantic validates target_base exists, but we ensure it's a directory here
@@ -135,43 +204,18 @@ def llms(context: DocBuildContext, doctypes: tuple[Doctype, ...], all_docs: bool
     if not targets_to_process:
         sys.exit(0)
 
-    # Dummy deliverable object expected by generate_llmstxt
-    class DummyDeliverable:
-        subdir = ""
-
-        def __init__(self, target_dest: Path) -> None:
-            self.full_id = f"retroactive_build_{target_dest.name}"
-
-            class DummyXML:
-                title = f"Documentation Index for {target_dest.name}"
-                categoryid: str | None = None
-                product_id = "unknown"
-                docset_version = "unknown"
-                docset_path = "unknown"
-                lang = "unknown"
-
-            self.xml = DummyXML()
-
-    # Process all resolved targets
     try:
         for target_dest in targets_to_process:
             msg = f"Starting retroactive LLMs generation in: {target_dest}"
             log.info(msg)
             click.echo(msg)
 
-            dummy_deliverable = DummyDeliverable(target_dest)
-
-            asyncio.run(
-                generate_llmstxt(
-                    deliverable=dummy_deliverable,  # type: ignore
-                    target_base_dir=target_base,
-                    build_llmstxt=build_llmstxt,
-                    llmstxt_dir=context.envconfig.paths.llmstxt_dir,
-                    llms_exclude=context.envconfig.llms.exclude,
-                    llms_exclude_extra=context.envconfig.llms.exclude_extra,
-                    only_md=only_md,
-                    html_dir=target_dest,
-                )
+            _run_llmstxt_for_target(
+                context=context,
+                target_base=target_base,
+                target_dest=target_dest,
+                build_llmstxt=build_llmstxt,
+                only_md=only_md,
             )
             completion_msg = f"Retroactive LLMs generation completed successfully for {target_dest.name}."
             log.info(completion_msg)

@@ -9,7 +9,7 @@ from pathlib import Path
 from aiostream import pipe, stream
 from justhtml import JustHTML
 from pydantic import ValidationError
-from rich.markup import escape
+from rich.markup import escape as rich_escape
 import yaml
 
 from docbuild.cli.console import console_err
@@ -36,7 +36,7 @@ EXPECTED_LD_FIELDS = tuple(
 def warn_metadata(msg: str) -> None:
     """Log a metadata warning and print it with a Rich WARNING label."""
     log.warning(msg)
-    console_err.print(WARNING.render(console=console_err), escape(msg))
+    console_err.print(WARNING.render(console=console_err), rich_escape(msg))
 
 
 def extract_json_ld(html_content: str, html_file: Path) -> JsonLD | None:
@@ -101,22 +101,19 @@ def resolve_main_html_files(
     if html_files is not None and len(html_files) == 1:
         main_files.add(html_files[0].name)
 
-    d_xml = getattr(deliverable, "xml", None)
-    if d_xml is not None:
-        for sub_id in getattr(d_xml, "subdeliverables", ()) or ():
-            main_files.add(f"{sub_id}.html")
+    d_xml = deliverable.xml
+    for sub_id in d_xml.subdeliverables:
+        main_files.add(f"{sub_id}.html")
 
-        prebuilt_url = getattr(d_xml, "resolved_prebuilt_html_url", None) or ""
-        if prebuilt_url.endswith(".html"):
-            main_files.add(Path(prebuilt_url).name)
+    prebuilt_url = d_xml.resolved_prebuilt_html_url
+    if prebuilt_url and prebuilt_url.endswith(".html"):
+        main_files.add(Path(prebuilt_url).name)
 
-        basefile = getattr(d_xml, "basefile", None)
-        if basefile:
-            main_files.add(f"{basefile}.html")
+    if d_xml.basefile:
+        main_files.add(f"{d_xml.basefile}.html")
 
-    meta = getattr(deliverable, "meta", None)
-    if meta is not None and getattr(meta, "rootid", None):
-        main_files.add(f"{meta.rootid}.html")
+    if deliverable.meta is not None and deliverable.meta.rootid:
+        main_files.add(f"{deliverable.meta.rootid}.html")
 
     return main_files
 
@@ -207,6 +204,24 @@ async def process_single_html_file(
     return f"- [{frontmatter.get('title', local_rel_path.stem)}]({md_abs_url})"
 
 
+def resolve_scan_dir(
+    deliverable: Deliverable,
+    target_base_dir: Path | str,
+    html_dir: Path | str | None,
+    fallback_route: str,
+) -> Path:
+    """Resolve the HTML directory to scan for a deliverable."""
+    fallback_dir = Path(target_base_dir) / fallback_route
+    if html_dir is not None:
+        return Path(html_dir)
+    if fallback_dir.exists():
+        return fallback_dir
+    try:
+        return Path(target_base_dir) / deliverable.paths.html_path.lstrip("/")
+    except ValueError:
+        return fallback_dir
+
+
 async def generate_llmstxt(
     deliverable: Deliverable,
     target_base_dir: Path | str,
@@ -230,25 +245,29 @@ async def generate_llmstxt(
     llms_route_prefix = llms_dest.name
     llms_dest.mkdir(parents=True, exist_ok=True)
     d_xml = deliverable.xml
-    static_title = getattr(d_xml, "title", deliverable.full_id)
+    static_title = deliverable.full_id
     language = str(d_xml.lang)
-    subdir = deliverable.subdir or ""
+    subdir = deliverable.subdir
 
-    # Resolve actual HTML directory (html_dir overrides deliverable.paths.html, which overrides fallback)
-    fallback_route = f"{language}/{d_xml.product_id}/{d_xml.docset_version}/html/{subdir}".strip("/")
-    deliv_paths = getattr(deliverable, "paths", None)
-
-    scan_dir = Path(html_dir or getattr(deliv_paths, "html", Path(target_base_dir) / fallback_route))
+    # Resolve actual HTML directory (html_dir overrides deliverable.paths.html_path, which overrides fallback)
+    fallback_route = (
+        f"{language}/{d_xml.product_id}/{d_xml.docset_version}/html/{subdir}".strip("/")
+    )
+    scan_dir = resolve_scan_dir(deliverable, target_base_dir, html_dir, fallback_route)
 
     # Dynamically deduce the route directly from the filesystem path, with a direct string fallback
-    deliverable_route = str(scan_dir.relative_to(target_base_dir)) if scan_dir.is_relative_to(target_base_dir) else fallback_route
+    deliverable_route = (
+        str(scan_dir.relative_to(target_base_dir))
+        if scan_dir.is_relative_to(target_base_dir)
+        else fallback_route
+    )
 
     if not scan_dir.exists():
         log.warning("HTML directory %s does not exist, skipping.", scan_dir)
         return
 
-    # Extract categories safely
-    categories = (getattr(d_xml, "categoryid", "") or "").split()
+    # Resolve category IDs to human-readable titles when available
+    categories = d_xml.category_titles(lang=language)
 
     try:
         index_lines = [
@@ -285,7 +304,9 @@ async def generate_llmstxt(
                 main_files=main_files,
             )
 
-        pipeline = stream.iterate(html_files) | pipe.map(process_file, ordered=False, task_limit=10)
+        pipeline = stream.iterate(html_files) | pipe.map(
+            process_file, ordered=False, task_limit=10
+        )
 
         async with pipeline.stream() as streamer:
             async for result in streamer:
