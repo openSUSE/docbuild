@@ -1,0 +1,1 @@
+Restricted macOS CI to Python 3.15 to reduce workload after recent GitHub-hosted runner timeouts. This may mitigate the issue, which appears to be on GitHub's side.
