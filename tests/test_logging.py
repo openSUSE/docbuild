@@ -134,15 +134,20 @@ def test_resolve_class_stdlib():
     assert cls is logging.Formatter
 
 
-def test_setup_logging_creates_logfile_and_listener(tmp_path, monkeypatch):
-    """Test that setup_logging creates a logfile and starts the listener."""
-    # Ensure logs are placed under tmp_path via XDG_STATE_HOME
-    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
-
-    # Make sure any prior state is cleaned
-    shutdown_logging()
-
-    setup_logging(2, tmp_path)
+@pytest.mark.parametrize(
+    "handler_class",
+    [
+        "logging.FileHandler",
+        "logging.handlers.RotatingFileHandler",
+        "logging.handlers.TimedRotatingFileHandler",
+    ],
+)
+def test_setup_logging_opens_file_on_first_record(tmp_path, handler_class):
+    """Start the listener and create a log file only after a record is emitted."""
+    log_dir = tmp_path / "logs"
+    log_dir.mkdir()
+    user_config = {"logging": {"handlers": {"file": {"class": handler_class}}}}
+    setup_logging(2, log_dir, user_config=user_config)
 
     listener = _LOGGING_STATE["listener"].get()
     handlers = _LOGGING_STATE["handlers"].get()
@@ -152,12 +157,49 @@ def test_setup_logging_creates_logfile_and_listener(tmp_path, monkeypatch):
         isinstance(h, logging.FileHandler) for h in handlers
     )
 
-    # Verify a logfile was created in the XDG_STATE_HOME directory
-    files = list(tmp_path.glob(f"{APP_NAME}_*.log"))
-    assert files, "log file not created"
+    assert not list(log_dir.iterdir())
 
-    # cleanup
+    logging.getLogger(APP_NAME).warning("First file log record")
     shutdown_logging()
+
+    files = list(log_dir.glob(f"{APP_NAME}_*.log"))
+    assert len(files) == 1
+    assert "First file log record" in files[0].read_text(encoding="utf-8")
+
+
+def test_setup_logging_accepts_file_handler_without_delay(tmp_path, monkeypatch):
+    class CustomFileHandler(logging.FileHandler):
+        def __init__(self, filename):
+            super().__init__(filename)
+
+    monkeypatch.setattr(logging, "CustomFileHandler", CustomFileHandler, raising=False)
+    user_config = {
+        "logging": {"handlers": {"file": {"class": "logging.CustomFileHandler"}}}
+    }
+    setup_logging(2, tmp_path, user_config=user_config)
+
+    assert len(list(tmp_path.glob(f"{APP_NAME}_*.log"))) == 1
+
+
+def test_console_only_logging_skips_configured_file_handlers(tmp_path, capsys):
+    """Print diagnostics without opening default or custom log files."""
+    log_dir = tmp_path / "logs"
+    log_dir.mkdir()
+    custom_log = log_dir / "custom.log"
+    user_config = {
+        "logging": {
+            "handlers": {
+                "extra": {"class": "logging.FileHandler", "filename": str(custom_log)}
+            }
+        }
+    }
+    setup_logging(0, None, user_config=user_config)
+
+    logging.getLogger(APP_NAME).warning("Console diagnostic")
+    shutdown_logging()
+
+    assert "Console diagnostic" in capsys.readouterr().err
+    assert not list(log_dir.iterdir())
 
 
 def test_setup_logging_bad_formatter(monkeypatch, tmp_path):

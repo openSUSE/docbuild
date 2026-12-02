@@ -1,0 +1,2 @@
+Routine commands now skip file logging. Build, metadata, and publish runs
+open the default log file when the first record is written.
