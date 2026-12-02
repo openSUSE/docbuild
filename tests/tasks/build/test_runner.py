@@ -434,12 +434,12 @@ async def test_generate_llmstxt_yaml_frontmatter_extraction(
 @pytest.mark.parametrize(
         ("category", "expected"),
         [
-                ("administration", ["administration"]),
-                ("administration security", ["administration", "security"]),
-                (None, []),
+            ("administration", ["Administration"]),
+            ("administration security", ["Administration", "Security"]),
+            (None, []),
         ],
         ids=["single", "multiple", "missing"],
-)
+    )
 async def test_generate_llmstxt_assigned_categories(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,

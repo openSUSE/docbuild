@@ -27,7 +27,7 @@ from docbuild.tasks.build.llms.dom import (
         get_classes,
         replace_node,
 )
-from docbuild.tasks.build.llms.generator import generate_llmstxt
+from docbuild.tasks.build.llms.generator import generate_llmstxt, resolve_category_names
 
 DATA_DIR = Path(__file__).parent / "data"
 
@@ -470,3 +470,71 @@ async def test_generate_llmstxt_preserves_toc_on_index_and_subdeliverables(
     assert "[Installation steps](cha-install.html)" in (md_base / "book-deployment.md").read_text(encoding="utf-8")
     assert "[Planning](cha-planning.md)" not in (md_base / "part-prep.md").read_text(encoding="utf-8")
     assert "[Planning](cha-planning.html)" not in (md_base / "part-prep.md").read_text(encoding="utf-8")
+
+
+def test_resolve_category_names_and_generator_reuse() -> None:
+    """Resolve category IDs to titles and stay safe if categories are read repeatedly."""
+    xml_root = etree.fromstring(
+        """
+        <portal schemaversion="7.0">
+          <categories>
+            <category lang="en-us">
+              <language xml:id="cat.cloudnative.rancher"><title>Rancher</title></language>
+              <language xml:id="cat.cloudnative.ops"><title>Operations</title></language>
+            </category>
+          </categories>
+          <product xml:id="cloudnative">
+            <name>Cloud Native</name>
+            <docset xml:id="rancher-ai-1-1-0" path="rancher-ai/1.1.0">
+              <version>1.1.0</version>
+              <resources>
+                <locale lang="en-us">
+                  <branch>main</branch>
+                  <deliverable xml:id="rancher-ai" category="cat.cloudnative.rancher cat.cloudnative.ops cat.unknown">
+                    <dc file="rancher-ai"><format html="1"/></dc>
+                  </deliverable>
+                </locale>
+              </resources>
+            </docset>
+          </product>
+        </portal>
+        """
+    )
+    deliv_node = xml_root.xpath("//deliverable[@xml:id='rancher-ai']")[0]
+    deliverable = Deliverable(_node=deliv_node)
+
+    first_pass = resolve_category_names(deliverable, lang="en-us")
+    second_pass = resolve_category_names(deliverable, lang="en-us")
+
+    assert first_pass == ["Rancher", "Operations", "cat.unknown"]
+    assert second_pass == ["Rancher", "Operations", "cat.unknown"]
+
+
+def test_clean_and_convert_heading_anchors_and_list_spacing() -> None:
+    """Strip empty heading anchors and keep nested list items compact."""
+    html = """<!DOCTYPE html>
+    <html lang="en">
+      <head><meta name="generator" content="Antora 3.2.2"><title>Architecture</title></head>
+      <body>
+        <article class="doc">
+          <h2 id="_components"><a class="anchor" href="#_components"></a>Components</h2>
+          <ul>
+            <li>
+              <p><strong>LLM (Reasoning Engine)</strong>:</p>
+              <div class="ulist">
+                <ul>
+                  <li>Interprets natural language inputs.</li>
+                  <li>Synthesizes tool outputs.</li>
+                </ul>
+              </div>
+            </li>
+          </ul>
+        </article>
+      </body>
+    </html>"""
+
+    md = clean_and_convert(html)
+
+    assert "## Components" in md
+    assert "[](#_components)" not in md
+    assert "- **LLM (Reasoning Engine)**:\n  - Interprets natural language inputs." in md

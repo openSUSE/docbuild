@@ -171,6 +171,7 @@ def llms(context: DocBuildContext, doctypes: tuple[Doctype, ...], all_docs: bool
                     llms_exclude_extra=context.envconfig.llms.exclude_extra,
                     only_md=only_md,
                     html_dir=target_dest,
+                    catalog=getattr(context.envconfig, "product_catalog", None),
                 )
             )
             completion_msg = f"Retroactive LLMs generation completed successfully for {target_dest.name}."

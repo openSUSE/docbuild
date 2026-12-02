@@ -94,8 +94,20 @@ def clean_and_convert(html_content: str, *, keep_toc: bool = False) -> str:
     for key, val in placeholders.items():
         md = md.replace(key, val)
     md = re.sub(
-        r"^(>\s*)\\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\\](?:\n>)?\n",
+        r"^(>[ \t]*)\\\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\\\](?:[ \t]*\n>[ \t]*)?\n",
         r"\1[!\2]\n",
+        md,
+        flags=re.MULTILINE,
+    )
+    md = re.sub(
+        r"^([ \t]*(?:[-*+]|\d+\.)[ \t]+)\n+[ \t]*(\S)",
+        r"\1\2",
+        md,
+        flags=re.MULTILINE,
+    )
+    md = re.sub(
+        r"^([ \t]*(?:[-*+]|\d+\.)[ \t]+[^\n]+)\n\n([ \t]*(?:[-*+]|\d+\.)[ \t]+)",
+        r"\1\n\2",
         md,
         flags=re.MULTILINE,
     )

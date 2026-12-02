@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 import fnmatch
+from html import escape
 import json
 import logging
 from pathlib import Path
@@ -9,7 +10,6 @@ from pathlib import Path
 from aiostream import pipe, stream
 from justhtml import JustHTML
 from pydantic import ValidationError
-from rich.markup import escape
 import yaml
 
 from docbuild.cli.console import console_err
@@ -91,6 +91,94 @@ def resolve_product_name(
         return acronym
 
 
+def collect_category_titles(
+    all_cats: object,
+    target_lang: str,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Collect localized and fallback category titles keyed by category ID."""
+    localized: dict[str, str] = {}
+    fallback: dict[str, str] = {}
+    if all_cats is None:
+        return localized, fallback
+
+    try:
+        cat_blocks = list(all_cats)  # type: ignore[arg-type]
+    except TypeError:
+        return localized, fallback
+
+    for cat_block in cat_blocks:
+        block_lang = (cat_block.attrib.get("lang") or "").strip().lower()
+        target_map = localized if (target_lang and block_lang == target_lang) else fallback
+        for node in cat_block.xpath(".//*[@xml:id or @linkend or @id]"):
+            cat_id = (
+                node.get("{http://www.w3.org/XML/1998/namespace}id")
+                or node.attrib.get("linkend")
+                or node.attrib.get("id")
+                or ""
+            ).strip()
+            title = (
+                node.findtext("title")
+                or node.attrib.get("title")
+                or node.attrib.get("name")
+                or ""
+            ).strip()
+            if cat_id and title:
+                target_map.setdefault(cat_id, title)
+
+    return localized, fallback
+
+
+_RESOLVED_CATEGORY_CACHE: dict[int, dict[tuple[tuple[str, ...], str], list[str]]] = {}
+_MAX_CATEGORY_CACHE_ENTRIES = 256
+
+
+def resolve_category_names(
+    deliverable: Deliverable,
+    lang: str | None = None,
+) -> list[str]:
+    """Resolve deliverable category IDs to human-readable category names."""
+    d_xml = getattr(deliverable, "xml", None)
+    if d_xml is None:
+        return []
+
+    raw_category_id = getattr(d_xml, "categoryid", None)
+    raw_ids = raw_category_id.split() if isinstance(raw_category_id, str) else []
+    if not raw_ids:
+        return []
+
+    raw_xml_lang = getattr(d_xml, "lang", None)
+    xml_lang = raw_xml_lang if isinstance(raw_xml_lang, str) else ""
+    target_lang = (lang or xml_lang).strip().lower()
+    cache_key = (tuple(raw_ids), target_lang)
+    xml_key = id(d_xml)
+
+    per_xml_cache = _RESOLVED_CATEGORY_CACHE.get(xml_key)
+    if per_xml_cache is not None and cache_key in per_xml_cache:
+        return list(per_xml_cache[cache_key])
+
+    localized, fallback = collect_category_titles(
+        getattr(d_xml, "all_categories", None), target_lang
+    )
+    default_title = getattr(d_xml, "category_title", None)
+
+    resolved: list[str] = []
+    seen: set[str] = set()
+    for cat_id in raw_ids:
+        name = localized.get(cat_id) or fallback.get(cat_id)
+        if not name and len(raw_ids) == 1 and isinstance(default_title, str) and default_title.strip():
+            name = default_title.strip()
+        final_name = name or cat_id
+        if final_name not in seen:
+            seen.add(final_name)
+            resolved.append(final_name)
+
+    if len(_RESOLVED_CATEGORY_CACHE) >= _MAX_CATEGORY_CACHE_ENTRIES and xml_key not in _RESOLVED_CATEGORY_CACHE:
+        _RESOLVED_CATEGORY_CACHE.clear()
+    _RESOLVED_CATEGORY_CACHE.setdefault(xml_key, {})[cache_key] = list(resolved)
+
+    return resolved
+
+
 def resolve_main_html_files(
     deliverable: Deliverable,
     html_files: Sequence[Path] | None = None,
@@ -103,20 +191,25 @@ def resolve_main_html_files(
 
     d_xml = getattr(deliverable, "xml", None)
     if d_xml is not None:
-        for sub_id in getattr(d_xml, "subdeliverables", ()) or ():
-            main_files.add(f"{sub_id}.html")
+        sub_ids = getattr(d_xml, "subdeliverables", None)
+        if isinstance(sub_ids, (tuple, list, set, frozenset)):
+            for sub_id in sub_ids:
+                if isinstance(sub_id, str) and sub_id:
+                    main_files.add(f"{sub_id}.html")
 
-        prebuilt_url = getattr(d_xml, "resolved_prebuilt_html_url", None) or ""
-        if prebuilt_url.endswith(".html"):
+        prebuilt_url = getattr(d_xml, "resolved_prebuilt_html_url", None)
+        if isinstance(prebuilt_url, str) and prebuilt_url.endswith(".html"):
             main_files.add(Path(prebuilt_url).name)
 
         basefile = getattr(d_xml, "basefile", None)
-        if basefile:
+        if isinstance(basefile, str) and basefile:
             main_files.add(f"{basefile}.html")
 
     meta = getattr(deliverable, "meta", None)
-    if meta is not None and getattr(meta, "rootid", None):
-        main_files.add(f"{meta.rootid}.html")
+    if meta is not None:
+        rootid = getattr(meta, "rootid", None)
+        if isinstance(rootid, str) and rootid:
+            main_files.add(f"{rootid}.html")
 
     return main_files
 
@@ -232,23 +325,35 @@ async def generate_llmstxt(
     d_xml = deliverable.xml
     static_title = getattr(d_xml, "title", deliverable.full_id)
     language = str(d_xml.lang)
-    subdir = deliverable.subdir or ""
+    raw_subdir = getattr(deliverable, "subdir", None)
+    subdir = raw_subdir if isinstance(raw_subdir, str) else ""
 
     # Resolve actual HTML directory (html_dir overrides deliverable.paths.html, which overrides fallback)
-    fallback_route = f"{language}/{d_xml.product_id}/{d_xml.docset_version}/html/{subdir}".strip("/")
+    fallback_route = (
+        f"{language}/{d_xml.product_id}/{d_xml.docset_version}/html/{subdir}".strip("/")
+    )
     deliv_paths = getattr(deliverable, "paths", None)
-
-    scan_dir = Path(html_dir or getattr(deliv_paths, "html", Path(target_base_dir) / fallback_route))
+    raw_html_path = getattr(deliv_paths, "html", None) if deliv_paths is not None else None
+    default_scan_dir = (
+        raw_html_path
+        if isinstance(raw_html_path, (Path, str))
+        else Path(target_base_dir) / fallback_route
+    )
+    scan_dir = Path(html_dir or default_scan_dir)
 
     # Dynamically deduce the route directly from the filesystem path, with a direct string fallback
-    deliverable_route = str(scan_dir.relative_to(target_base_dir)) if scan_dir.is_relative_to(target_base_dir) else fallback_route
+    deliverable_route = (
+        str(scan_dir.relative_to(target_base_dir))
+        if scan_dir.is_relative_to(target_base_dir)
+        else fallback_route
+    )
 
     if not scan_dir.exists():
         log.warning("HTML directory %s does not exist, skipping.", scan_dir)
         return
 
-    # Extract categories safely
-    categories = (getattr(d_xml, "categoryid", "") or "").split()
+    # Resolve category IDs to human-readable titles when available
+    categories = resolve_category_names(deliverable, lang=language)
 
     try:
         index_lines = [
@@ -285,7 +390,9 @@ async def generate_llmstxt(
                 main_files=main_files,
             )
 
-        pipeline = stream.iterate(html_files) | pipe.map(process_file, ordered=False, task_limit=10)
+        pipeline = stream.iterate(html_files) | pipe.map(
+            process_file, ordered=False, task_limit=10
+        )
 
         async with pipeline.stream() as streamer:
             async for result in streamer:

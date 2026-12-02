@@ -119,6 +119,15 @@ def convert_docbook_admonition(node: Node) -> None:
         child.parent = node
 
 
+def strip_heading_anchors(heading: Node) -> None:
+    """Remove empty anchor links inside heading elements."""
+    for anchor in list(heading.query("a")):
+        href = get_attrs(anchor).get("href", "").strip()
+        text = anchor.to_text(strip=True)
+        if not text and (not href or href.startswith("#")):
+            replace_node(anchor, None)
+
+
 def normalize_node(node: NodeType) -> None:
     """Normalize text spacing, headings, list items, and admonitions."""
     if isinstance(node, Text):
@@ -129,7 +138,9 @@ def normalize_node(node: NodeType) -> None:
     tag = node.name.lower()
     classes = get_classes(node)
 
-    if tag == "span" and any(c in {"title-number", "number"} for c in classes):
+    if tag in {"h1", "h2", "h3", "h4", "h5", "h6"}:
+        strip_heading_anchors(node)
+    elif tag == "span" and any(c in {"title-number", "number"} for c in classes):
         text = node.to_text(strip=False)
         if text and not text[-1].isspace():
             node.append_child(Text(" "))
