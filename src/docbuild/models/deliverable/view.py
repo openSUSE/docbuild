@@ -161,7 +161,7 @@ class DeliverableXMLView:
     def basefile(self) -> str | None:
         """Return :attr:`dcfile` stripped of its ``DC-`` prefix, or target_id as fallback."""
         if self.dcfile:
-            return self.dcfile.lstrip("DC-")
+            return self.dcfile.removeprefix("DC-")
         return self.target_id
 
     @cached_property
