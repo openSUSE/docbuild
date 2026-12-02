@@ -4,7 +4,6 @@ See :ref:`concept-doctype-syntax`
 """
 
 import asyncio
-from contextlib import nullcontext
 import math
 from pathlib import Path
 
@@ -14,6 +13,7 @@ from ...models.doctype import Doctype
 from ...notifications import BuildNotifications
 from ...tasks.build.runner import process as build_process
 from ...tasks.metadata.runner import process as metadata_process
+from ...tasks.portal import find_unmatched_doctypes, report_unmatched_doctypes
 from ...utils.contextmgr import make_timer
 from ...utils.display import ACTIVE_LIVE_MANAGER, LiveProgressManager
 from ..callback import validate_doctypes
@@ -136,6 +136,11 @@ def run(  # noqa: C901
     notifications = BuildNotifications(env)
 
     async def run_pipeline() -> int:
+        unmatched = await find_unmatched_doctypes(main_portal_config, doctypes)
+        if unmatched:
+            report_unmatched_doctypes(unmatched)
+            return 1
+
         manager = ACTIVE_LIVE_MANAGER.get(None)
         build_skip_repo = skip_repo_update
 
@@ -185,6 +190,7 @@ def run(  # noqa: C901
             rsync_options=env.rsync.to_options(),
             build_llmstxt=env.build.build_llmstxt,
             llmstxt_dir=env.paths.llmstxt_dir,
+            llms_result_dir_dyn=env.paths.llms_result_dir_dyn,
         )
 
     t = None
@@ -200,7 +206,7 @@ def run(  # noqa: C901
                     )
                 return res
 
-            manager_ctx = LiveProgressManager(console=console, disable=False) if live else nullcontext()
+            manager_ctx = LiveProgressManager(console=console, disable=not live)
             with notifications, manager_ctx as mgr:
                 try:
                     result = asyncio.run(main())

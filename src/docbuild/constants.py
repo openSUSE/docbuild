@@ -13,10 +13,8 @@ from .models.envroles import EnvRole
 from .models.lifecycle import LifecycleFlag
 
 DEFAULT_RSYNC_EXCLUDES: Final[tuple[str, ...]] = (
-    ".git/",
-    ".svn/",
-    ".hg/",
-    ".bzr/",
+    ".*/",
+    "log/*.log",
     "*~",
     "*.old",
     "*.bak",
@@ -25,7 +23,7 @@ DEFAULT_RSYNC_EXCLUDES: Final[tuple[str, ...]] = (
     "*.rej",
     "*.html.new",
 )
-"""Version-control directories and temporary files omitted from transfers."""
+"""Hidden/version-control directories and temporary files omitted from transfers."""
 
 # ---------------------------------------------------------------
 DOCBUILD_BANNER: Final[str] = """
@@ -37,6 +35,9 @@ DOCBUILD_BANNER: Final[str] = """
 
 APP_NAME: str = "docbuild"
 """The name of the application, used in paths and config files."""
+
+DOCS_BASE_URL: Final[str] = "https://opensuse.github.io/docbuild/latest"
+"""Base URL for the current Docbuild documentation."""
 
 DEFAULT_ENV_NAME = "default-env"
 """The default server name used in the application configuration."""
@@ -51,6 +52,9 @@ ALLOWED_LANGUAGES: frozenset[str] = frozenset(
 
 DEFAULT_DELIVERABLES: str = "*/@supported/en-us"
 """The default deliverables when no specific doctype is provided."""
+
+ALL_SUPPORTED_DELIVERABLES: str = "*/*@supported/*"
+"""The doctype that selects all supported docsets in all languages."""
 
 # The primary, unique values of the Enum ('production', 'staging', 'testing')
 ENV_ROLES: tuple[str, ...] = tuple(
@@ -260,6 +264,16 @@ RUNTIME_PLACEHOLDERS: frozenset[str] = frozenset(
     {"builddir", "dcfile", "output", "product", "docset", "lang", "format"}
 )
 """Set of placeholder names that are resolved at runtime by the build system."""
+
+CONFIG_SINGLE_BRACE_PLACEHOLDER_REGEX: re.Pattern[str] = re.compile(
+    r"(?<!\{)\{([^{}]+)\}(?!\})"
+)
+"""Pattern matching single-brace configuration placeholders."""
+
+LLMS_RESULT_DIR_PLACEHOLDERS: Final[frozenset[str]] = frozenset(
+    {"lang", "product", "docset", "deliverable"}
+)
+"""Set of dynamic placeholder names allowed in ``paths.llms_result_dir_dyn``."""
 
 ESCAPE_REGEX: Final[re.Pattern[str]] = re.compile(
     r"\{\{(?P<runtime>" + "|".join(sorted(RUNTIME_PLACEHOLDERS)) + r")\}\}|\{\{|\}\}"

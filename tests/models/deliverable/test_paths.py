@@ -43,6 +43,25 @@ def test_pdf_path(lang, expected_path, deliverable_from_xml_factory):
     assert deliverable.paths.pdf_path == expected_path
 
 
+@pytest.mark.parametrize(
+    ("dcfile", "name"),
+    [
+        ("DC-SLES-administration", "SLES-administration"),
+        ("DC-Container-guide", "Container-guide"),
+        ("DC-Deployment", "Deployment"),
+    ],
+)
+def test_paths_remove_only_dc_prefix(dcfile, name, deliverable_from_xml_factory):
+    """Only the ``DC-`` prefix is removed, not the next C or D (issue #841)."""
+    deliverable = deliverable_from_xml_factory(
+        f'<deliverable><dc file="{dcfile}"/></deliverable>',
+        lang="en-us",
+    )
+    assert deliverable.xml.basefile == name
+    assert deliverable.paths.html_path == f"/sles/15-SP6/html/{name}/"
+    assert deliverable.paths.pdf_path == f"/sles/15-SP6/pdf/{name}_en.pdf"
+
+
 def test_html_path_with_meta_rootid(first_de_deliverable: Deliverable) -> None:
     first_de_deliverable.meta = Metadata(rootid="foo")
     assert first_de_deliverable.paths.html_path == "/de-de/sles/15-SP6/html/foo/"

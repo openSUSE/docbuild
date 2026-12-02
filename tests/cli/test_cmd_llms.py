@@ -112,3 +112,146 @@ def test_build_group_help_lists_llms() -> None:
     result = runner.invoke(cli, ["build", "--help"])
     assert result.exit_code == 0
     assert "llms" in result.output
+
+
+def test_llms_with_llms_result_dir_dyn(tmp_path: Path) -> None:
+    """Test retroactive LLMs generation respects paths.llms_result_dir_dyn."""
+    runner = CliRunner()
+    target_dir = tmp_path / "target_base"
+    html_file = (
+        target_dir / "en-us" / "sles" / "16.1" / "html" / "SLES-compose" / "index.html"
+    )
+    html_file.parent.mkdir(parents=True, exist_ok=True)
+    html_file.write_text(
+        """<!DOCTYPE html>
+<html>
+<head>
+    <meta name="generator" content="DAPS 4.0">
+    <title>SLES Compose</title>
+</head>
+<body>
+    <main><h1>SLES Compose</h1><p>Content.</p></main>
+</body>
+</html>""",
+        encoding="utf-8",
+    )
+
+    result = runner.invoke(
+        cli,
+        [
+            "-C",
+            "build.build_llmstxt=true",
+            "-C",
+            f"paths.target.target_base_dir={target_dir}",
+            "-C",
+            "paths.llmstxt_dir=docs",
+            "-C",
+            "paths.llms_result_dir_dyn={{lang}}/{{product}}/{{docset}}/{{deliverable}}",
+            "build",
+            "llms",
+            "--all",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+
+    md_file = (
+        target_dir / "docs" / "en-us" / "sles" / "16.1" / "SLES-compose" / "index.md"
+    )
+    assert md_file.exists()
+    assert not (target_dir / "docs" / "en-us" / "sles" / "16.1" / "html").exists()
+
+    expected_href = "/docs/en-us/sles/16.1/SLES-compose/index.md"
+    assert (
+        f'<link rel="alternate" type="text/markdown" href="{expected_href}">'
+        in html_file.read_text(encoding="utf-8")
+    )
+    assert expected_href in (target_dir / "docs" / "llms.txt").read_text(
+        encoding="utf-8"
+    )
+
+
+@patch("docbuild.cli.cmd_build.cmd_llms.generate_llmstxt", new_callable=AsyncMock)
+def test_llms_invalid_llms_result_dir_dyn_fails_early(
+    mock_generate, tmp_path: Path
+) -> None:
+    """Reject unknown placeholders in paths.llms_result_dir_dyn during config validation."""
+    runner = CliRunner()
+    target_dir = tmp_path / "target_base"
+    target_dir.mkdir()
+
+    result = runner.invoke(
+        cli,
+        [
+            "-C",
+            "build.build_llmstxt=true",
+            "-C",
+            f"paths.target.target_base_dir={target_dir}",
+            "-C",
+            "paths.llms_result_dir_dyn={{lang}}/{{bogus}}",
+            "build",
+            "llms",
+            "--all",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "bogus" in result.output
+    mock_generate.assert_not_awaited()
+
+
+def test_llms_with_doctype_and_custom_target_dir_dyn(tmp_path: Path) -> None:
+    """Test 'docbuild build llms <doctype>' with custom target_dir_dyn and llms_result_dir_dyn."""
+    runner = CliRunner()
+    target_dir = tmp_path / "target_base"
+    html_file = (
+        target_dir / "sles" / "16.1" / "en-us" / "html" / "SLES-compose" / "index.html"
+    )
+    html_file.parent.mkdir(parents=True, exist_ok=True)
+    html_file.write_text(
+        """<!DOCTYPE html>
+<html>
+<head>
+    <meta name="generator" content="DAPS 4.0">
+    <title>SLES Compose</title>
+</head>
+<body>
+    <main><h1>SLES Compose</h1><p>Content.</p></main>
+</body>
+</html>""",
+        encoding="utf-8",
+    )
+
+    result = runner.invoke(
+        cli,
+        [
+            "-C",
+            "build.build_llmstxt=true",
+            "-C",
+            f"paths.target.target_base_dir={target_dir}",
+            "-C",
+            "paths.target.target_dir_dyn={{product}}/{{docset}}/{{lang}}",
+            "-C",
+            "paths.llmstxt_dir=docs",
+            "-C",
+            "paths.llms_result_dir_dyn={{lang}}/{{product}}/{{docset}}/{{deliverable}}",
+            "build",
+            "llms",
+            "sles/16.1/en-us",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+
+    md_file = (
+        target_dir / "docs" / "en-us" / "sles" / "16.1" / "SLES-compose" / "index.md"
+    )
+    assert md_file.exists()
+    expected_href = "/docs/en-us/sles/16.1/SLES-compose/index.md"
+    assert (
+        f'<link rel="alternate" type="text/markdown" href="{expected_href}">'
+        in html_file.read_text(encoding="utf-8")
+    )
+    assert expected_href in (target_dir / "docs" / "llms.txt").read_text(
+        encoding="utf-8"
+    )

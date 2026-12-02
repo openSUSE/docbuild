@@ -21,6 +21,105 @@ Changes for the upcoming release can be found in the
 
 .. towncrier release notes start
 
+Version 0.32.0
+==============
+
+Bug Fixes
+---------
+
+- Routine commands now skip file logging. Build, metadata, and publish runs
+  open the default log file when the first record is written. (:gh:`784`)
+- ``docbuild build run`` now checks all doctypes against the portal
+  configuration first. If a doctype matches no deliverables, it prints an
+  error message and exits with a non-zero code before updating repositories
+  or generating any files. Previously, it silently reported success without
+  building anything. (:gh:`830`)
+- Build transfers now omit hidden directories from target directories while
+  preserving hidden files. (:gh:`845`)
+- Fixed the HTML and PDF paths of deliverables whose DC file name starts with
+  ``DC-C`` or ``DC-D``. The ``DC-`` prefix was removed with :meth:`str.lstrip`,
+  which also removed all following ``C``, ``D`` and ``-`` characters, so
+  ``DC-Container-guide`` became ``ontainer-guide``. The prefix is now removed
+  with :meth:`str.removeprefix` (:gh:`841`). (:gh:`854`)
+
+
+Improved Documentation
+----------------------
+
+- Improved docstrings throughout the codebase (related to :gh:`327`):
+
+  - Improved the ``docbuild portal list`` module docstrings. (:gh:`810`)
+  - Improved the :command:`docbuild cache` module docstrings. (:gh:`811`)
+  - Improved the :command:`docbuild build index` and
+    :command:`docbuild build sitemap` command docstrings. (:gh:`817`)
+  - Improved the :command:`docbuild config list` and
+    :command:`docbuild config theme` command docstrings. (:gh:`820`)
+  - Improved the lifecycle and product model docstrings and fixed wrong
+    examples in :class:`~docbuild.models.lifecycle.LifecycleFlag`. (:gh:`821`)
+  - Improved the :class:`~docbuild.models.language.LanguageCode` docstrings.
+    (:gh:`825`)
+  - Improved the :class:`~docbuild.models.repo.Repo` and
+    :meth:`~docbuild.utils.git.ManagedGitRepo.create_worktree` docstrings.
+    (:gh:`829`)
+  - Improved the placeholder handling docstrings in
+    :mod:`docbuild.config.app`. (:gh:`832`)
+  - Improved the validator and serializer docstrings in
+    :mod:`docbuild.models.manifest`. (:gh:`834`)
+  - Improved the :class:`~docbuild.models.cache.Cache` docstrings in
+    :mod:`docbuild.models.cache`. (:gh:`836`)
+  - Improved the :class:`~docbuild.cli.alias.AliasGroup` docstrings in
+    :mod:`docbuild.cli.alias`. (:gh:`839`)
+  - Improved the
+    :class:`~docbuild.models.deliverable.paths.DeliverablePaths` docstrings
+    in :mod:`docbuild.models.deliverable.paths`. (:gh:`840`)
+  - Improved the :class:`~docbuild.models.homepage.Homepage` and related
+    class docstrings in :mod:`docbuild.models.homepage`. (:gh:`847`)
+
+- Introduce steps directive to make procedures visually more distinctive. (:gh:`812`)
+- Applied steps/step directive for all procedures in all guides. (:gh:`813`)
+
+
+Features
+--------
+
+- Added :command:`docbuild help` with quick guides to environment and application
+  configuration, portal XML, doctype syntax, and logging. (:gh:`385`)
+- Added the ``archive``, ``compress``, ``verbose``, and ``partial`` settings to the
+  ``[rsync]`` section of the ENV config (related to :gh:`461`). (:gh:`461`)
+- Show live progress for portal XML parsing, repository updates, and metadata worktree creation during builds. (:gh:`720`)
+- Fixed the YAML frontmatter in LLM Markdown files to correctly extract and display the ``product`` and ``version`` values during retroactive builds (``docbuild build llms``). The redundant ``language`` key has been completely removed from the output. (:gh:`799`)
+- Convert Antora and DocBook admonition boxes to GitHub-flavored Markdown alert syntax (e.g., ``> [!NOTE]``, ``> [!TIP]``, ``> [!WARNING]``) in LLM Markdown output. (:gh:`801`)
+- Log missing or invalid JSON-LD metadata fields at ``WARNING`` level and display a Rich ``Warning`` message on stderr during LLM Markdown generation. (:gh:`802`)
+- Support configuring products via a ``[products]`` mapping (``acronym = "Full Name"``) in :file:`env.toml` with layered configuration merging and a read-only product catalog, validate portal XML product IDs with typo suggestions, and use the catalog across CLI completion, portal listing, and LLM documentation generation. (:gh:`803`)
+- Preserve table of contents links in generated Markdown for main HTML pages (such as ``index.html``, subdeliverable entry pages, and book/set landing pages) while keeping navigation sidebars and non-main page TOCs stripped. (:gh:`805`)
+- Resolve human-readable category names in LLM Markdown frontmatter and normalize heading anchors, list spacing, and alert markers. (:gh:`828`)
+- Added the :command:`docbuild build zip` subcommand. It creates one ZIP archive of the HTML, single-HTML and PDF output for each product, docset and language (:gh:`783`). (:gh:`844`)
+
+
+Infrastructure
+--------------
+
+- Added an Epic issue template with a prefilled ``Epic: `` title, a required goal, and optional success criteria. Related work can be tracked in sub-issues. (:gh:`809`)
+- The changelog check now excludes ``changelog.d/README.rst`` from newsfragment filename validation, so updates to the README no longer fail the check. (:gh:`814`)
+- Fixed SLES 16.1 Portal Config file for Quickstart Guide. (:gh:`851`)
+- Restricted macOS CI to Python 3.15 to reduce workload after recent GitHub-hosted runner timeouts. This may mitigate the issue, which appears to be on GitHub's side. (:gh:`852`)
+- Updated project dependencies and CI actions.
+
+  - Updated Sphinx Design from 0.7.0 to 0.8.0. (:gh:`792`)
+  - Updated JustHTML from 3.16.0 to 3.17.1. (:gh:`793`)
+  - Updated pytest-asyncio from 1.4.0 to 1.5.0. (:gh:`790`)
+  - Updated Pyrefly from 1.4.0 to 1.5.0. (:gh:`826`)
+  - Updated IPython from 9.18.1 to 9.19.1. (:gh:`827`)
+  - Updated ``astral-sh/setup-uv`` from 10.3.2 to 10.4.0. (:gh:`843`)
+  - Updated SemVer from 3.1.0 to 3.1.3. (:gh:`849`)
+
+
+Security
+--------
+
+- Updated :mod:`lxml` to version >=6.2.0. For details see `<https://github.com/lxml/lxml/releases/tag/lxml-6.2.0>`_. (:gh:`835`)
+
+
 Version 0.31.0
 ==============
 

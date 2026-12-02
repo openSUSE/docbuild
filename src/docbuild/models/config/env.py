@@ -91,10 +91,14 @@ runtime during the build process.
         // Both keys are unset by default, so publish is disabled unless
         // [remote] is configured. Corresponds to the EnvRemote model.
         "remote": {"server": null, "path": null},
-        // Transfer exclusions. Corresponds to the EnvRsync model.
+        // Transfer options and exclusions. Corresponds to the EnvRsync model.
         "rsync": {
             "exclude": DEFAULT_RSYNC_EXCLUDES,
-            "exclude_extra": []
+            "exclude_extra": [],
+            "archive": true,
+            "compress": false,
+            "verbose": false,
+            "partial": false
         }
     }
 """
@@ -102,7 +106,7 @@ runtime during the build process.
 from copy import deepcopy
 from email.errors import HeaderParseError
 from email.headerregistry import Address
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 from typing import Annotated, Any, Final, Literal, Self
 
@@ -129,10 +133,12 @@ from ...constants import (
     APP_NAME,
     CACHE_HOME,
     CONFIG_HOME,
+    CONFIG_SINGLE_BRACE_PLACEHOLDER_REGEX,
     DATA_HOME,
     DEFAULT_ENV_NAME,
     DEFAULT_RSYNC_EXCLUDES,
     HOSTNAME_REGEX,
+    LLMS_RESULT_DIR_PLACEHOLDERS,
     RUNTIME_DIR,
     SSH_USERNAME_REGEX,
     STATE_HOME,
@@ -141,6 +147,7 @@ from ...utils.sync import RsyncOptions
 from ..envroles import EnvRole
 from ..language import LanguageCode
 from ..path import AbsolutePath, WritablePath
+from ..product import DEFAULT_PRODUCT_NAMES, ProductCatalog, normalize_product_acronym
 
 # --- Custom Types and Utilities ---
 
@@ -526,6 +533,50 @@ class EnvTargetPaths(BaseModel):
         return value
 
 
+def validate_llms_result_dir_dyn_template(
+    value: str, *, allow_static: bool = False
+) -> None:
+    """Validate a ``paths.llms_result_dir_dyn`` template string.
+
+    :param value: Raw or statically resolved template string.
+    :param allow_static: When ``True``, permit single-brace static config
+        placeholders prior to :func:`replace_placeholders`.
+    :raises ValueError: If the template is blank, escapes ``llmstxt_dir``,
+        uses invalid brace syntax, or contains unknown placeholders.
+    """
+    if not value.strip():
+        raise ValueError("paths.llms_result_dir_dyn must not be empty or whitespace.")
+
+    if "\\" in value or PurePosixPath(value).is_absolute() or Path(value).is_absolute():
+        raise ValueError(
+            f"paths.llms_result_dir_dyn must be a relative POSIX path: {value!r}."
+        )
+
+    if any(part in {".", ".."} for part in value.split("/")):
+        raise ValueError(
+            f"paths.llms_result_dir_dyn must not contain '.' or '..': {value!r}."
+        )
+
+    double_brace = re.compile(r"\{\{([^{}]*)\}\}")
+    names = {match.group(1) for match in double_brace.finditer(value)}
+    unknown = sorted(names - LLMS_RESULT_DIR_PLACEHOLDERS)
+    if unknown:
+        bad = ", ".join(repr(name) for name in unknown)
+        allowed = ", ".join(sorted(LLMS_RESULT_DIR_PLACEHOLDERS))
+        raise ValueError(
+            f"Unknown placeholder(s) in paths.llms_result_dir_dyn: {bad}. "
+            f"Allowed placeholders: {allowed}."
+        )
+
+    residual = double_brace.sub("", value)
+    if allow_static:
+        residual = CONFIG_SINGLE_BRACE_PLACEHOLDER_REGEX.sub("", residual)
+    if "{" in residual or "}" in residual:
+        raise ValueError(
+            f"Invalid placeholder syntax in paths.llms_result_dir_dyn: {value!r}."
+        )
+
+
 class EnvPaths(BaseModel):
     """Configuration for file and directory paths."""
 
@@ -536,6 +587,35 @@ class EnvPaths(BaseModel):
         title="LLMs Text Directory",
         description="Directory name to store the generated llms.txt and Markdown files.",
     )
+
+    llms_result_dir_dyn: str | None = Field(
+        default=None,
+        title="LLMs Result Directory (Dynamic)",
+        description=(
+            "Optional dynamic template for the output subdirectory of generated "
+            "Markdown files under llmstxt_dir. Supports {{lang}}, {{product}}, "
+            "{{docset}}, and {{deliverable}} placeholders. When None, preserves "
+            "the HTML directory hierarchy."
+        ),
+        examples=["{{lang}}/{{product}}/{{docset}}/{{deliverable}}"],
+    )
+    "Dynamic template for the Markdown output directory under llmstxt_dir."
+
+    @field_validator("llms_result_dir_dyn")
+    @classmethod
+    def _validate_llms_result_dir_dyn(cls, value: str | None) -> str | None:
+        """Validate dynamic placeholders in ``paths.llms_result_dir_dyn``.
+
+        :param value: The configured ``llms_result_dir_dyn`` template, or ``None``.
+        :returns: The validated template string, or ``None``.
+        :raises ValueError: If the template has invalid syntax, unsafe path
+            segments, or unknown placeholders.
+        """
+        if value is None:
+            return None
+
+        validate_llms_result_dir_dyn_template(value)
+        return value
 
     config_dir: Path = Field(
         default="{root_config_dir}/config.d",
@@ -825,7 +905,7 @@ class EnvRemote(BaseModel):
 
 
 class EnvRsync(BaseModel):
-    """Configure exclusions for syncing built deliverables."""
+    """Configure options for syncing built deliverables."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -845,6 +925,34 @@ class EnvRsync(BaseModel):
         examples=[["*.tmp", "drafts/"]],
     )
     """Additional patterns that extend the selected base exclusion list."""
+
+    archive: bool = Field(
+        default=True,
+        title="Archive Mode",
+        description="Use rsync archive mode to keep permissions, times, and ownership.",
+    )
+    """Enable archive mode (``-a``)."""
+
+    compress: bool = Field(
+        default=False,
+        title="Compress Transfer Data",
+        description="Compress file data during the transfer.",
+    )
+    """Compress during the transfer (``-z``)."""
+
+    verbose: bool = Field(
+        default=False,
+        title="Verbose Output",
+        description="Increase the rsync output.",
+    )
+    """Increase verbosity (``-v``)."""
+
+    partial: bool = Field(
+        default=False,
+        title="Keep Partial Files",
+        description="Keep partially transferred files.",
+    )
+    """Keep partially transferred files (``--partial``)."""
 
     @field_validator("exclude", "exclude_extra")
     @classmethod
@@ -876,11 +984,19 @@ class EnvRsync(BaseModel):
         return self
 
     def to_options(self) -> RsyncOptions:
-        """Create rsync options with the combined exclusions.
+        """Create rsync options from the flags and the combined exclusions.
 
         :return: Options ready to pass to the rsync utility.
         """
-        return RsyncOptions(exclude=[*self.exclude, *self.exclude_extra])
+        return RsyncOptions(
+            archive=self.archive,
+            compress=self.compress,
+            verbose=self.verbose,
+            partial=self.partial,
+            exclude=[*self.exclude, *self.exclude_extra],
+            # Without -a, rsync skips directories and still exits successfully.
+            recursive=not self.archive,
+        )
 
 
 class EnvLlms(BaseModel):
@@ -952,9 +1068,9 @@ class EnvConfig(BaseModel):
     rsync: EnvRsync = Field(
         default_factory=EnvRsync,
         title="Rsync Configuration",
-        description="Exclusions applied when syncing built deliverables to the target.",
+        description="Options and exclusions applied when syncing built deliverables to the target.",
     )
-    """Transfer exclusions for built deliverables."""
+    """Transfer options and exclusions for built deliverables."""
 
     llms: EnvLlms = Field(
         default_factory=EnvLlms,
@@ -963,14 +1079,61 @@ class EnvConfig(BaseModel):
     )
     "LLM generation settings."
 
+    products: dict[str, str] = Field(
+        default_factory=lambda: {
+            k: v for k, v in DEFAULT_PRODUCT_NAMES.items() if k != "*"
+        },
+        title="Allowed Products",
+        description=(
+            "Mapping of product acronyms (e.g. 'sles', 'sle-micro') to full "
+            "product display names. Merged across system, user, and project configs."
+        ),
+    )
+    "Mapping of product acronyms to full product names."
+
+    @field_validator("products")
+    @classmethod
+    def _validate_products(cls, value: dict[str, str]) -> dict[str, str]:
+        """Validate product acronyms and non-empty product names."""
+        normalized: dict[str, str] = {}
+        for raw_acronym, raw_name in value.items():
+            if not isinstance(raw_acronym, str) or not isinstance(raw_name, str):
+                raise ValueError("Product keys and names must be strings.")
+            acronym = normalize_product_acronym(raw_acronym)
+            name = raw_name.strip()
+            if not acronym or acronym == "*":
+                raise ValueError(f"Invalid product acronym: {raw_acronym!r}")
+            if not name:
+                raise ValueError(
+                    f"Product name for acronym {raw_acronym!r} must not be empty."
+                )
+            normalized[acronym] = name
+        return normalized
+
+    @property
+    def product_catalog(self) -> ProductCatalog:
+        """Return an immutable :class:`ProductCatalog` for this environment."""
+        combined = {"*": "*", **self.products}
+        return ProductCatalog.from_mapping(combined)
+
     # --- Placeholder Resolution ---
     @model_validator(mode="before")
     @classmethod
     def _resolve_placeholders(cls, data: dict[str, Any]) -> dict[str, Any] | None:
         """Resolve placeholders before any other validation."""
         if isinstance(data, dict):
+            work_data = deepcopy(data)
+            paths = work_data.get("paths")
+            if isinstance(paths, dict) and isinstance(
+                raw_dyn := paths.get("llms_result_dir_dyn"), str
+            ):
+                validate_llms_result_dir_dyn_template(raw_dyn, allow_static=True)
+                if "{{deliverable}}" in raw_dyn:
+                    paths["llms_result_dir_dyn"] = raw_dyn.replace(
+                        "{{deliverable}}", "{{{{deliverable}}}}"
+                    )
             try:
-                return replace_placeholders(deepcopy(data), keep_runtime=True)
+                return replace_placeholders(work_data, keep_runtime=True)
             except (
                 PlaceholderResolutionError,
                 CircularReferenceError,
