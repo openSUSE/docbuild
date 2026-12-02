@@ -68,7 +68,7 @@ docbuild.models.config.env.EnvConfig
       :value: None
 
 
-      Transfer exclusions for built deliverables.
+      Transfer options and exclusions for built deliverables.
 
 
 

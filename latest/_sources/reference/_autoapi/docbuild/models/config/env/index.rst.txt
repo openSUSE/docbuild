@@ -98,10 +98,14 @@ docbuild.models.config.env
            // Both keys are unset by default, so publish is disabled unless
            // [remote] is configured. Corresponds to the EnvRemote model.
            "remote": {"server": null, "path": null},
-           // Transfer exclusions. Corresponds to the EnvRsync model.
+           // Transfer options and exclusions. Corresponds to the EnvRsync model.
            "rsync": {
                "exclude": DEFAULT_RSYNC_EXCLUDES,
-               "exclude_extra": []
+               "exclude_extra": [],
+               "archive": true,
+               "compress": false,
+               "verbose": false,
+               "partial": false
            }
        }
 

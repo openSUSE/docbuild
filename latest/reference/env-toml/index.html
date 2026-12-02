@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Env TOML Configuration &#8212; Docbuild Documentation 0.31.1.dev39+gcb94e0129.d20261202</title>
+    <title>Env TOML Configuration &#8212; Docbuild Documentation 0.31.1.dev40+g8397d971a.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=f6875323"></script>
+    <script src="../../_static/documentation_options.js?v=e64e7f5d"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -1163,6 +1163,55 @@ Set exclude = [] to disable the base exclusions.</p>
 </dd>
 </dl>
 <p>Extend the selected base exclusions.</p>
+</dd>
+</dl>
+<dl id="envtoml-rsync-archive">
+<dt><code class="docutils literal notranslate"><span class="pre">archive</span></code></dt><dd><dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="code docutils literal notranslate"><span class="pre">bool</span></code></p>
+</dd>
+<dt class="field-even">Default<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p>
+</dd>
+</dl>
+<p>Keep permissions, times, and ownership (rsync -a).
+If false, directories are still copied recursively.</p>
+</dd>
+</dl>
+<dl id="envtoml-rsync-compress">
+<dt><code class="docutils literal notranslate"><span class="pre">compress</span></code></dt><dd><dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="code docutils literal notranslate"><span class="pre">bool</span></code></p>
+</dd>
+<dt class="field-even">Default<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p>
+</dd>
+</dl>
+<p>Compress file data during the transfer (rsync -z).</p>
+</dd>
+</dl>
+<dl id="envtoml-rsync-verbose">
+<dt><code class="docutils literal notranslate"><span class="pre">verbose</span></code></dt><dd><dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="code docutils literal notranslate"><span class="pre">bool</span></code></p>
+</dd>
+<dt class="field-even">Default<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p>
+</dd>
+</dl>
+<p>Increase the rsync output (rsync -v).</p>
+</dd>
+</dl>
+<dl id="envtoml-rsync-partial">
+<dt><code class="docutils literal notranslate"><span class="pre">partial</span></code></dt><dd><dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="code docutils literal notranslate"><span class="pre">bool</span></code></p>
+</dd>
+<dt class="field-even">Default<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p>
+</dd>
+</dl>
+<p>Keep partially transferred files (rsync –partial).</p>
 </dd>
 </dl>
 </section>

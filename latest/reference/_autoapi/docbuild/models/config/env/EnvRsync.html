@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.config.env.EnvRsync &#8212; Docbuild Documentation 0.31.1.dev39+gcb94e0129.d20261202</title>
+    <title>docbuild.models.config.env.EnvRsync &#8212; Docbuild Documentation 0.31.1.dev40+g8397d971a.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../../_static/documentation_options.js?v=f6875323"></script>
+    <script src="../../../../../../_static/documentation_options.js?v=e64e7f5d"></script>
     <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -711,10 +711,10 @@
 <dt class="sig sig-object py" id="docbuild.models.config.env.EnvRsync">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">docbuild.models.config.env.</span></span><span class="sig-name descname"><span class="pre">EnvRsync</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">/</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">**data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#docbuild.models.config.env.EnvRsync" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://pydantic.dev/docs/validation/latest/api/pydantic/base_model/#pydantic.BaseModel" title="(in Pydantic v0.0.0)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pydantic.BaseModel</span></code></a></p>
-<div class="graphviz"><img src="../../../../../../_images/inheritance-5ad58a9371f83ee9aca3448debd83d9d14482d25.png" alt="Inheritance diagram of docbuild.models.config.env.EnvRsync" usemap="#inheritance1cc24a32dc" class="inheritance graphviz" /></div>
+<div class="graphviz"><img src="../../../../../../_images/inheritance-ab788d0c846f464c11e7ce4536842d99fae4da3e.png" alt="Inheritance diagram of docbuild.models.config.env.EnvRsync" usemap="#inheritance1cc24a32dc" class="inheritance graphviz" /></div>
 <map id="inheritance1cc24a32dc" name="inheritance1cc24a32dc">
-<area shape="rect" id="node2" href="#docbuild.models.config.env.EnvRsync" target="_top" title="Configure exclusions for syncing built deliverables." alt="" coords="147,5,231,33"/>
-</map><p>Configure exclusions for syncing built deliverables.</p>
+<area shape="rect" id="node2" href="#docbuild.models.config.env.EnvRsync" target="_top" title="Configure options for syncing built deliverables." alt="" coords="147,5,231,33"/>
+</map><p>Configure options for syncing built deliverables.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="docbuild.models.config.env.EnvRsync.model_config">
 <span class="sig-name descname"><span class="pre">model_config</span></span><a class="headerlink" href="#docbuild.models.config.env.EnvRsync.model_config" title="Link to this definition">#</a></dt>
@@ -731,6 +731,30 @@
 <dt class="sig sig-object py" id="docbuild.models.config.env.EnvRsync.exclude_extra">
 <span class="sig-name descname"><span class="pre">exclude_extra</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#docbuild.models.config.env.EnvRsync.exclude_extra" title="Link to this definition">#</a></dt>
 <dd><p>Additional patterns that extend the selected base exclusion list.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.config.env.EnvRsync.archive">
+<span class="sig-name descname"><span class="pre">archive</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#docbuild.models.config.env.EnvRsync.archive" title="Link to this definition">#</a></dt>
+<dd><p>Enable archive mode (<code class="docutils literal notranslate"><span class="pre">-a</span></code>).</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.config.env.EnvRsync.compress">
+<span class="sig-name descname"><span class="pre">compress</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#docbuild.models.config.env.EnvRsync.compress" title="Link to this definition">#</a></dt>
+<dd><p>Compress during the transfer (<code class="docutils literal notranslate"><span class="pre">-z</span></code>).</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.config.env.EnvRsync.verbose">
+<span class="sig-name descname"><span class="pre">verbose</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#docbuild.models.config.env.EnvRsync.verbose" title="Link to this definition">#</a></dt>
+<dd><p>Increase verbosity (<code class="docutils literal notranslate"><span class="pre">-v</span></code>).</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.models.config.env.EnvRsync.partial">
+<span class="sig-name descname"><span class="pre">partial</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">None</span></span><a class="headerlink" href="#docbuild.models.config.env.EnvRsync.partial" title="Link to this definition">#</a></dt>
+<dd><p>Keep partially transferred files (<code class="docutils literal notranslate"><span class="pre">--partial</span></code>).</p>
 </dd></dl>
 
 <dl class="py method">
@@ -767,7 +791,7 @@
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.config.env.EnvRsync.to_options">
 <span class="sig-name descname"><span class="pre">to_options</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../../../utils/sync/RsyncOptions.html#docbuild.utils.sync.RsyncOptions" title="docbuild.utils.sync.RsyncOptions"><span class="pre">docbuild.utils.sync.RsyncOptions</span></a></span></span><a class="headerlink" href="#docbuild.models.config.env.EnvRsync.to_options" title="Link to this definition">#</a></dt>
-<dd><p>Create rsync options with the combined exclusions.</p>
+<dd><p>Create rsync options from the flags and the combined exclusions.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Options ready to pass to the rsync utility.</p>
@@ -830,6 +854,10 @@
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.config.env.EnvRsync.model_config"><code class="docutils literal notranslate"><span class="pre">docbuild.models.config.env.EnvRsync.model_config</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.config.env.EnvRsync.exclude"><code class="docutils literal notranslate"><span class="pre">docbuild.models.config.env.EnvRsync.exclude</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.config.env.EnvRsync.exclude_extra"><code class="docutils literal notranslate"><span class="pre">docbuild.models.config.env.EnvRsync.exclude_extra</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.config.env.EnvRsync.archive"><code class="docutils literal notranslate"><span class="pre">docbuild.models.config.env.EnvRsync.archive</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.config.env.EnvRsync.compress"><code class="docutils literal notranslate"><span class="pre">docbuild.models.config.env.EnvRsync.compress</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.config.env.EnvRsync.verbose"><code class="docutils literal notranslate"><span class="pre">docbuild.models.config.env.EnvRsync.verbose</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.config.env.EnvRsync.partial"><code class="docutils literal notranslate"><span class="pre">docbuild.models.config.env.EnvRsync.partial</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.config.env.EnvRsync.validate_patterns"><code class="docutils literal notranslate"><span class="pre">docbuild.models.config.env.EnvRsync.validate_patterns()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.config.env.EnvRsync.validate_combined_patterns"><code class="docutils literal notranslate"><span class="pre">docbuild.models.config.env.EnvRsync.validate_combined_patterns()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.config.env.EnvRsync.to_options"><code class="docutils literal notranslate"><span class="pre">docbuild.models.config.env.EnvRsync.to_options()</span></code></a></li>

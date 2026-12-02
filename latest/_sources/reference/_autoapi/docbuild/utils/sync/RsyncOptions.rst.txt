@@ -15,6 +15,15 @@ docbuild.utils.sync.RsyncOptions
 
 
 
+   .. py:attribute:: recursive
+      :type:  bool
+      :value: False
+
+
+      Copy directories recursively (``-r``). Only needed without archive mode.
+
+
+
    .. py:attribute:: compress
       :type:  bool
       :value: False

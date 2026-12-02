@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.utils.sync.RsyncOptions &#8212; Docbuild Documentation 0.31.1.dev39+gcb94e0129.d20261202</title>
+    <title>docbuild.utils.sync.RsyncOptions &#8212; Docbuild Documentation 0.31.1.dev40+g8397d971a.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=f6875323"></script>
+    <script src="../../../../../_static/documentation_options.js?v=e64e7f5d"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -715,6 +715,12 @@
 </dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.utils.sync.RsyncOptions.recursive">
+<span class="sig-name descname"><span class="pre">recursive</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#docbuild.utils.sync.RsyncOptions.recursive" title="Link to this definition">#</a></dt>
+<dd><p>Copy directories recursively (<code class="docutils literal notranslate"><span class="pre">-r</span></code>). Only needed without archive mode.</p>
+</dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="docbuild.utils.sync.RsyncOptions.compress">
 <span class="sig-name descname"><span class="pre">compress</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">False</span></span><a class="headerlink" href="#docbuild.utils.sync.RsyncOptions.compress" title="Link to this definition">#</a></dt>
 <dd><p>Enable compression during transfer. Useful for slow connections but increases CPU usage.</p>
@@ -832,6 +838,7 @@ Enables use of 100+ unsupported rsync options (e.g., [”–exclude=*.tmp”, �
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.sync.RsyncOptions"><code class="docutils literal notranslate"><span class="pre">docbuild.utils.sync.RsyncOptions</span></code></a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.sync.RsyncOptions.archive"><code class="docutils literal notranslate"><span class="pre">docbuild.utils.sync.RsyncOptions.archive</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.sync.RsyncOptions.recursive"><code class="docutils literal notranslate"><span class="pre">docbuild.utils.sync.RsyncOptions.recursive</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.sync.RsyncOptions.compress"><code class="docutils literal notranslate"><span class="pre">docbuild.utils.sync.RsyncOptions.compress</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.sync.RsyncOptions.delete"><code class="docutils literal notranslate"><span class="pre">docbuild.utils.sync.RsyncOptions.delete</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.sync.RsyncOptions.dry_run"><code class="docutils literal notranslate"><span class="pre">docbuild.utils.sync.RsyncOptions.dry_run</span></code></a></li>

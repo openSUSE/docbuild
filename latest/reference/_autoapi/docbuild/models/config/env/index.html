@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.config.env &#8212; Docbuild Documentation 0.31.1.dev39+gcb94e0129.d20261202</title>
+    <title>docbuild.models.config.env &#8212; Docbuild Documentation 0.31.1.dev40+g8397d971a.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../../_static/documentation_options.js?v=f6875323"></script>
+    <script src="../../../../../../_static/documentation_options.js?v=e64e7f5d"></script>
     <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -792,10 +792,14 @@ runtime during the build process.</p>
 <span class="w">    </span><span class="c1">// Both keys are unset by default, so publish is disabled unless</span>
 <span class="w">    </span><span class="c1">// [remote] is configured. Corresponds to the EnvRemote model.</span>
 <span class="w">    </span><span class="s2">&quot;remote&quot;</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="s2">&quot;server&quot;</span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;path&quot;</span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">},</span>
-<span class="w">    </span><span class="c1">// Transfer exclusions. Corresponds to the EnvRsync model.</span>
+<span class="w">    </span><span class="c1">// Transfer options and exclusions. Corresponds to the EnvRsync model.</span>
 <span class="w">    </span><span class="s2">&quot;rsync&quot;</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="s2">&quot;exclude&quot;</span><span class="o">:</span><span class="w"> </span><span class="nx">DEFAULT_RSYNC_EXCLUDES</span><span class="p">,</span>
-<span class="w">        </span><span class="s2">&quot;exclude_extra&quot;</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="w">        </span><span class="s2">&quot;exclude_extra&quot;</span><span class="o">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">        </span><span class="s2">&quot;archive&quot;</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">&quot;compress&quot;</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">&quot;verbose&quot;</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">&quot;partial&quot;</span><span class="o">:</span><span class="w"> </span><span class="kc">false</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -837,7 +841,7 @@ runtime during the build process.</p>
 <td><p>Defines the remote destination for publishing built documentation.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="EnvRsync.html#docbuild.models.config.env.EnvRsync" title="docbuild.models.config.env.EnvRsync"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EnvRsync</span></code></a></p></td>
-<td><p>Configure exclusions for syncing built deliverables.</p></td>
+<td><p>Configure options for syncing built deliverables.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="EnvLlms.html#docbuild.models.config.env.EnvLlms" title="docbuild.models.config.env.EnvLlms"><code class="xref py py-obj docutils literal notranslate"><span class="pre">EnvLlms</span></code></a></p></td>
 <td><p>Configuration for retroactive LLMs generation.</p></td>

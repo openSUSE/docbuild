@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Publishing Deliverables &#8212; Docbuild Documentation 0.31.1.dev39+gcb94e0129.d20261202</title>
+    <title>Publishing Deliverables &#8212; Docbuild Documentation 0.31.1.dev40+g8397d971a.d20261202</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=f6875323"></script>
+    <script src="../_static/documentation_options.js?v=e64e7f5d"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -512,12 +512,13 @@ normally contains only deliverables, so there should be no version-control or
 backup files to filter at this stage.</p>
 <p>The local target may later accumulate version-control metadata or temporary
 files. Those should be excluded when transferring the local target to a remote
-server. The current CLI does not provide a <strong class="command">docbuild publish</strong> command;
-configuring <code class="docutils literal notranslate"><span class="pre">[remote]</span></code> does not itself upload files.</p>
-<p>The policy below is already applied to the active build-to-local-target transfer.
-It also applies to every Python caller that omits explicit rsync options,
-including remote-source pulls. See <a class="reference internal" href="../reference/_autoapi/docbuild/utils/sync/index.html#docbuild.utils.sync.rsync" title="docbuild.utils.sync.rsync"><code class="xref py py-func docutils literal notranslate"><span class="pre">rsync()</span></code></a> for how to
-replace or disable this policy when those files are needed.</p>
+server. Use <strong class="command">docbuild publish run</strong> for this transfer; configuring
+<code class="docutils literal notranslate"><span class="pre">[remote]</span></code> does not itself upload files.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">[rsync]</span></code> settings below apply to <strong class="command">docbuild build run</strong> and
+<strong class="command">docbuild publish run</strong>. The default exclusions also apply to every
+Python caller that omits explicit rsync options, including remote-source pulls.
+See <a class="reference internal" href="../reference/_autoapi/docbuild/utils/sync/index.html#docbuild.utils.sync.rsync" title="docbuild.utils.sync.rsync"><code class="xref py py-func docutils literal notranslate"><span class="pre">rsync()</span></code></a> for how to replace or disable them when
+those files are needed.</p>
 <section id="default-exclusions">
 <h2>Default exclusions<a class="headerlink" href="#default-exclusions" title="Link to this heading">#</a></h2>
 <p>By default, rsync skips version-control directories and temporary files listed
@@ -565,11 +566,26 @@ only Git directories and temporary files:</p>
 the usual configuration precedence: a later list replaces the earlier list;
 lists are not concatenated across configuration files. After merging,
 <code class="docutils literal notranslate"><span class="pre">exclude_extra</span></code> is appended to the selected <code class="docutils literal notranslate"><span class="pre">exclude</span></code> list.</p>
-<p>Use <strong class="command">docbuild config list --env</strong> to inspect the effective settings.
-The ENV <code class="docutils literal notranslate"><span class="pre">exclude_extra</span></code> option combines the two lists before creating those options.</p>
+<p>Use <strong class="command">docbuild config list --env</strong> to inspect the effective settings.</p>
 <p>Patterns must not be empty or whitespace-only. Duplicate patterns within either
 list or across the two lists are rejected. Nonblank patterns are preserved
 exactly, including spaces that may be significant to rsync.</p>
+</section>
+<section id="transfer-options">
+<h2>Transfer options<a class="headerlink" href="#transfer-options" title="Link to this heading">#</a></h2>
+<p>You can also change how <strong class="command">rsync</strong> transfers the files. These are the
+defaults:</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[rsync]</span>
+<span class="n">archive</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w">    </span><span class="c1"># -a: keep permissions, times, and ownership</span>
+<span class="n">compress</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">  </span><span class="c1"># -z: compress data during the transfer</span>
+<span class="n">verbose</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">   </span><span class="c1"># -v: increase the output</span>
+<span class="n">partial</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w">   </span><span class="c1"># --partial: keep partially transferred files</span>
+</pre></div>
+</div>
+<p>The settings apply to <strong class="command">docbuild build run</strong> and
+<strong class="command">docbuild publish run</strong>. With <code class="docutils literal notranslate"><span class="pre">archive</span> <span class="pre">=</span> <span class="pre">false</span></code>, directories are
+still copied recursively, but permissions, timestamps, and ownership are not
+preserved, and symbolic links are skipped.</p>
 </section>
 </section>
 
@@ -622,6 +638,7 @@ exactly, including spaces that may be significant to rsync.</p>
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#default-exclusions">Default exclusions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#customize-the-exclusions">Customize the exclusions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#transfer-options">Transfer options</a></li>
 </ul>
   </nav></div>
 
