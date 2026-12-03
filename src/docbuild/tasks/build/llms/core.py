@@ -5,7 +5,7 @@ from pathlib import Path
 import posixpath
 import re
 from typing import Final
-from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 from justhtml import JustHTML
 from justhtml.dom import Element, Node, NodeType
@@ -19,6 +19,7 @@ from docbuild.tasks.build.llms.dom import (
     get_attrs,
     preserve_id_anchors,
     replace_node,
+    unwrap_node,
 )
 from docbuild.tasks.build.llms.markdown import replace_tables_and_images
 
@@ -93,29 +94,46 @@ def get_cleaner(doc: JustHTML, *, keep_toc: bool = False) -> HTMLCleaner:
             return HTMLCleaner(None, None, None)
 
 
+def resolve_link_markdown_path(
+    target_path: Path,
+    html_dir: Path,
+    generated_html_files: set[Path],
+    generated_markdown_paths: dict[Path, Path],
+) -> Path | None:
+    """Resolve a linked HTML file to its generated Markdown output path."""
+    target_md_path = generated_markdown_paths.get(target_path)
+    if target_md_path is not None or target_path not in generated_html_files:
+        return target_md_path
+
+    try:
+        target_rel_path = target_path.relative_to(html_dir.resolve())
+    except ValueError:
+        return None
+    return target_rel_path.with_suffix(".md")
+
+
 def rewrite_html_links(
     root: NodeType,
     source_html: Path,
     html_dir: Path,
     generated_html_files: set[Path],
-    canonical_domain: str,
-    deliverable_route: str,
+    generated_markdown_paths: dict[Path, Path] | None = None,
+    source_markdown_path: Path | None = None,
 ) -> None:
-    """Rewrite relative HTML links to generated Markdown or canonical HTML."""
+    """Rewrite generated HTML links and unwrap omitted page links."""
     if not isinstance(root, Node):
         return
 
-    html_root = html_dir.resolve()
+    markdown_paths = generated_markdown_paths or {}
     source_path = source_html.resolve()
     try:
-        source_rel_path = source_path.relative_to(html_root)
+        source_rel_path = source_path.relative_to(html_dir.resolve())
     except ValueError:
         return
 
-    source_md_path = source_rel_path.with_suffix(".md")
-    canonical_source = urljoin(
-        canonical_domain.rstrip("/") + "/",
-        quote(f"{deliverable_route}/{source_rel_path.as_posix()}", safe="/-._~"),
+    source_md_path = (
+        source_markdown_path or markdown_paths.get(source_path)
+        or source_rel_path.with_suffix(".md")
     )
 
     for link in root.query("a"):
@@ -127,18 +145,22 @@ def rewrite_html_links(
             or parsed.scheme
             or parsed.netloc
             or parsed.path.startswith("/")
-            or not parsed.path.lower().endswith(".html")
+            or Path(parsed.path.lower()).suffix not in {".html", ".htm"}
         ):
             continue
 
         target_path = (source_path.parent / unquote(parsed.path)).resolve()
-        try:
-            target_rel_path = target_path.relative_to(html_root)
-        except ValueError:
-            target_rel_path = None
+        target_md_path = resolve_link_markdown_path(
+            target_path, html_dir, generated_html_files, markdown_paths
+        )
 
-        if target_rel_path is not None and target_path in generated_html_files:
-            target_md_path = target_rel_path.with_suffix(".md")
+        if target_md_path is None:
+            unwrap_node(link)
+            continue
+
+        if target_path == source_path and parsed.fragment:
+            rewritten_href = urlunsplit(("", "", "", parsed.query, parsed.fragment))
+        else:
             relative_md_path = posixpath.relpath(
                 target_md_path.as_posix(), start=source_md_path.parent.as_posix()
             )
@@ -151,8 +173,6 @@ def rewrite_html_links(
                     parsed.fragment,
                 )
             )
-        else:
-            rewritten_href = urljoin(canonical_source, href)
 
         if isinstance(link, Node) and link.attrs is not None:
             link.attrs["href"] = rewritten_href
@@ -176,7 +196,10 @@ def collect_link_fragments(
                 or parsed.scheme
                 or parsed.netloc
                 or parsed.path.startswith("/")
-                or (parsed.path and not parsed.path.lower().endswith(".html"))
+                or (
+                    parsed.path
+                    and Path(parsed.path.lower()).suffix not in {".html", ".htm"}
+                )
             ):
                 continue
 
@@ -223,8 +246,8 @@ def clean_and_convert(
     html_dir: Path | None = None,
     generated_html_files: set[Path] | None = None,
     anchor_ids: set[str] | None = None,
-    canonical_domain: str = "https://documentation.suse.com",
-    deliverable_route: str = "",
+    generated_markdown_paths: dict[Path, Path] | None = None,
+    source_markdown_path: Path | None = None,
 ) -> str:
     """Parse HTML into a DOM tree, clean it, and convert to Markdown."""
     doc = JustHTML(html_content, sanitize=False)
@@ -238,8 +261,8 @@ def clean_and_convert(
             source_html,
             html_dir,
             generated_html_files or set(),
-            canonical_domain,
-            deliverable_route,
+            generated_markdown_paths,
+            source_markdown_path,
         )
     anchor_placeholders = preserve_id_anchors(doc.root, anchor_ids)
     placeholders = replace_tables_and_images(doc.root)

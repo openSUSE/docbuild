@@ -538,13 +538,20 @@ async def test_generate_llmstxt_respects_linked_file_exclusions(
     (html_dir / "index.html").write_text(
         """<html><body>
 <a href="guide.html#guide-section">Guide</a>
+<a href="legacy.htm#htm-section">Legacy guide</a>
 <a href="rh-notes.html#release">Release notes</a>
 <a href="custom-license.html#license">License</a>
+<a href="missing.html#missing">Missing</a>
 </body></html>""",
         encoding="utf-8",
     )
     (html_dir / "guide.html").write_text(
         '<html><body><section id="guide-section"><h1>Guide</h1></section>'
+        "</body></html>",
+        encoding="utf-8",
+    )
+    (html_dir / "legacy.htm").write_text(
+        '<html><body><section id="htm-section"><h1>Legacy Guide</h1></section>'
         "</body></html>",
         encoding="utf-8",
     )
@@ -571,14 +578,13 @@ async def test_generate_llmstxt_respects_linked_file_exclusions(
     markdown = (markdown_dir / "index.md").read_text(encoding="utf-8")
     guide_markdown = (markdown_dir / "guide.md").read_text(encoding="utf-8")
     assert "[Guide](guide.md#guide-section)" in markdown
-    assert (
-        "[Release notes](https://doc.example.com/en-us/sles/16.1/html/"
-        "rh-notes.html#release)" in markdown
-    )
-    assert (
-        "[License](https://doc.example.com/en-us/sles/16.1/html/"
-        "custom-license.html#license)" in markdown
-    )
+    assert "[Legacy guide](legacy.md#htm-section)" in markdown
+    assert "Release notes" in markdown
+    assert "License" in markdown
+    assert "Missing" in markdown
+    assert "rh-notes.html" not in markdown
+    assert "custom-license.html" not in markdown
+    assert "missing.html" not in markdown
     assert '<a id="guide-section"></a>' in guide_markdown
     assert not (markdown_dir / "rh-notes.md").exists()
     assert not (markdown_dir / "custom-license.md").exists()
@@ -842,12 +848,19 @@ async def test_generate_llmstxt_llms_result_dir_dyn_with_deliverable(
     index_html.parent.mkdir(parents=True, exist_ok=True)
     nested_html.parent.mkdir(parents=True, exist_ok=True)
 
-    html_content = (
+    index_content = (
         "<!DOCTYPE html><html><head><title>Compose</title></head>"
-        "<body><h1>Compose</h1><p>Body</p></body></html>"
+        '<body><h1 id="top">Compose</h1><p>Body</p>'
+        '<a href="sec/page.html#details">Nested</a>'
+        '<a href="index.html#top">Same page</a></body></html>'
     )
-    index_html.write_text(html_content, encoding="utf-8")
-    nested_html.write_text(html_content, encoding="utf-8")
+    nested_content = (
+        "<!DOCTYPE html><html><head><title>Page</title></head>"
+        '<body><section id="details">Details</section>'
+        '<a href="../index.html#top">Back</a></body></html>'
+    )
+    index_html.write_text(index_content, encoding="utf-8")
+    nested_html.write_text(nested_content, encoding="utf-8")
 
     await generate_llmstxt(
         deliverable=sles_compose_deliverable,
@@ -888,6 +901,11 @@ async def test_generate_llmstxt_llms_result_dir_dyn_with_deliverable(
     frontmatter = yaml.safe_load(md_index.read_text(encoding="utf-8").split("---")[1])
     assert frontmatter["product"] == "SUSE Linux Enterprise Server"
     assert frontmatter["version"] == "16.1"
+    index_markdown = md_index.read_text(encoding="utf-8")
+    nested_markdown = md_nested.read_text(encoding="utf-8")
+    assert "[Nested](sec/page.md#details)" in index_markdown
+    assert "[Same page](#top)" in index_markdown
+    assert "[Back](../index.md#top)" in nested_markdown
 
     assert "/docs/en-us/sles/16.1/SLES-compose/index.md" in index_html.read_text(
         encoding="utf-8"

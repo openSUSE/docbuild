@@ -300,6 +300,7 @@ def test_clean_and_convert_rewrites_html_links_and_preserves_ids(
     html = """<html><body id="body-id">
 <p><a href="../reference/example.html?view=full#example-id">Example</a></p>
 <p><a href="../ignored/rh-notes.html#license">Release notes</a></p>
+<p><a href="./index.html#body-id">Same page</a></p>
 <p><a href="https://docs.example.test/other.html#topic">External</a></p>
 <p><a href="#body-id">Whole document</a></p>
 <section id="section-id"><h2>Section</h2></section>
@@ -313,15 +314,20 @@ def test_clean_and_convert_rewrites_html_links_and_preserves_ids(
         html_dir=html_dir,
         generated_html_files={generated_target.resolve()},
         anchor_ids={"body-id", "example-id", "section-id", "empty-target"},
-        canonical_domain="https://docs.example.test",
-        deliverable_route="en-us/sles/16.0/html/guidebook",
+        generated_markdown_paths={
+            generated_target.resolve(): Path(
+                "en-us/sles/16.0/llms/reference/example.md"
+            ),
+            source_html.resolve(): Path(
+                "en-us/sles/16.0/llms/guide/index.md"
+            ),
+        },
     )
 
     assert "[Example](../reference/example.md?view=full#example-id)" in md
-    assert (
-        "[Release notes](https://docs.example.test/en-us/sles/16.0/html/"
-        "guidebook/ignored/rh-notes.html#license)" in md
-    )
+    assert "Release notes" in md
+    assert "rh-notes.html" not in md
+    assert "[Same page](#body-id)" in md
     assert "[External](https://docs.example.test/other.html#topic)" in md
     assert "[Whole document](#body-id)" in md
     assert '<a id="body-id"></a>' in md
@@ -507,10 +513,11 @@ async def test_generate_llmstxt_preserves_toc_on_index_and_subdeliverables(
     assert "[Deployment Guide](book-deployment.md)" in (
         md_base / "index.md"
     ).read_text(encoding="utf-8")
-    assert (
-        "[Installation steps](https://documentation.suse.com/en-us/sles/15-SP7/"
-        "html/SLES-all/cha-install.html)"
-        in (md_base / "book-deployment.md").read_text(encoding="utf-8")
+    assert "Installation steps" in (md_base / "book-deployment.md").read_text(
+        encoding="utf-8"
+    )
+    assert "cha-install.html" not in (md_base / "book-deployment.md").read_text(
+        encoding="utf-8"
     )
     assert "[Planning](cha-planning.md)" not in (md_base / "part-prep.md").read_text(encoding="utf-8")
     assert "[Planning](cha-planning.html)" not in (md_base / "part-prep.md").read_text(encoding="utf-8")

@@ -242,3 +242,21 @@ def replace_node(target: NodeType, replacement: NodeType | None) -> None:
         children[idx] = replacement
 
     target.parent = None
+
+
+def unwrap_node(target: NodeType) -> None:
+    """Replace a DOM node with its children."""
+    if not isinstance(target, Node):
+        return
+    parent = target.parent
+    children = getattr(parent, "children", None)
+    if not isinstance(children, list) or target not in children:
+        return
+
+    target_children = target.children or []
+    idx = children.index(target)
+    for child in target_children:
+        child.parent = parent
+    children[idx : idx + 1] = target_children
+    target.children = []
+    target.parent = None

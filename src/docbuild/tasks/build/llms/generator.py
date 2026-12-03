@@ -361,7 +361,7 @@ async def process_single_html_file(
     main_files: set[str] | None = None,
     generated_html_files: set[Path] | None = None,
     anchor_ids: set[str] | None = None,
-    canonical_domain: str = "https://documentation.suse.com",
+    generated_markdown_paths: dict[Path, Path] | None = None,
 ) -> str | None:
     """Process an HTML file to generate Markdown and update HTML with link tags."""
     if not html_file.exists():
@@ -427,8 +427,8 @@ async def process_single_html_file(
         html_dir=html_dir,
         generated_html_files=generated_html_files,
         anchor_ids=anchor_ids,
-        canonical_domain=canonical_domain,
-        deliverable_route=deliverable_route,
+        generated_markdown_paths=generated_markdown_paths,
+        source_markdown_path=output_rel_path.with_suffix(".md"),
     )
     full_md = f"---\n{yaml_block}---\n\n{md_content}"
     md_file.write_text(full_md, encoding="utf-8")
@@ -460,6 +460,29 @@ def resolve_scan_dir(
         return Path(target_base_dir) / deliverable.paths.html_path.lstrip("/")
     except ValueError:
         return fallback_dir
+
+
+def resolve_generated_markdown_paths(
+    html_files: list[Path],
+    scan_dir: Path,
+    deliverable_route: str,
+    deliverable: Deliverable,
+    llms_result_dir_dyn: str | None,
+    target_dir_dyn: str | None,
+) -> dict[Path, Path]:
+    """Map generated HTML files to their resolved Markdown output paths."""
+    markdown_paths = {}
+    for html_file in html_files:
+        local_rel_path = html_file.relative_to(scan_dir)
+        full_rel_path = Path(deliverable_route) / local_rel_path
+        markdown_paths[html_file.resolve()] = resolve_llms_output_rel_path(
+            full_rel_path,
+            local_rel_path,
+            deliverable,
+            llms_result_dir_dyn,
+            target_dir_dyn=target_dir_dyn,
+        ).with_suffix(".md")
+    return markdown_paths
 
 
 async def generate_llmstxt(
@@ -524,7 +547,9 @@ async def generate_llmstxt(
         exclude_patterns = merge_and_deduplicate_lists(llms_exclude, llms_exclude_extra)
 
         html_files = []
-        for file in scan_dir.rglob("*.html"):
+        for file in scan_dir.rglob("*"):
+            if not file.is_file() or file.suffix.lower() not in {".html", ".htm"}:
+                continue
             if any(fnmatch.fnmatch(file.name, p) for p in exclude_patterns):
                 log.debug("Skipping ignored file during LLM generation: %s", file)
                 continue
@@ -532,6 +557,14 @@ async def generate_llmstxt(
 
         main_files = resolve_main_html_files(deliverable, html_files=html_files)
         generated_html_files = {file.resolve() for file in html_files}
+        generated_markdown_paths = resolve_generated_markdown_paths(
+            html_files,
+            scan_dir,
+            deliverable_route,
+            deliverable,
+            llms_result_dir_dyn,
+            target_dir_dyn,
+        )
         link_fragments = collect_link_fragments(
             html_files, scan_dir, generated_html_files
         )
@@ -553,7 +586,7 @@ async def generate_llmstxt(
                 main_files=main_files,
                 generated_html_files=generated_html_files,
                 anchor_ids=link_fragments.get(html_file.resolve(), set()),
-                canonical_domain=canonical_domain,
+                generated_markdown_paths=generated_markdown_paths,
             )
 
         pipeline = stream.iterate(html_files) | pipe.map(
