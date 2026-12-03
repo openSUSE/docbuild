@@ -21,6 +21,13 @@ class RsyncOptions:
     )
     """Enable archive mode. Preserves permissions, timestamps, and ownership."""
 
+    recursive: bool = field(
+        default=False,
+        metadata={"flag": "-r"},
+        kw_only=True,
+    )
+    """Copy directories recursively (``-r``). Only needed without archive mode."""
+
     compress: bool = field(
         default=False,
         metadata={"flag": "-z"},
@@ -117,7 +124,7 @@ class RsyncOptions:
 
         # Restore the recursion implied by -a only in archive mode; extra_args
         # follow so callers can override this behavior.
-        if self.files_from is not None and self.archive:
+        if self.files_from is not None and self.archive and not self.recursive:
             args.append("-r")
 
         args.extend(self.extra_args)

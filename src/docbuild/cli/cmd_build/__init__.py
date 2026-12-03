@@ -7,6 +7,7 @@ from .cmd_index import index
 from .cmd_llms import llms
 from .cmd_run import run
 from .cmd_sitemap import sitemap
+from .cmd_zip import zip_cmd
 
 
 @click.group(help=__doc__)
@@ -27,3 +28,4 @@ build.add_command(index)
 build.add_command(llms)
 build.add_command(run)
 build.add_command(sitemap)
+build.add_command(zip_cmd)

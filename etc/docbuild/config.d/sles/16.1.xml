@@ -15,7 +15,8 @@
   <resources>
     <git remote="https://github.com/SUSE/doc-modular.git"/>
     <locale lang="en-us" sitemap="false">
-      <branch>main</branch>
+      <branch>maintenance/SLE16.1</branch>
+      <subdir>en</subdir>
       <!--*************** about ***************-->
       <deliverable type="dc" xml:id="sles.16.1.dc-sle-comparison" category="cat.about">
         <dc file="DC-SLE-comparison">

@@ -5,6 +5,7 @@ from contextlib import suppress
 import contextvars
 import copy
 import importlib
+from inspect import Parameter, signature
 import logging
 import logging.handlers
 from pathlib import Path
@@ -89,6 +90,14 @@ _LOGGING_STATE: dict[str, contextvars.ContextVar] = {
 }
 
 
+def active_log_path() -> Path | None:
+    """Return the current run's file handler destination, when configured."""
+    for handler in _LOGGING_STATE["handlers"].get() or ():
+        if isinstance(handler, logging.FileHandler):
+            return Path(handler.baseFilename)
+    return None
+
+
 def shutdown_logging() -> None:
     """Ensure all logging threads and handlers shut down cleanly."""
     listener = _LOGGING_STATE["listener"].get()
@@ -149,7 +158,9 @@ def resolve_class(path: str) -> type:
     return getattr(module, class_name)
 
 
-def build_handlers_from_config(config: dict[str, Any]) -> list[logging.Handler]:
+def build_handlers_from_config(
+    config: dict[str, Any], *, file_logging: bool = True
+) -> list[logging.Handler]:
     """Build handler instances from a logging config dict without starting listeners.
 
     This is a small helper useful for unit tests: it constructs handler
@@ -163,6 +174,8 @@ def build_handlers_from_config(config: dict[str, Any]) -> list[logging.Handler]:
 
     for _, hconf in config.get("handlers", {}).items():
         cls = resolve_class(hconf["class"])
+        if not file_logging and issubclass(cls, logging.FileHandler):
+            continue
         handler_args = {k: v for k, v in hconf.items() if k not in handler_keys}
         handler = cls(**handler_args)
         handler.setLevel(hconf.get("level", "NOTSET"))
@@ -190,9 +203,9 @@ def build_handlers_from_config(config: dict[str, Any]) -> list[logging.Handler]:
 
 
 def setup_logging(
-    cliverbosity: int, log_dir: Path, user_config: dict[str, Any] | None = None
+    cliverbosity: int, log_dir: Path | None, user_config: dict[str, Any] | None = None
 ) -> None:
-    """Set up a non-blocking, configurable logging system."""
+    """Set up non-blocking logging, with file handlers enabled when a log directory is given."""
     config = copy.deepcopy(DEFAULT_LOGGING_CONFIG)
 
     if user_config and "logging" in user_config:
@@ -210,12 +223,21 @@ def setup_logging(
     verbosity_level = LOGLEVELS.get(min(cliverbosity, 2), logging.WARNING)
     config["handlers"]["console"]["level"] = logging.getLevelName(verbosity_level)
 
-    timestamp = time.strftime("%Y-%m-%d_%H-%M-%S")
-    log_filename = f"{APP_NAME}_{timestamp}.log"
-    config["handlers"]["file"]["filename"] = str(log_dir / log_filename)
+    if log_dir is not None:
+        timestamp = time.strftime("%Y-%m-%d_%H-%M-%S")
+        file_handler = config["handlers"]["file"]
+        file_handler["filename"] = str(log_dir / f"{APP_NAME}_{timestamp}.log")
+        file_handler_class = resolve_class(file_handler["class"])
+        if issubclass(file_handler_class, logging.FileHandler):
+            delay_param = signature(file_handler_class).parameters.get("delay")
+            if delay_param is not None and delay_param.kind in (
+                Parameter.POSITIONAL_OR_KEYWORD,
+                Parameter.KEYWORD_ONLY,
+            ):
+                file_handler.setdefault("delay", True)
 
     # Build handlers (use helper to keep logic in one place)
-    handlers = build_handlers_from_config(config)
+    handlers = build_handlers_from_config(config, file_logging=log_dir is not None)
 
     # --- Asynchronous Queue Setup ---
     log_queue = queue.Queue(-1)

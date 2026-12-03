@@ -14,6 +14,26 @@ In case you have installed different Python versions using :command:`uv python i
 
    $ uv run --python 3.14 docbuild --help
 
+Help topics
+-----------
+
+Run :command:`docbuild help` to list short explanations of common topics. For example,
+:command:`docbuild help envconfig` (or :command:`docbuild help env`) explains
+where Docbuild looks for environment configuration. Other topics are
+``appconfig`` (``app``), ``portalxml`` (``xml``), ``doctypes``, and ``logs``.
+Each topic links to the full documentation and works without loading the
+configuration files.
+
+Command logs
+------------
+
+Docbuild writes file logs for :command:`docbuild build index`,
+:command:`docbuild build llms`, :command:`docbuild build run`,
+:command:`docbuild build sitemap`, :command:`docbuild metadata run`, and
+:command:`docbuild publish run`. The default log file opens when the first
+record is written. Routine commands such as :command:`docbuild config list`
+display diagnostics in the terminal.
+
 Command aliases
 ---------------
 

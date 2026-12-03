@@ -161,8 +161,22 @@ class DeliverableXMLView:
     def basefile(self) -> str | None:
         """Return :attr:`dcfile` stripped of its ``DC-`` prefix, or target_id as fallback."""
         if self.dcfile:
-            return self.dcfile.lstrip("DC-")
+            return self.dcfile.removeprefix("DC-")
         return self.target_id
+
+    @cached_property
+    def subdeliverables(self) -> tuple[str, ...]:
+        """Return unique subdeliverable IDs configured for this deliverable."""
+        target = self.final_target_node if self.is_xref else self.node
+        if target is None or etree.QName(target).localname != "deliverable":
+            return ()
+
+        nodes = target.findall("subdeliverable") + target.findall("dc/subdeliverable")
+        seen: dict[str, None] = {}
+        for sub_node in nodes:
+            if sub_node.text and (sub_id := sub_node.text.strip()):
+                seen.setdefault(sub_id, None)
+        return tuple(seen)
 
     @cached_property
     def translations(self) -> set[str]:
@@ -271,23 +285,58 @@ class DeliverableXMLView:
         yield from self.categories()
         yield from self.categories_from_root()
 
+    def category_titles(self, lang: str | None = None) -> list[str]:
+        """Resolve assigned category IDs to human-readable titles."""
+        ids = (self.categoryid or "").split()
+        if not ids:
+            return []
+
+        target_lang = (lang or str(self.lang)).strip().lower()
+        localized: dict[str, str] = {}
+        fallback: dict[str, str] = {}
+
+        for cat_block in (*self.categories(), *self.categories_from_root()):
+            block_lang = (cat_block.attrib.get("lang") or "").strip().lower()
+            for node in cat_block.xpath(".//*[@xml:id or @linkend or @id]"):
+                cat_id = (
+                    node.get(XML_ID)
+                    or node.attrib.get("linkend")
+                    or node.attrib.get("id")
+                    or ""
+                ).strip()
+                title = (
+                    node.findtext("title")
+                    or node.attrib.get("title")
+                    or node.attrib.get("name")
+                    or ""
+                ).strip()
+                if not cat_id or not title:
+                    continue
+                node_lang = (node.attrib.get("lang") or block_lang).strip().lower()
+                if target_lang and node_lang == target_lang:
+                    localized.setdefault(cat_id, title)
+                else:
+                    fallback.setdefault(cat_id, title)
+
+        resolved: list[str] = []
+        seen: set[str] = set()
+        for cat_id in ids:
+            final_name = localized.get(cat_id) or fallback.get(cat_id) or cat_id
+            if final_name not in seen:
+                seen.add(final_name)
+                resolved.append(final_name)
+
+        return resolved
+
     @cached_property
     def category_title(self) -> str | None:
-        """Return the resolved category title, or the raw ID if not found."""
-        cat_id = self.categoryid
-        if not cat_id:
-            return None
+        """Return the first resolved category title for the deliverable's language.
 
-        for cat in self.all_categories:
-            lang_nodes = cat.xpath("id($cat_id)", cat_id=cat_id)
-            if lang_nodes:
-                title = lang_nodes[0].findtext("title")
-                if not title:
-                    title = lang_nodes[0].get("title")
-                if not title:
-                    title = lang_nodes[0].get("name")
-                return title.strip() if title else cat_id
-        return cat_id
+        Uses :meth:`category_titles` with the deliverable's own language and
+        returns the first resolved title, or ``None`` if no category ID is set.
+        """
+        titles = self.category_titles()
+        return titles[0] if titles else None
 
     def desc(self) -> Generator[etree._Element, None, None]:
         """Yield product ``<desc>`` elements."""

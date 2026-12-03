@@ -9,6 +9,7 @@ import pytest
 import yaml
 
 from docbuild.cli.defaults import DEFAULT_ENV_CONFIG
+from docbuild.exceptions import NoDeliverablesError
 from docbuild.models.deliverable import Deliverable
 from docbuild.models.doctype import Doctype
 import docbuild.tasks.build.runner as build_runner
@@ -127,9 +128,9 @@ async def test_build_format_default_template_has_no_runtime_braces(
             "-d",
             "DC-test",
             "html",
-                "--stringparam",
-                expected_parameter,
-            ],
+            "--stringparam",
+            expected_parameter,
+        ],
         cwd=cwd,
     )
 
@@ -152,6 +153,12 @@ async def test_process_single_deliverable_success(tmp_path: Path, rsync_options:
     mock_deliverable.xml.docset_path = "15"
     mock_deliverable.xml.lang = "en-us"
     mock_deliverable.xml.translations = {"en-us", "de-de"}
+    mock_deliverable.xml.subdeliverables = ()
+    mock_deliverable.xml.resolved_prebuilt_html_url = None
+    mock_deliverable.xml.basefile = None
+    mock_deliverable.xml.category_titles.return_value = []
+    mock_deliverable.meta.rootid = None
+    mock_deliverable.paths.html = None
     mock_deliverable.make_safe_name.return_value = "safe_sles_15_TEST"
 
     daps_tmpls = {"html": "daps -d {dcfile} --builddir {builddir} {format}"}
@@ -264,6 +271,62 @@ async def test_process_doctype_build(
 
 
 @pytest.mark.asyncio
+async def test_process_doctype_without_deliverables_raises(
+    empty_xml_root: etree._ElementTree,
+    tmp_path: Path,
+) -> None:
+    """Raise and skip the build when a doctype matches no deliverables."""
+    doctype = Doctype.from_str("sles/16.0/en-us")
+
+    with (
+        patch.object(build_runner, "process_with_shared_worktrees", new_callable=AsyncMock) as mock_group_build,
+        patch.object(build_runner, "update_repositories", new_callable=AsyncMock) as mock_update,
+        pytest.raises(NoDeliverablesError, match=r"sles/16\.0"),
+    ):
+        await process_doctype(
+            root=empty_xml_root,
+            doctype=doctype,
+            repo_dir=tmp_path,
+            tmp_repo_dir=tmp_path,
+            tmp_build_base_dir=tmp_path,
+            target_base_dir=tmp_path / "target",
+            target_dir_dyn="{product}",
+            max_workers=1,
+            semaphore=asyncio.Semaphore(1),
+            daps_tmpls={},
+        )
+
+    mock_group_build.assert_not_called()
+    mock_update.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_process_without_deliverables_fails(tmp_path: Path) -> None:
+    """Return a non-zero exit code and print an error for unmatched doctypes."""
+    doctypes = [Doctype.from_str("sles/16.0/en-us"), Doctype.from_str("sles/16.1/en-us")]
+
+    async def fake_process_doctype(root: object, dt: Doctype, *args: object, **kwargs: object) -> list:
+        if "16.0" in str(dt):
+            raise NoDeliverablesError(str(dt))
+        return []
+
+    with (
+        patch.object(build_runner, "parse_portal_config", new_callable=AsyncMock),
+        patch.object(build_runner, "process_doctype", side_effect=fake_process_doctype) as mock_pd,
+        patch.object(build_runner, "report_unmatched_doctypes") as mock_report,
+    ):
+        result = await process(
+            tmp_path, tmp_path, tmp_path, tmp_path,
+            tmp_path / "target", "{product}",
+            1, doctypes, {},
+        )
+
+    assert result == 1
+    assert mock_pd.call_count == 2
+    mock_report.assert_called_once_with([doctypes[0]])
+
+
+@pytest.mark.asyncio
 async def test_process_entry_point(tmp_path: Path) -> None:
     """Test the main process() orchestration function."""
     doctype = Doctype.from_str("sles/15/en-us")
@@ -294,33 +357,33 @@ async def test_process_entry_point(tmp_path: Path) -> None:
 
 @pytest.fixture
 def llms_deliverable() -> Deliverable:
-        """Return an XML-backed deliverable for LLM frontmatter tests."""
-        root = etree.fromstring("""
-                <portal schemaversion="7.0">
-                    <product xml:id="sles">
-                        <name>SUSE Linux Enterprise Server</name>
-                        <docset xml:id="sles-16.1" path="16.1">
-                            <version>16.1</version>
-                            <resources>
-                                <locale lang="en-us">
-                                    <branch>main</branch>
-                                    <deliverable xml:id="test-deliverable">
-                                        <dc file="DC-test"><format html="1"/></dc>
-                                    </deliverable>
-                                </locale>
-                            </resources>
-                        </docset>
-                    </product>
-                </portal>
-        """)
-        node = root.find(".//deliverable")
-        assert node is not None
-        return Deliverable(node)
+    """Return an XML-backed deliverable for LLM frontmatter tests."""
+    root = etree.fromstring("""
+            <portal schemaversion="7.0">
+                <product xml:id="sles">
+                    <name>SUSE Linux Enterprise Server</name>
+                    <docset xml:id="sles-16.1" path="16.1">
+                        <version>16.1</version>
+                        <resources>
+                            <locale lang="en-us">
+                                <branch>main</branch>
+                                <deliverable xml:id="test-deliverable">
+                                    <dc file="DC-test"><format html="1"/></dc>
+                                </deliverable>
+                            </locale>
+                        </resources>
+                    </docset>
+                </product>
+            </portal>
+    """)
+    node = root.find(".//deliverable")
+    assert node is not None
+    return Deliverable(node)
 
 
 @pytest.mark.asyncio
 async def test_generate_llmstxt_yaml_frontmatter_extraction(
-        tmp_path: Path, llms_deliverable: Deliverable
+    tmp_path: Path, llms_deliverable: Deliverable
 ) -> None:
     """Test YAML frontmatter extraction, relative path URL building, and date handling."""
     target_dir = tmp_path / "target"
@@ -346,12 +409,12 @@ async def test_generate_llmstxt_yaml_frontmatter_extraction(
     html_file.write_text(html_content, encoding="utf-8")
 
     await generate_llmstxt(
-            deliverable=llms_deliverable,
-            target_base_dir=target_dir,
-            build_llmstxt=True,
-            llmstxt_dir="docs",
-            canonical_domain="https://doc.example.com",
-        )
+        deliverable=llms_deliverable,
+        target_base_dir=target_dir,
+        build_llmstxt=True,
+        llmstxt_dir="docs",
+        canonical_domain="https://doc.example.com",
+    )
 
     md_file = target_dir / "docs" / "en-us" / "sles" / "16.1" / "html" / "books" / "chapter.md"
     assert md_file.exists()
@@ -375,13 +438,13 @@ async def test_generate_llmstxt_yaml_frontmatter_extraction(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-        ("category", "expected"),
-        [
-                ("administration", ["administration"]),
-                ("administration security", ["administration", "security"]),
-                (None, []),
-        ],
-        ids=["single", "multiple", "missing"],
+    ("category", "expected"),
+    [
+        ("administration", ["Administration"]),
+        ("administration security", ["Administration", "Security"]),
+        (None, []),
+    ],
+    ids=["single", "multiple", "missing"],
 )
 async def test_generate_llmstxt_assigned_categories(
     tmp_path: Path,
@@ -389,57 +452,57 @@ async def test_generate_llmstxt_assigned_categories(
     category: str | None,
     expected: list[str],
 ) -> None:
-        """Serialize assigned category IDs, not product category XML elements."""
-        root = etree.fromstring("""
-                <docservconfig>
-                    <product xml:id="sles">
-                        <categories>
-                            <category>
-                                <language xml:id="administration"><title>Administration</title></language>
-                                <language xml:id="security"><title>Security</title></language>
-                                <language xml:id="unused"><title>Unused</title></language>
-                            </category>
-                        </categories>
-                        <docset xml:id="sles-16.1" path="16.1">
-                        <version>16.1</version>
-                            <resources>
-                                <locale lang="en-us">
-                                    <branch>main</branch>
-                                    <deliverable><dc file="DC-test"/></deliverable>
-                                </locale>
-                            </resources>
-                        </docset>
-                    </product>
-                </docservconfig>
-        """)
-        node = root.find(".//deliverable")
-        assert node is not None
-        if category is not None:
-                node.set("category", category)
-        html_file = tmp_path / "en-us" / "sles" / "16.1" / "html" / "index.html"
-        html_file.parent.mkdir(parents=True, exist_ok=True)
-        html_file.write_text(
-                "<html><head><title>Test</title></head><body>Content</body></html>",
-                encoding="utf-8",
-        )
+    """Serialize assigned category IDs, not product category XML elements."""
+    root = etree.fromstring("""
+            <docservconfig>
+                <product xml:id="sles">
+                    <categories>
+                        <category>
+                            <language xml:id="administration"><title>Administration</title></language>
+                            <language xml:id="security"><title>Security</title></language>
+                            <language xml:id="unused"><title>Unused</title></language>
+                        </category>
+                    </categories>
+                    <docset xml:id="sles-16.1" path="16.1">
+                    <version>16.1</version>
+                        <resources>
+                            <locale lang="en-us">
+                                <branch>main</branch>
+                                <deliverable><dc file="DC-test"/></deliverable>
+                            </locale>
+                        </resources>
+                    </docset>
+                </product>
+            </docservconfig>
+    """)
+    node = root.find(".//deliverable")
+    assert node is not None
+    if category is not None:
+        node.set("category", category)
+    html_file = tmp_path / "en-us" / "sles" / "16.1" / "html" / "index.html"
+    html_file.parent.mkdir(parents=True, exist_ok=True)
+    html_file.write_text(
+        "<html><head><title>Test</title></head><body>Content</body></html>",
+        encoding="utf-8",
+    )
 
-        caplog.set_level("DEBUG", logger="docbuild.tasks.metadata.prebuilt")
-        await generate_llmstxt(
-            deliverable=Deliverable(node),
-            target_base_dir=tmp_path,
-            build_llmstxt=True,
-            llmstxt_dir="docs",
-        )
+    caplog.set_level("DEBUG", logger="docbuild.tasks.metadata.prebuilt")
+    await generate_llmstxt(
+        deliverable=Deliverable(node),
+        target_base_dir=tmp_path,
+        build_llmstxt=True,
+        llmstxt_dir="docs",
+    )
 
-        content = (tmp_path / "docs" / "en-us" / "sles" / "16.1" / "html" / "index.md").read_text(encoding="utf-8")
-        data = yaml.safe_load(content.split("---")[1])
-        if expected:
-                assert data["categories"] == expected
-        else:
-                assert "categories" not in data
-        assert "/docs/en-us/sles/16.1/html/index.md" in html_file.read_text(encoding="utf-8")
-        assert "/docs/en-us/sles/16.1/html/index.md" in (tmp_path / "docs" / "llms.txt").read_text(encoding="utf-8")
-        assert f"No JSON-LD block found in {html_file}" in caplog.text
+    content = (tmp_path / "docs" / "en-us" / "sles" / "16.1" / "html" / "index.md").read_text(encoding="utf-8")
+    data = yaml.safe_load(content.split("---")[1])
+    if expected:
+        assert data["categories"] == expected
+    else:
+        assert "categories" not in data
+    assert "/docs/en-us/sles/16.1/html/index.md" in html_file.read_text(encoding="utf-8")
+    assert "/docs/en-us/sles/16.1/html/index.md" in (tmp_path / "docs" / "llms.txt").read_text(encoding="utf-8")
+    assert f"No JSON-LD block found in {html_file}" in caplog.text
 
 
 @pytest.mark.asyncio
@@ -525,11 +588,11 @@ async def test_generate_llmstxt_frontmatter_omits_missing_date(
     html_file.write_text(html_content, encoding="utf-8")
 
     await generate_llmstxt(
-            deliverable=llms_deliverable,
-            target_base_dir=target_dir,
-            build_llmstxt=True,
-            llmstxt_dir="docs",
-        )
+        deliverable=llms_deliverable,
+        target_base_dir=target_dir,
+        build_llmstxt=True,
+        llmstxt_dir="docs",
+    )
 
     md_file = target_dir / "docs" / "en-us" / "sles" / "16.1" / "html" / "index.md"
     assert md_file.exists()
@@ -540,3 +603,483 @@ async def test_generate_llmstxt_frontmatter_omits_missing_date(
 
     assert data["title"] == "Title Without Date"
     assert "build_date" not in data
+
+
+@pytest.mark.asyncio
+async def test_generate_llmstxt_llms_result_dir_dyn_none_preserves_layout(
+    tmp_path: Path, llms_deliverable: Deliverable
+) -> None:
+    """Preserve the existing HTML directory layout when llms_result_dir_dyn is None."""
+    target_dir = tmp_path / "target"
+    html_file = (
+        target_dir / "en-us" / "sles" / "16.1" / "html" / "SLES-compose" / "index.html"
+    )
+    html_file.parent.mkdir(parents=True, exist_ok=True)
+    html_file.write_text(
+        "<!DOCTYPE html><html><head><title>Compose</title></head>"
+        "<body><h1>Compose</h1></body></html>",
+        encoding="utf-8",
+    )
+
+    await generate_llmstxt(
+        deliverable=llms_deliverable,
+        target_base_dir=target_dir,
+        build_llmstxt=True,
+        llmstxt_dir="docs",
+        llms_result_dir_dyn=None,
+    )
+
+    md_file = (
+        target_dir
+        / "docs"
+        / "en-us"
+        / "sles"
+        / "16.1"
+        / "html"
+        / "SLES-compose"
+        / "index.md"
+    )
+    assert md_file.exists()
+
+
+@pytest.fixture
+def sles_compose_deliverable() -> Deliverable:
+    """Return an XML-backed SLES-compose deliverable for dynamic path tests."""
+    root = etree.fromstring("""
+        <portal schemaversion="7.0">
+            <product xml:id="sles">
+                <name>SUSE Linux Enterprise Server</name>
+                <docset xml:id="sles-16.1" path="16.1">
+                    <version>16.1</version>
+                    <resources>
+                        <locale lang="en-us">
+                            <branch>main</branch>
+                            <deliverable xml:id="sles-compose">
+                                <dc file="DC-SLES-compose"><format html="1"/></dc>
+                            </deliverable>
+                        </locale>
+                    </resources>
+                </docset>
+            </product>
+        </portal>
+    """)
+    node = root.find(".//deliverable")
+    assert node is not None
+    return Deliverable(node)
+
+
+@pytest.mark.asyncio
+async def test_generate_llmstxt_llms_result_dir_dyn_with_deliverable(
+    tmp_path: Path, sles_compose_deliverable: Deliverable
+) -> None:
+    """Remap output paths using all supported placeholders without duplicating deliverable."""
+    target_dir = tmp_path / "target"
+    html_dir = target_dir / "en-us" / "sles" / "16.1" / "html"
+    index_html = html_dir / "SLES-compose" / "index.html"
+    nested_html = html_dir / "SLES-compose" / "sec" / "page.html"
+    index_html.parent.mkdir(parents=True, exist_ok=True)
+    nested_html.parent.mkdir(parents=True, exist_ok=True)
+
+    html_content = (
+        "<!DOCTYPE html><html><head><title>Compose</title></head>"
+        "<body><h1>Compose</h1><p>Body</p></body></html>"
+    )
+    index_html.write_text(html_content, encoding="utf-8")
+    nested_html.write_text(html_content, encoding="utf-8")
+
+    await generate_llmstxt(
+        deliverable=sles_compose_deliverable,
+        target_base_dir=target_dir,
+        build_llmstxt=True,
+        llmstxt_dir="docs",
+        llms_result_dir_dyn="{{lang}}/{{product}}/{{docset}}/{{deliverable}}",
+    )
+
+    md_index = (
+        target_dir / "docs" / "en-us" / "sles" / "16.1" / "SLES-compose" / "index.md"
+    )
+    md_nested = (
+        target_dir
+        / "docs"
+        / "en-us"
+        / "sles"
+        / "16.1"
+        / "SLES-compose"
+        / "sec"
+        / "page.md"
+    )
+    assert md_index.exists()
+    assert md_nested.exists()
+    assert not (
+        target_dir / "docs" / "en-us" / "sles" / "16.1" / "html"
+    ).exists()
+    assert not (
+        target_dir
+        / "docs"
+        / "en-us"
+        / "sles"
+        / "16.1"
+        / "SLES-compose"
+        / "SLES-compose"
+    ).exists()
+
+    frontmatter = yaml.safe_load(md_index.read_text(encoding="utf-8").split("---")[1])
+    assert frontmatter["product"] == "SUSE Linux Enterprise Server"
+    assert frontmatter["version"] == "16.1"
+
+    assert "/docs/en-us/sles/16.1/SLES-compose/index.md" in index_html.read_text(
+        encoding="utf-8"
+    )
+    llms_txt = (target_dir / "docs" / "llms.txt").read_text(encoding="utf-8")
+    assert "/docs/en-us/sles/16.1/SLES-compose/index.md" in llms_txt
+    assert "/docs/en-us/sles/16.1/SLES-compose/sec/page.md" in llms_txt
+
+
+@pytest.mark.asyncio
+async def test_generate_llmstxt_llms_result_dir_dyn_without_deliverable_placeholder(
+    tmp_path: Path, sles_compose_deliverable: Deliverable
+) -> None:
+    """Keep the deliverable subdirectory when {{deliverable}} is omitted from the template."""
+    target_dir = tmp_path / "target"
+    html_file = (
+        target_dir / "en-us" / "sles" / "16.1" / "html" / "SLES-compose" / "index.html"
+    )
+    html_file.parent.mkdir(parents=True, exist_ok=True)
+    html_file.write_text(
+        "<!DOCTYPE html><html><head><title>Compose</title></head>"
+        "<body><h1>Compose</h1></body></html>",
+        encoding="utf-8",
+    )
+
+    await generate_llmstxt(
+        deliverable=sles_compose_deliverable,
+        target_base_dir=target_dir,
+        build_llmstxt=True,
+        llmstxt_dir="docs",
+        llms_result_dir_dyn="{{lang}}/{{product}}/{{docset}}",
+    )
+
+    md_file = (
+        target_dir / "docs" / "en-us" / "sles" / "16.1" / "SLES-compose" / "index.md"
+    )
+    assert md_file.exists()
+
+
+@pytest.mark.asyncio
+async def test_generate_llmstxt_llms_result_dir_dyn_deliverable_from_dcfile(
+    tmp_path: Path, sles_compose_deliverable: Deliverable
+) -> None:
+    """Resolve {{deliverable}} from dcfile when HTML files live directly under html/."""
+    target_dir = tmp_path / "target"
+    html_dir = target_dir / "en-us" / "sles" / "16.1" / "html"
+    index_html = html_dir / "index.html"
+    nested_html = html_dir / "sec" / "page.html"
+    index_html.parent.mkdir(parents=True, exist_ok=True)
+    nested_html.parent.mkdir(parents=True, exist_ok=True)
+    html_content = (
+        "<!DOCTYPE html><html><head><title>Compose</title></head>"
+        "<body><h1>Compose</h1></body></html>"
+    )
+    index_html.write_text(html_content, encoding="utf-8")
+    nested_html.write_text(html_content, encoding="utf-8")
+
+    await generate_llmstxt(
+        deliverable=sles_compose_deliverable,
+        target_base_dir=target_dir,
+        build_llmstxt=True,
+        llmstxt_dir="docs",
+        llms_result_dir_dyn="{{lang}}/{{product}}/{{docset}}/{{deliverable}}",
+    )
+
+    md_index = (
+        target_dir / "docs" / "en-us" / "sles" / "16.1" / "SLES-compose" / "index.md"
+    )
+    md_nested = (
+        target_dir
+        / "docs"
+        / "en-us"
+        / "sles"
+        / "16.1"
+        / "SLES-compose"
+        / "sec"
+        / "page.md"
+    )
+    assert md_index.exists()
+    assert md_nested.exists()
+    assert not (
+        target_dir / "docs" / "en-us" / "sles" / "16.1" / "sec" / "page.md"
+    ).exists()
+
+
+@pytest.mark.asyncio
+async def test_process_single_deliverable_forwards_llms_result_dir_dyn(
+    tmp_path: Path,
+) -> None:
+    """Forward llms_result_dir_dyn from process_single_deliverable to generate_llmstxt."""
+    mock_deliverable = Mock(
+        spec=Deliverable,
+        full_id="sles/16.1:SLES-compose",
+        subdir="",
+        format={"html": True},
+        branch="main",
+    )
+    mock_deliverable.xml.dcfile = "DC-SLES-compose"
+    mock_deliverable.xml.product_id = "sles"
+    mock_deliverable.xml.docset_path = "16.1"
+    mock_deliverable.xml.lang = "en-us"
+    mock_deliverable.xml.translations = {"en-us"}
+    mock_deliverable.make_safe_name.return_value = "safe_sles_16_1"
+
+    template = "{{lang}}/{{product}}/{{docset}}/{{deliverable}}"
+
+    with (
+        patch.object(build_runner, "run_command", new_callable=AsyncMock) as mock_run,
+        patch.object(build_runner, "rsync", new_callable=AsyncMock) as mock_rsync,
+        patch.object(
+            build_runner, "generate_llmstxt", new_callable=AsyncMock
+        ) as mock_llms,
+    ):
+        mock_run.return_value = Mock(returncode=0, stdout="OK", stderr="")
+        mock_rsync.return_value = Mock(returncode=0, stdout="OK", stderr="")
+
+        success, _ = await process_single_deliverable(
+            mock_deliverable,
+            tmp_path,
+            tmp_path,
+            tmp_path / "target",
+            "{{lang}}/{{product}}/{{docset}}",
+            {"html": "daps -d {dcfile} --builddir {builddir} {format}"},
+            build_llmstxt=True,
+            llmstxt_dir="docs",
+            llms_result_dir_dyn=template,
+        )
+
+    assert success is True
+    mock_llms.assert_awaited_once()
+    assert mock_llms.call_args.kwargs["llms_result_dir_dyn"] == template
+    assert (
+        mock_llms.call_args.kwargs["target_dir_dyn"]
+        == "{{lang}}/{{product}}/{{docset}}"
+    )
+
+
+def test_resolve_llms_output_rel_path_non_html_and_custom_target_dir_dyn(
+    llms_deliverable: Deliverable,
+    sles_compose_deliverable: Deliverable,
+) -> None:
+    """Handle paths without an 'html' segment, None deliverable, and custom target_dir_dyn."""
+    from docbuild.tasks.build.llms.generator import resolve_llms_output_rel_path
+
+    template = "{{lang}}/{{product}}/{{docset}}/{{deliverable}}"
+
+    # Non-html source path with Deliverable deduplicates leading deliverable dir.
+    resolved_with_deliv = resolve_llms_output_rel_path(
+        Path("custom/test/chapter.html"),
+        Path("test/chapter.html"),
+        llms_deliverable,
+        template,
+    )
+    assert resolved_with_deliv == Path("en-us/sles/16.1/test/chapter.html")
+
+    # Non-html path with deliverable=None falls back cleanly without failing.
+    resolved_no_deliv = resolve_llms_output_rel_path(
+        Path("custom/index.html"),
+        Path("index.html"),
+        None,
+        template,
+    )
+    assert resolved_no_deliv == Path("index.html")
+
+    # Nested directory not matching xml_deliverable is kept as page path.
+    resolved_nested_section = resolve_llms_output_rel_path(
+        Path("en-us/sles/16.1/html/sec/page.html"),
+        Path("sec/page.html"),
+        sles_compose_deliverable,
+        template,
+    )
+    assert resolved_nested_section == Path(
+        "en-us/sles/16.1/SLES-compose/sec/page.html"
+    )
+
+    # Custom target_dir_dyn ordering aligns lang/product/docset accurately.
+    resolved_custom_target = resolve_llms_output_rel_path(
+        Path("sles/16.1/en-us/html/SLES-compose/index.html"),
+        Path("SLES-compose/index.html"),
+        None,
+        template,
+        target_dir_dyn="{{product}}/{{docset}}/{{lang}}",
+    )
+    assert resolved_custom_target == Path("en-us/sles/16.1/SLES-compose/index.html")
+
+    # Shorter target_dir_dyn (e.g. {{product}}) does not shift placeholders.
+    resolved_short_target = resolve_llms_output_rel_path(
+        Path("sles/html/SLES-compose/index.html"),
+        Path("SLES-compose/index.html"),
+        None,
+        "{{product}}/{{deliverable}}",
+        target_dir_dyn="{{product}}",
+    )
+    assert resolved_short_target == Path("sles/SLES-compose/index.html")
+
+    # Literal segments in target_dir_dyn are skipped; short prefixes return empty.
+    resolved_literal_target = resolve_llms_output_rel_path(
+        Path("custom/sles/html/index.html"),
+        Path("index.html"),
+        None,
+        "{{product}}",
+        target_dir_dyn="custom/{{product}}",
+    )
+    assert resolved_literal_target == Path("sles/index.html")
+
+    resolved_insufficient_prefix = resolve_llms_output_rel_path(
+        Path("sles/html/index.html"),
+        Path("index.html"),
+        None,
+        "{{product}}/{{deliverable}}",
+        target_dir_dyn="{{lang}}/{{product}}/{{docset}}",
+    )
+    assert resolved_insufficient_prefix == Path("index.html")
+
+
+def test_llms_path_and_xml_component_helpers(
+    sles_compose_deliverable: Deliverable,
+) -> None:
+    """Validate strict target length matching, path splitting, and XML component reads."""
+    from types import SimpleNamespace
+
+    from docbuild.tasks.build.llms.generator import (
+        extract_path_components,
+        extract_target_placeholders,
+        extract_xml_components,
+    )
+
+    # Extra or missing segments must not shift target placeholder alignment.
+    assert extract_target_placeholders(("extra", "en-us", "sles", "16.1")) == (
+        "",
+        "",
+        "",
+    )
+    assert extract_target_placeholders(
+        ("sles", "16.1", "en-us"), "{{product}}/{{docset}}/{{lang}}/"
+    ) == ("en-us", "sles", "16.1")
+
+    # Direct extract_path_components behavior with target_rel_dir and html_output_rel_path.
+    assert extract_path_components(
+        Path("en-us/sles/16.1"),
+        Path("SLES-compose/sec/page.html"),
+        xml_deliverable="SLES-compose",
+    ) == (
+        "en-us",
+        "sles",
+        "16.1",
+        "SLES-compose",
+        Path("SLES-compose/sec/page.html"),
+        Path("sec/page.html"),
+    )
+    assert extract_path_components(
+        Path("en-us/sles/16.1"),
+        Path("sec/page.html"),
+        xml_deliverable="SLES-compose",
+    ) == (
+        "en-us",
+        "sles",
+        "16.1",
+        "",
+        Path("sec/page.html"),
+        Path("sec/page.html"),
+    )
+
+    # Direct attribute access on DummyXML-like objects (dcfile/target_id = None, "unknown").
+    dummy = SimpleNamespace(
+        xml=SimpleNamespace(
+            lang="unknown",
+            product_id="unknown",
+            docset_path="unknown",
+            docset_version="unknown",
+            dcfile=None,
+            target_id=None,
+        )
+    )
+    assert extract_xml_components(dummy) == ("", "", "", "")  # type: ignore[arg-type]
+    assert extract_xml_components(sles_compose_deliverable) == (
+        "en-us",
+        "sles",
+        "16.1",
+        "SLES-compose",
+    )
+
+
+@pytest.mark.parametrize(
+    ("html_output_rel_path", "expected_page_with_deliv", "expected_page_after_deliv"),
+    [
+        (
+            Path("SLE-comparison/html/SLE-comparison/index.html"),
+            Path("SLE-comparison/index.html"),
+            Path("index.html"),
+        ),
+        (
+            Path("SLE-comparison/html/SLE-comparison/sec/page.html"),
+            Path("SLE-comparison/sec/page.html"),
+            Path("sec/page.html"),
+        ),
+        (
+            Path("SLE-comparison/SLE-comparison/index.html"),
+            Path("SLE-comparison/index.html"),
+            Path("index.html"),
+        ),
+        (
+            Path("SLE-comparison/html/other/index.html"),
+            Path("SLE-comparison/html/other/index.html"),
+            Path("html/other/index.html"),
+        ),
+    ],
+    ids=[
+        "nested-html-deliverable",
+        "nested-html-deliverable-section",
+        "nested-direct-deliverable",
+        "non-matching-nested-dir-preserved",
+    ],
+)
+def test_extract_path_components_strips_repeated_deliverable_prefix(
+    html_output_rel_path: Path,
+    expected_page_with_deliv: Path,
+    expected_page_after_deliv: Path,
+) -> None:
+    """Strip nested deliverable prefix only when it repeats the deliverable name."""
+    from docbuild.tasks.build.llms.generator import extract_path_components
+
+    assert extract_path_components(
+        Path("en-us/sles/16.1"),
+        html_output_rel_path,
+    ) == (
+        "en-us",
+        "sles",
+        "16.1",
+        "SLE-comparison",
+        expected_page_with_deliv,
+        expected_page_after_deliv,
+    )
+
+
+@pytest.mark.parametrize(
+    "html_output_rel_path",
+    [
+        Path("SLE-comparison/html/SLE-comparison/index.html"),
+        Path("SLE-comparison/SLE-comparison/index.html"),
+    ],
+    ids=["nested-html-deliverable", "nested-direct-deliverable"],
+)
+def test_resolve_llms_output_rel_path_strips_nested_repeated_deliverable(
+    html_output_rel_path: Path,
+) -> None:
+    """Resolve DAPS nested deliverable paths cleanly for Tom's template."""
+    from docbuild.tasks.build.llms.generator import resolve_llms_output_rel_path
+
+    source_rel_path = Path("en-us/sles/16.1/html") / html_output_rel_path
+    resolved = resolve_llms_output_rel_path(
+        source_rel_path,
+        html_output_rel_path,
+        None,
+        "{{lang}}/{{product}}-{{docset}}/{{deliverable}}",
+    )
+    assert resolved == Path("en-us/sles-16.1/SLE-comparison/index.html")

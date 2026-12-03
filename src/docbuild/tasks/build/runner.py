@@ -10,9 +10,11 @@ from typing import Literal
 
 from lxml import etree  # type: ignore
 
+from docbuild.notifications import record_failure
 from docbuild.tasks.build.llms.generator import generate_llmstxt
 
 from ...config.app import normalize_runtime_placeholders
+from ...exceptions import NoDeliverablesError
 from ...models.deliverable import Deliverable
 from ...models.doctype import Doctype
 from ...utils.display import get_live_manager
@@ -20,7 +22,7 @@ from ...utils.shell import run_command
 from ...utils.sync import RsyncOptions, rsync
 from ..metadata.repos import update_repositories
 from ..metadata.runner import get_deliverable_from_doctype
-from ..portal import parse_portal_config
+from ..portal import parse_portal_config, report_unmatched_doctypes
 from ..publish import render_target_suffix
 from ..translations import resolve_actual_translations
 from ..worktrees import process_with_shared_worktrees
@@ -89,6 +91,7 @@ async def process_single_deliverable(
     build_llmstxt: bool = True,
     llmstxt_dir: str = "docs",
     rsync_options: RsyncOptions | None = None,
+    llms_result_dir_dyn: str | None = None,
 ) -> tuple[bool, Deliverable]:
     """Build and sync formats for a single deliverable using an existing worktree."""
     safe_id = deliverable.make_safe_name(deliverable.full_id)
@@ -108,9 +111,14 @@ async def process_single_deliverable(
                 )
             )
 
-            fmt_success, _ = await build_format(deliverable, fmt, cwd, deliverable_build_dir, tmpl)
+            fmt_success, output = await build_format(
+                deliverable, fmt, cwd, deliverable_build_dir, tmpl
+            )
 
             if not fmt_success:
+                record_failure(
+                    "DAPS build", output, deliverable, fmt, worktree=worktree_dir
+                )
                 success = False
             else:
                 # Resolve placeholders for the target path using upstream's normalize_runtime_placeholders
@@ -135,7 +143,9 @@ async def process_single_deliverable(
                             target_base_dir=target_base_dir,
                             build_llmstxt=build_llmstxt,
                             llmstxt_dir=llmstxt_dir,
-                            html_dir=target_dest
+                            html_dir=target_dest,
+                            llms_result_dir_dyn=llms_result_dir_dyn,
+                            target_dir_dyn=target_dir_dyn,
                         )
                     if sync_result.returncode == 0:
                         log.info("Successfully synced %s for %s", fmt, deliverable.full_id)
@@ -147,8 +157,16 @@ async def process_single_deliverable(
                             target_dest,
                             sync_result.stderr,
                         )
+                        record_failure(
+                            "Sync",
+                            sync_result.stderr,
+                            deliverable,
+                            fmt,
+                            worktree=worktree_dir,
+                        )
                         success = False
                 except Exception as e:
+                    record_failure("Sync", e, deliverable, fmt, worktree=worktree_dir)
                     log.error("Exception occurred while syncing %s for %s: %s", fmt, deliverable.full_id, e)
                     success = False
 
@@ -171,16 +189,23 @@ async def process_doctype(
     build_llmstxt: bool = True,
     llmstxt_dir: str = "docs",
     rsync_options: RsyncOptions | None = None,
+    llms_result_dir_dyn: str | None = None,
 ) -> list[Deliverable]:
-    """Process a doctype and build its deliverables using grouped aiostream pipelines."""
+    """Process a doctype and build its deliverables using grouped aiostream pipelines.
+
+    :raises NoDeliverablesError: If the doctype matches no deliverables.
+    """
     deliverables: list[Deliverable] = await asyncio.to_thread(get_deliverable_from_doctype, root, doctype)
 
     deliverables = [deli for deli in deliverables if deli.xml.is_dc]
     deliverables.sort()
 
+    if not deliverables:
+        raise NoDeliverablesError(str(doctype))
+
     manager = get_live_manager()
     stage = manager._active if manager else None
-    if stage is not None and deliverables:
+    if stage is not None:
         current_total = stage._total or 0
         stage.set_total(current_total + len(deliverables))
 
@@ -190,14 +215,13 @@ async def process_doctype(
         await update_repositories(deliverables, repo_dir)
 
     # Pre-resolve valid translations across all languages for these deliverables
-    if deliverables:
-        translations_map = await resolve_actual_translations(root, doctype, repo_dir)
-        for d in deliverables:
-            key = getattr(d.xml, "target_id", None) or getattr(d.xml, "dcfile", None)
-            if key and key in translations_map:
-                d.resolved_translations = translations_map[key]
-            else:
-                d.resolved_translations = {str(getattr(d.xml, "lang", "en-us"))}
+    translations_map = await resolve_actual_translations(root, doctype, repo_dir)
+    for d in deliverables:
+        key = getattr(d.xml, "target_id", None) or getattr(d.xml, "dcfile", None)
+        if key and key in translations_map:
+            d.resolved_translations = translations_map[key]
+        else:
+            d.resolved_translations = {str(getattr(d.xml, "lang", "en-us"))}
 
     manager = get_live_manager()
     stage = manager._active if manager else None
@@ -216,6 +240,7 @@ async def process_doctype(
                     build_llmstxt,
                     llmstxt_dir,
                     rsync_options=rsync_options,
+                    llms_result_dir_dyn=llms_result_dir_dyn,
                 )
                 if item and not success:
                     item.fail()
@@ -245,6 +270,7 @@ async def process(
     build_llmstxt: bool = True,
     llmstxt_dir: str = "docs",
     rsync_options: RsyncOptions | None = None,
+    llms_result_dir_dyn: str | None = None,
 ) -> int:
     """Execute the build task pipeline."""
     root = await parse_portal_config(main_portal_config)
@@ -257,27 +283,34 @@ async def process(
         else nullcontext()
     )
 
+    unmatched: list[Doctype] = []
+
     with stage_context as stage:
         if stage is not None:
             stage.set_total(0)
 
         async def _wrapped_process(dt: "Doctype") -> list:
-            return await process_doctype(
-                root,
-                dt,
-                repo_dir,
-                tmp_repo_dir,
-                tmp_build_base_dir,
-                target_base_dir,
-                target_dir_dyn,
-                max_workers,
-                global_semaphore,
-                daps_tmpls,
-                skip_repo_update=skip_repo_update,
-                build_llmstxt=build_llmstxt,
-                llmstxt_dir=llmstxt_dir,
-                rsync_options=rsync_options,
-            )
+            try:
+                return await process_doctype(
+                    root,
+                    dt,
+                    repo_dir,
+                    tmp_repo_dir,
+                    tmp_build_base_dir,
+                    target_base_dir,
+                    target_dir_dyn,
+                    max_workers,
+                    global_semaphore,
+                    daps_tmpls,
+                    skip_repo_update=skip_repo_update,
+                    build_llmstxt=build_llmstxt,
+                    llmstxt_dir=llmstxt_dir,
+                    rsync_options=rsync_options,
+                    llms_result_dir_dyn=llms_result_dir_dyn,
+                )
+            except NoDeliverablesError:
+                unmatched.append(dt)
+                return []
 
         async with asyncio.TaskGroup() as task_group:
             tasks = [
@@ -291,8 +324,14 @@ async def process(
 
     all_failed = [d for failed_list in results_per_doctype for d in failed_list]
 
+    report_unmatched_doctypes(unmatched)
+
     if all_failed:
         log.error("Build completed with %d failures.", len(all_failed))
+        return 1
+
+    if unmatched:
+        log.error("No matched deliverables for %s", unmatched)
         return 1
 
     log.info("All deliverables built successfully and synced to target!")

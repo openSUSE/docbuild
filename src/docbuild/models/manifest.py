@@ -44,7 +44,21 @@ class Description(BaseModel):
 
     @model_validator(mode="after")
     def set_default_for_english(self: Self) -> Self:
-        """Auto-mark English descriptions as default when not explicitly set."""
+        """Auto-mark English descriptions as default when not explicitly set.
+
+        An explicit ``default`` value is never overwritten.
+
+        :return: The validated description.
+
+        For example:
+
+        .. code-block:: python
+
+            >>> Description(lang="en-us").default
+            True
+            >>> Description(lang="en-us", default=False).default
+            False
+        """
         if ("default" not in self.model_fields_set and
             self.lang.language == DEFAULT_LANG):
             self.default = True
@@ -52,7 +66,19 @@ class Description(BaseModel):
 
     @field_serializer("lang")
     def serialize_lang(self: Self, value: LanguageCode, info: SerializationInfo) -> str:
-        """Serialize LanguageCode to a string like 'en-us'."""
+        """Serialize LanguageCode to a string like 'en-us'.
+
+        :param value: The language code to serialize.
+        :param info: Additional serialization information from Pydantic.
+        :return: The language code as a string.
+
+        For example:
+
+        .. code-block:: python
+
+            >>> Description(lang="en-us").model_dump()["lang"]
+            'en-us'
+        """
         return str(value)
 
     @classmethod
@@ -96,7 +122,19 @@ class CategoryTranslation(BaseModel):
 
     @model_validator(mode="after")
     def set_default_for_english(self: Self) -> Self:
-        """Auto-mark English translations as default when not explicitly set."""
+        """Auto-mark English translations as default when not explicitly set.
+
+        An explicit ``default`` value is never overwritten.
+
+        :return: The validated category translation.
+
+        For example:
+
+        .. code-block:: python
+
+            >>> CategoryTranslation(lang="en-us", title="About").default
+            True
+        """
         if ("default" not in self.model_fields_set and
             self.lang.language == DEFAULT_LANG):
             self.default = True
@@ -104,7 +142,12 @@ class CategoryTranslation(BaseModel):
 
     @field_serializer("lang")
     def serialize_lang(self: Self, value: LanguageCode, info: SerializationInfo) -> str:
-        """Serialize LanguageCode to a string like 'en-us'."""
+        """Serialize LanguageCode to a string like 'en-us'.
+
+        :param value: The language code to serialize.
+        :param info: Additional serialization information from Pydantic.
+        :return: The language code as a string.
+        """
         return str(value)
 
 
@@ -130,7 +173,12 @@ class Category(BaseModel):
 
     @staticmethod
     def _increment_rank() -> int:
-        """Increments the counter and returns the next value."""
+        """Increments the counter and returns the next value.
+
+        It is the default factory of the ``rank`` field.
+
+        :return: The next rank number.
+        """
         Category._current_rank += 1
         return Category._current_rank
 
@@ -143,7 +191,20 @@ class Category(BaseModel):
 
     @classmethod
     def reset_rank(cls: type[Self]) -> None:
-        """Reset the rank counter."""
+        """Reset the rank counter.
+
+        After the reset, the next category gets the rank 1.
+
+        For example:
+
+        .. code-block:: python
+
+            >>> Category.reset_rank()
+            >>> Category(categoryId="about").rank
+            1
+            >>> Category(categoryId="install").rank
+            2
+        """
         cls._current_rank = 0
 
     @classmethod
@@ -221,7 +282,22 @@ class Archive(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def fill_zip_from_context(cls, data: object) -> object:
-        """Build ``zip`` when omitted using lang/product/docset inputs."""
+        """Build ``zip`` when omitted using lang/product/docset inputs.
+
+        The path has the form ``/LANG/PRODUCT/DOCSET/PRODUCT-DOCSET-LANG.zip``.
+
+        :param data: The raw input data of the model.
+        :return: The input data, with ``zip`` added if it was missing.
+        :raises ValueError: If ``zip`` is missing and one of ``lang``,
+            ``product``, or ``docset`` is missing too.
+
+        For example:
+
+        .. code-block:: python
+
+            >>> Archive(lang="en-us", product="sles", docset="16.0").zip
+            '/en-us/sles/16.0/sles-16.0-en-us.zip'
+        """
         if not isinstance(data, dict):
             return data
 
@@ -243,12 +319,22 @@ class Archive(BaseModel):
 
     @field_serializer("lang")
     def serialize_lang(self: Self, value: LanguageCode, info: SerializationInfo) -> str:
-        """Serialize LanguageCode to a string like 'en-us'."""
+        """Serialize LanguageCode to a string like 'en-us'.
+
+        :param value: The language code to serialize.
+        :param info: Additional serialization information from Pydantic.
+        :return: The language code as a string.
+        """
         return str(value)
 
     @model_validator(mode="after")
     def set_default_for_english(self: Self) -> Self:
-        """Auto-mark English translations as default when not explicitly set."""
+        """Auto-mark English translations as default when not explicitly set.
+
+        An explicit ``default`` value is never overwritten.
+
+        :return: The validated archive.
+        """
         if ("default" not in self.model_fields_set and
             self.lang.language == DEFAULT_LANG):
             self.default = True
@@ -310,13 +396,33 @@ class SingleDocument(BaseModel):
     @field_validator("datemodified", mode="before")
     @classmethod
     def normalize_empty_date(cls, value: object) -> object:
-        """Treat the serialized empty date as an absent date."""
+        """Treat the serialized empty date as an absent date.
+
+        :param value: The raw ``dateModified`` value.
+        :return: None for an empty string, else the unchanged value.
+
+        For example:
+
+        .. code-block:: python
+
+            >>> SingleDocument(title="Intro", dateModified="").datemodified is None
+            True
+        """
         return None if value == "" else value
 
     @field_validator("title")
     @classmethod
     def warn_missing_title(cls, v: str | None, info: ValidationInfo) -> str | None:
-        """Check for missing titles and log a warning with the document origin."""
+        """Check for missing titles and log a warning with the document origin.
+
+        The warning names the ``dcfile`` and ``lang`` of the document.
+        A missing title does not fail the validation.
+
+        :param v: The title of the document.
+        :param info: Validation information with the fields validated
+            before ``title``.
+        :return: The unchanged title.
+        """
         # info.data contains fields defined before 'title'
         origin = info.data.get("dcfile", "Unknown Origin")
         lang = info.data.get("lang", "Unknown Lang")
@@ -331,7 +437,22 @@ class SingleDocument(BaseModel):
 
     @field_serializer("datemodified")
     def serialize_date(self: Self, value: date | None, _info: SerializationInfo) -> str:
-        """Serialize date to 'YYYY-MM-DD' or an empty string if None."""
+        """Serialize date to 'YYYY-MM-DD' or an empty string if None.
+
+        :param value: The modification date of the document.
+        :param _info: Additional serialization information from Pydantic.
+        :return: The date as a string.
+
+        For example:
+
+        .. code-block:: python
+
+            >>> doc = SingleDocument(title="Intro", dateModified="2026-04-01")
+            >>> doc.model_dump()["datemodified"]
+            '2026-04-01'
+            >>> SingleDocument(title="Intro").model_dump()["datemodified"]
+            ''
+        """
         if value is None:
             return ""
         return value.isoformat() if hasattr(value, "isoformat") else str(value)
@@ -396,14 +517,42 @@ class Document(BaseModel):
     @field_validator("rank", mode="before")
     @classmethod
     def coerce_rank(cls: type[Self], value: str | int | None) -> int | None:
-        """Coerce rank to an integer, treating empty strings or None as None to match legacy parity."""
+        """Coerce rank to an integer, treating empty strings or None as None to match legacy parity.
+
+        :param value: The raw rank value.
+        :return: The rank as an integer, or None if it is empty.
+        :raises ValueError: If ``value`` is a string that is not a number.
+
+        For example:
+
+        .. code-block:: python
+
+            >>> Document(rank="3").rank
+            3
+            >>> Document(rank="").rank is None
+            True
+        """
         if value is None or (isinstance(value, str) and not value.strip()):
             return None
         return int(value)
 
     @field_serializer("rank")
     def serialize_rank(self: Self, value: int | str | None, info: SerializationInfo) -> str:
-        """Serialize rank to an empty string if None to match legacy parity."""
+        """Serialize rank to an empty string if None to match legacy parity.
+
+        :param value: The rank of the document.
+        :param info: Additional serialization information from Pydantic.
+        :return: The rank as a string.
+
+        For example:
+
+        .. code-block:: python
+
+            >>> Document(rank=3).model_dump()["rank"]
+            '3'
+            >>> Document().model_dump()["rank"]
+            ''
+        """
         if value is None:
             return ""
         return str(value)

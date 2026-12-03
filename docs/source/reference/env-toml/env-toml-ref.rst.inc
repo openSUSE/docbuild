@@ -185,6 +185,24 @@ Key naming convention:
 
     JSON cache path
 
+.. _envtoml-paths-llmstxt-dir:
+
+``llmstxt_dir``
+    :Type: :code:`str`
+    :Default: ``docs``
+
+    Directory name where llms.txt and related Markdown files are stored.
+    Can be an absolute path or relative to paths.target.target_base_dir.
+
+.. _envtoml-paths-llms-result-dir-dyn:
+
+``llms_result_dir_dyn``
+    :Type: :code:`str`
+    :Default: ``n/a``
+
+    Optional dynamic template for the Markdown output directory under llmstxt_dir.
+    Allowed placeholders: {{lang}}, {{product}}, {{docset}}, {{deliverable}}
+
 .. _envtoml-section-paths-tmp:
 
 [paths.tmp]

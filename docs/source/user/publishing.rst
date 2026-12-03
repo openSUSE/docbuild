@@ -11,14 +11,16 @@ backup files to filter at this stage.
 
 The local target may later accumulate version-control metadata or temporary
 files. Those should be excluded when transferring the local target to a remote
-server. Use :command:`docbuild publish run` to transfer files to the configured
-``[remote]`` destination. Add ``-L`` or ``--live`` to see progress while
+server. Use :command:`docbuild publish run` for this transfer; configuring
+``[remote]`` does not itself upload files.
+Add ``-L`` or ``--live`` to see progress while
 docbuild collects paths and transfers them with rsync.
 
-The policy below is already applied to the active build-to-local-target transfer.
-It also applies to every Python caller that omits explicit rsync options,
-including remote-source pulls. See :func:`~docbuild.utils.sync.rsync` for how to
-replace or disable this policy when those files are needed.
+The ``[rsync]`` settings below apply to :command:`docbuild build run` and
+:command:`docbuild publish run`. The default exclusions also apply to every
+Python caller that omits explicit rsync options, including remote-source pulls.
+See :func:`~docbuild.utils.sync.rsync` for how to replace or disable them when
+those files are needed.
 
 Default exclusions
 ------------------
@@ -80,8 +82,26 @@ lists are not concatenated across configuration files. After merging,
 ``exclude_extra`` is appended to the selected ``exclude`` list.
 
 Use :command:`docbuild config list --env` to inspect the effective settings.
-The ENV ``exclude_extra`` option combines the two lists before creating those options.
 
 Patterns must not be empty or whitespace-only. Duplicate patterns within either
 list or across the two lists are rejected. Nonblank patterns are preserved
 exactly, including spaces that may be significant to rsync.
+
+Transfer options
+----------------
+
+You can also change how :command:`rsync` transfers the files. These are the
+defaults:
+
+.. code-block:: toml
+
+   [rsync]
+   archive = true    # -a: keep permissions, times, and ownership
+   compress = false  # -z: compress data during the transfer
+   verbose = false   # -v: increase the output
+   partial = false   # --partial: keep partially transferred files
+
+The settings apply to :command:`docbuild build run` and
+:command:`docbuild publish run`. With ``archive = false``, directories are
+still copied recursively, but permissions, timestamps, and ownership are not
+preserved, and symbolic links are skipped.
