@@ -79,9 +79,7 @@ async def execute_git_command(
     # Determine which config file to use
     gconfig = gitconfig if gitconfig else GIT_CONFIG_FILENAME
 
-    # Default Git arguments for consistent behavior
-    git_config_args = ("-c", "color.ui=never")
-    command = ("git", *git_config_args, *args)
+    command = ("git", *args)
     log.debug("Executing Git command: %s in %s", " ".join(command), cwd)
 
     # Default environment for secure and non-interactive execution
