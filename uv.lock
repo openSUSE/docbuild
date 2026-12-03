@@ -396,7 +396,7 @@ requires-dist = [
     { name = "aiostream", specifier = ">=0.8.0" },
     { name = "click", specifier = ">=8.5.0" },
     { name = "jinja2", specifier = ">=3.1.6,<4.0.0" },
-    { name = "justhtml", specifier = ">=3.17.1" },
+    { name = "justhtml", specifier = ">=3.18.0" },
     { name = "lxml", specifier = ">=6.2.0" },
     { name = "platformdirs", specifier = ">=4.14.3" },
     { name = "pydantic", specifier = ">=2.13.4" },
@@ -642,11 +642,11 @@ wheels = [
 
 [[package]]
 name = "justhtml"
-version = "3.17.1"
+version = "3.18.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/1d/44/9aa491139db1e708b2bbe971d0d39e75267e96b7813e72cc80e7b9242dca/justhtml-3.17.1.tar.gz", hash = "sha256:6cd82e832562dc4e1bfaa4ec605ea7bbb3abd9d7862ad93e45b2d2972d3f3088", size = 986209, upload-time = "2026-11-14T10:37:53.796Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ff/0b/d51d0c0c01ed77ceca71bfffd7ebb757469df330a5693fb6a90dc03e6d0c/justhtml-3.18.0.tar.gz", hash = "sha256:6d6b3fac20001b96635aab91e71362d0269083b714f016957f4a032e69e4ffe5", size = 989768, upload-time = "2026-11-23T13:22:54.445Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/46/f5/1464ed99b632f2497a1a4bd32df72965914b37611007ab9e00f084a022ff/justhtml-3.17.1-py3-none-any.whl", hash = "sha256:91f9840a44231cbf5af8fa420d5a8b80635c5d77b9c897a4b22a9c78b93d44e3", size = 177383, upload-time = "2026-11-14T10:37:51.93Z" },
+    { url = "https://files.pythonhosted.org/packages/28/cb/a2a5ec4e0fcf0ef273637f91436a6a87e1a525674bed8ae493dd35cf99cd/justhtml-3.18.0-py3-none-any.whl", hash = "sha256:d5195382c7bd3b0607bb400f98e6d27ab31baf2d412739c772128374714808a8", size = 178652, upload-time = "2026-11-23T13:22:52.664Z" },
 ]
 
 [[package]]
