@@ -117,13 +117,13 @@ def run(
     base_opts = envconfig.rsync.to_options()
     rsync_opts = replace(base_opts, dry_run=dry_run) if dry_run else base_opts
 
-    with LiveProgressManager(console=console, disable=not live):
-        # 1. Optionally stage server root files
-        if with_server_files and server_rootfiles_dir:
-            _handle_server_root_files_staging(
-                server_rootfiles_dir, target_base_dir, rsync_opts
-            )
+    # 1. Optionally stage server root files
+    if with_server_files and server_rootfiles_dir:
+        _handle_server_root_files_staging(
+            server_rootfiles_dir, target_base_dir, rsync_opts
+        )
 
+    with LiveProgressManager(console=console, disable=not live):
         # 2. Collect files to sync
         portal_config = envconfig.paths.main_portal_config
         paths_to_sync = asyncio.run(
