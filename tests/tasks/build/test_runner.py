@@ -586,13 +586,13 @@ async def test_generate_llmstxt_respects_linked_file_exclusions(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-        ("category", "expected"),
-        [
+    ("category", "expected"),
+    [
         ("administration", ["Administration"]),
         ("administration security", ["Administration", "Security"]),
         ("unknown", []),
-                (None, []),
-        ],
+        (None, []),
+    ],
     ids=["single", "multiple", "unknown", "missing"],
 )
 async def test_generate_llmstxt_assigned_categories(
@@ -601,39 +601,39 @@ async def test_generate_llmstxt_assigned_categories(
     category: str | None,
     expected: list[str],
 ) -> None:
-        """Serialize assigned category names instead of IDs."""
-        root = etree.fromstring("""
-                <docservconfig>
-                    <product xml:id="sles">
-                        <categories>
-                            <category>
-                                <language xml:id="administration"><title>Administration</title></language>
-                                <language xml:id="security"><title>Security</title></language>
-                                <language xml:id="unused"><title>Unused</title></language>
-                            </category>
-                        </categories>
-                        <docset xml:id="sles-16.1" path="16.1">
-                        <version>16.1</version>
-                            <resources>
-                                <locale lang="en-us">
-                                    <branch>main</branch>
-                                    <deliverable><dc file="DC-test"/></deliverable>
-                                </locale>
-                            </resources>
-                        </docset>
-                    </product>
-                </docservconfig>
-        """)
-        node = root.find(".//deliverable")
-        assert node is not None
-        if category is not None:
-                node.set("category", category)
-        html_file = tmp_path / "en-us" / "sles" / "16.1" / "html" / "index.html"
-        html_file.parent.mkdir(parents=True, exist_ok=True)
-        html_file.write_text(
-                "<html><head><title>Test</title></head><body>Content</body></html>",
-                encoding="utf-8",
-        )
+    """Serialize assigned category names instead of IDs."""
+    root = etree.fromstring("""
+            <docservconfig>
+                <product xml:id="sles">
+                    <categories>
+                        <category>
+                            <language xml:id="administration"><title>Administration</title></language>
+                            <language xml:id="security"><title>Security</title></language>
+                            <language xml:id="unused"><title>Unused</title></language>
+                        </category>
+                    </categories>
+                    <docset xml:id="sles-16.1" path="16.1">
+                    <version>16.1</version>
+                        <resources>
+                            <locale lang="en-us">
+                                <branch>main</branch>
+                                <deliverable><dc file="DC-test"/></deliverable>
+                            </locale>
+                        </resources>
+                    </docset>
+                </product>
+            </docservconfig>
+    """)
+    node = root.find(".//deliverable")
+    assert node is not None
+    if category is not None:
+        node.set("category", category)
+    html_file = tmp_path / "en-us" / "sles" / "16.1" / "html" / "index.html"
+    html_file.parent.mkdir(parents=True, exist_ok=True)
+    html_file.write_text(
+        "<html><head><title>Test</title></head><body>Content</body></html>",
+        encoding="utf-8",
+    )
 
     caplog.set_level("DEBUG", logger="docbuild.tasks.metadata.prebuilt")
     await generate_llmstxt(

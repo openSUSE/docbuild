@@ -282,8 +282,7 @@ class DeliverableXMLView:
     @cached_property
     def all_categories(self) -> tuple[etree._Element, ...]:
         """Return product and root-level category elements."""
-        yield from self.categories()
-        yield from self.categories_from_root()
+        return (*self.categories(), *self.categories_from_root())
 
     def category_titles(self, lang: str | None = None) -> list[str]:
         """Resolve assigned category IDs to human-readable titles."""
@@ -321,7 +320,9 @@ class DeliverableXMLView:
         resolved: list[str] = []
         seen: set[str] = set()
         for cat_id in ids:
-            final_name = localized.get(cat_id) or fallback.get(cat_id) or cat_id
+            final_name = localized.get(cat_id) or fallback.get(cat_id)
+            if final_name is None:
+                continue
             if final_name not in seen:
                 seen.add(final_name)
                 resolved.append(final_name)

@@ -196,16 +196,6 @@ def collect_link_fragments(
     return fragments
 
 
-def clean_and_convert(
-    html_content: str,
-    *,
-    source_html: Path | None = None,
-    html_dir: Path | None = None,
-    generated_html_files: set[Path] | None = None,
-    anchor_ids: set[str] | None = None,
-    canonical_domain: str = "https://documentation.suse.com",
-    deliverable_route: str = "",
-) -> str:
 def _normalize_list_spacing(markdown: str) -> str:
     """Normalize list item spacing outside fenced code blocks."""
     parts = _FENCED_CODE_BLOCK_RE.split(markdown)
@@ -225,7 +215,17 @@ def _normalize_list_spacing(markdown: str) -> str:
     return "".join(parts)
 
 
-def clean_and_convert(html_content: str, *, keep_toc: bool = False) -> str:
+def clean_and_convert(
+    html_content: str,
+    *,
+    keep_toc: bool = False,
+    source_html: Path | None = None,
+    html_dir: Path | None = None,
+    generated_html_files: set[Path] | None = None,
+    anchor_ids: set[str] | None = None,
+    canonical_domain: str = "https://documentation.suse.com",
+    deliverable_route: str = "",
+) -> str:
     """Parse HTML into a DOM tree, clean it, and convert to Markdown."""
     doc = JustHTML(html_content, sanitize=False)
     cleaner = get_cleaner(doc, keep_toc=keep_toc)

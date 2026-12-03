@@ -21,9 +21,11 @@ from docbuild.models.product import Product, ProductCatalog
 from docbuild.notifications import record_failure
 from docbuild.tasks.build.llms.core import (
     clean_and_convert,
+    collect_link_fragments,
     inject_llms_links,
     is_main_html_doc,
 )
+from docbuild.tasks.build.llms.dom import get_attrs
 from docbuild.utils.merge import merge_and_deduplicate_lists
 
 log = logging.getLogger(__name__)
@@ -417,8 +419,10 @@ async def process_single_html_file(
     yaml_block = yaml.safe_dump(
         frontmatter, default_flow_style=False, sort_keys=False, allow_unicode=True, width=float("inf")
     )
+    keep_toc = is_main_html_file(html_file, html_content, main_files=main_files)
     md_content = clean_and_convert(
         html_content,
+        keep_toc=keep_toc,
         source_html=html_file,
         html_dir=html_dir,
         generated_html_files=generated_html_files,
@@ -526,6 +530,7 @@ async def generate_llmstxt(
                 continue
             html_files.append(file)
 
+        main_files = resolve_main_html_files(deliverable, html_files=html_files)
         generated_html_files = {file.resolve() for file in html_files}
         link_fragments = collect_link_fragments(
             html_files, scan_dir, generated_html_files
