@@ -120,6 +120,7 @@ Classes
    /reference/_autoapi/docbuild/models/config/env/EnvBuildDaps
    /reference/_autoapi/docbuild/models/config/env/EnvBuildContainer
    /reference/_autoapi/docbuild/models/config/env/EnvBuild
+   /reference/_autoapi/docbuild/models/config/env/EnvMail
    /reference/_autoapi/docbuild/models/config/env/EnvGeneral
    /reference/_autoapi/docbuild/models/config/env/EnvTmpPaths
    /reference/_autoapi/docbuild/models/config/env/EnvTargetPaths
@@ -136,6 +137,7 @@ Classes
    docbuild.models.config.env.EnvBuildDaps
    docbuild.models.config.env.EnvBuildContainer
    docbuild.models.config.env.EnvBuild
+   docbuild.models.config.env.EnvMail
    docbuild.models.config.env.EnvGeneral
    docbuild.models.config.env.EnvTmpPaths
    docbuild.models.config.env.EnvTargetPaths
@@ -154,6 +156,7 @@ Functions
 .. autoapisummary::
 
    docbuild.models.config.env.target_is_remote
+   docbuild.models.config.env.validate_mailbox
    docbuild.models.config.env.validate_llms_result_dir_dyn_template
 
 
@@ -176,6 +179,11 @@ Module Contents
 
    :param value: The path string to inspect.
    :return: True if the value looks like a remote destination; False otherwise.
+
+
+.. py:function:: validate_mailbox(value: str) -> str
+
+   Require one mailbox with a domain for an SMTP envelope address.
 
 
 .. py:function:: validate_llms_result_dir_dyn_template(value: str, *, allow_static: bool = False) -> None

@@ -23,6 +23,7 @@ Submodules
    /reference/_autoapi/docbuild/exceptions/index
    /reference/_autoapi/docbuild/logging/index
    /reference/_autoapi/docbuild/models/index
+   /reference/_autoapi/docbuild/notifications/index
    /reference/_autoapi/docbuild/utils/index
 
 

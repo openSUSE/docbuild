@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.logging &#8212; Docbuild Documentation 0.32.1.dev2+g8d40d0296.d20261202</title>
+    <title>docbuild.logging &#8212; Docbuild Documentation 0.32.1.dev3+gbf43bb10c.d20261203</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../_static/documentation_options.js?v=76238a12"></script>
+    <script src="../../../../_static/documentation_options.js?v=e0b18a2f"></script>
     <script src="../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -577,6 +577,11 @@
 </details></li>
 </ul>
 </details></li>
+<li class="toctree-l2 has-children"><a class="reference internal" href="../notifications/index.html">docbuild.notifications</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l3"><a class="reference internal" href="../notifications/Failure.html">docbuild.notifications.Failure</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../notifications/BuildNotifications.html">docbuild.notifications.BuildNotifications</a></li>
+</ul>
+</details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../utils/index.html">docbuild.utils</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../utils/concurrency/index.html">docbuild.utils.concurrency</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l4"><a class="reference internal" href="../utils/concurrency/TaskFailedError.html">docbuild.utils.concurrency.TaskFailedError</a></li>
@@ -706,19 +711,22 @@
 <tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.logging.safe_emit" title="docbuild.logging.safe_emit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">safe_emit</span></code></a>(self, record) → None</p></td>
 <td><p>Emit a log record, ignoring errors if the output stream is closed.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.logging.shutdown_logging" title="docbuild.logging.shutdown_logging"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shutdown_logging</span></code></a>() → None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.logging.active_log_path" title="docbuild.logging.active_log_path"><code class="xref py py-obj docutils literal notranslate"><span class="pre">active_log_path</span></code></a>() → pathlib.Path | None</p></td>
+<td><p>Return the current run's file handler destination, when configured.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.logging.shutdown_logging" title="docbuild.logging.shutdown_logging"><code class="xref py py-obj docutils literal notranslate"><span class="pre">shutdown_logging</span></code></a>() → None</p></td>
 <td><p>Ensure all logging threads and handlers shut down cleanly.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.logging.register_background_thread" title="docbuild.logging.register_background_thread"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_background_thread</span></code></a>(thread) → None</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.logging.register_background_thread" title="docbuild.logging.register_background_thread"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_background_thread</span></code></a>(thread) → None</p></td>
 <td><p>Register a thread to be joined on logging shutdown.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.logging.resolve_class" title="docbuild.logging.resolve_class"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_class</span></code></a>(path) → type</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.logging.resolve_class" title="docbuild.logging.resolve_class"><code class="xref py py-obj docutils literal notranslate"><span class="pre">resolve_class</span></code></a>(path) → type</p></td>
 <td><p>Dynamically imports and returns a class from a string path.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.logging.build_handlers_from_config" title="docbuild.logging.build_handlers_from_config"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_handlers_from_config</span></code></a>(config, *[, file_logging]) → list[logging.Handler]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.logging.build_handlers_from_config" title="docbuild.logging.build_handlers_from_config"><code class="xref py py-obj docutils literal notranslate"><span class="pre">build_handlers_from_config</span></code></a>(config, *[, file_logging]) → list[logging.Handler]</p></td>
 <td><p>Build handler instances from a logging config dict without starting listeners.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.logging.setup_logging" title="docbuild.logging.setup_logging"><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup_logging</span></code></a>(cliverbosity, log_dir[, user_config]) → None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.logging.setup_logging" title="docbuild.logging.setup_logging"><code class="xref py py-obj docutils literal notranslate"><span class="pre">setup_logging</span></code></a>(cliverbosity, log_dir[, user_config]) → None</p></td>
 <td><p>Set up non-blocking logging, with file handlers enabled when a log directory is given.</p></td>
 </tr>
 </tbody>
@@ -733,6 +741,12 @@
 <dd><p>Emit a log record, ignoring errors if the output stream is closed.</p>
 <p>This happens if a background thread logs after <code class="docutils literal notranslate"><span class="pre">sys.stdout</span></code> or
 <code class="docutils literal notranslate"><span class="pre">sys.stderr</span></code> is closed.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="docbuild.logging.active_log_path">
+<span class="sig-prename descclassname"><span class="pre">docbuild.logging.</span></span><span class="sig-name descname"><span class="pre">active_log_path</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#docbuild.logging.active_log_path" title="Link to this definition">#</a></dt>
+<dd><p>Return the current run’s file handler destination, when configured.</p>
 </dd></dl>
 
 <dl class="py function">
@@ -821,6 +835,7 @@ but does not start any background listener or register global state.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.logging.safe_emit"><code class="docutils literal notranslate"><span class="pre">safe_emit()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.logging.active_log_path"><code class="docutils literal notranslate"><span class="pre">active_log_path()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.logging.shutdown_logging"><code class="docutils literal notranslate"><span class="pre">shutdown_logging()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.logging.register_background_thread"><code class="docutils literal notranslate"><span class="pre">register_background_thread()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.logging.resolve_class"><code class="docutils literal notranslate"><span class="pre">resolve_class()</span></code></a></li>

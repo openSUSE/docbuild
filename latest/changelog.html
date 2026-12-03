@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.32.1.dev2+g8d40d0296.d20261202</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.32.1.dev3+gbf43bb10c.d20261203</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=76238a12"></script>
+    <script src="_static/documentation_options.js?v=e0b18a2f"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -473,6 +473,9 @@ and adheres to <a class="reference external" href="https://semver.org/spec/v2.0.
 <section id="features">
 <h3>Features<a class="headerlink" href="#features" title="Link to this heading">#</a></h3>
 <ul class="simple">
+<li><p>Added optional build failure emails for product maintainers and a run-wide
+digest for administrators. Enable notifications with <code class="docutils literal notranslate"><span class="pre">general.enable_mail</span></code>
+and configure the SMTP relay in the environment’s <code class="docutils literal notranslate"><span class="pre">[mail]</span></code> section. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/749">GH #749</a>)</p></li>
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">paths.llms_result_dir_dyn</span></code> to customize the Markdown output subdirectory using <code class="docutils literal notranslate"><span class="pre">{{lang}}</span></code>, <code class="docutils literal notranslate"><span class="pre">{{product}}</span></code>, <code class="docutils literal notranslate"><span class="pre">{{docset}}</span></code>, and <code class="docutils literal notranslate"><span class="pre">{{deliverable}}</span></code> placeholders with early config validation. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/819">GH #819</a>)</p></li>
 </ul>
 </section>
