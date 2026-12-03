@@ -33,7 +33,22 @@ XINCLUDE_TAG = f"{{{XINCLUDE_NS}}}include"
 
 
 def as_relative_posix(path: Path, root_dir: Path) -> str:
-    """Return ``path`` relative to ``root_dir`` when possible."""
+    """Return ``path`` relative to ``root_dir`` when possible.
+
+    Both paths are resolved first, so symlinks and ``..`` parts do not
+    matter.
+
+    :param path: The path to convert, for example of an included file.
+    :param root_dir: The directory that the result is relative to, usually
+        the directory of the root config file.
+    :return: The relative path in POSIX form, or the absolute resolved path
+        in POSIX form if ``path`` is outside of ``root_dir``.
+
+    >>> as_relative_posix(Path("/srv/portal/products/sles.xml"), Path("/srv/portal"))
+    'products/sles.xml'
+    >>> as_relative_posix(Path("/opt/other.xml"), Path("/srv/portal"))
+    '/opt/other.xml'
+    """
     resolved_path = path.resolve()
     resolved_root = root_dir.resolve()
     try:
@@ -43,7 +58,21 @@ def as_relative_posix(path: Path, root_dir: Path) -> str:
 
 
 def xpointer_to_xpath(xpointer: str) -> str | None:
-    """Extract XPath from ``xpointer(...)`` expressions."""
+    """Extract XPath from ``xpointer(...)`` expressions.
+
+    Only the ``xpointer(...)`` scheme is supported. Other XPointer forms,
+    for example ``element(/1/2)``, are not.
+
+    :param xpointer: The value of the ``xpointer`` attribute of an
+        ``xi:include`` element.
+    :return: The XPath expression inside ``xpointer(...)``, or ``None`` if
+        the value uses another form.
+
+    >>> xpointer_to_xpath("xpointer(/*/*)")
+    '/*/*'
+    >>> xpointer_to_xpath("element(/1/2)") is None
+    True
+    """
     text = xpointer.strip()
     prefix = "xpointer("
     if not text.startswith(prefix) or not text.endswith(")"):
@@ -52,7 +81,21 @@ def xpointer_to_xpath(xpointer: str) -> str | None:
 
 
 def mark_source(nodes: list[etree._Element], source: str) -> list[etree._Element]:
-    """Copy selected nodes and set their ``xml:base`` attribute."""
+    """Copy selected nodes and set their ``xml:base`` attribute.
+
+    :param nodes: The elements to copy.
+    :param source: The value for ``xml:base``, usually the path of the
+        included file relative to the root config file.
+    :return: Deep copies of ``nodes``, in the same order, with ``xml:base``
+        set to ``source``. The original nodes are not changed.
+
+    >>> node = etree.fromstring("<product/>")
+    >>> copy = mark_source([node], "products/sles.xml")[0]
+    >>> copy.get(XML_BASE_ATTR)
+    'products/sles.xml'
+    >>> node.get(XML_BASE_ATTR) is None
+    True
+    """
     copied: list[etree._Element] = []
     for node in nodes:
         node_copy = deepcopy(node)
@@ -65,7 +108,26 @@ def replace_include_with_nodes(
     include: etree._Element,
     nodes: list[etree._Element],
 ) -> None:
-    """Replace one ``xi:include`` element with one or more resolved nodes."""
+    """Replace one ``xi:include`` element with one or more resolved nodes.
+
+    The nodes are inserted at the position of ``include``, in the given
+    order. The text after ``include`` (its tail) is kept after the last
+    node. If ``include`` is the root element, the single node becomes the
+    new root of the tree.
+
+    :param include: The ``xi:include`` element to replace.
+    :param nodes: The elements that take the place of ``include``.
+    :raises ValueError: If ``include`` is the root element and ``nodes``
+        does not hold exactly one element.
+
+    >>> root = etree.fromstring(
+    ...     '<portal xmlns:xi="http://www.w3.org/2001/XInclude">'
+    ...     '<xi:include href="sles.xml"/></portal>'
+    ... )
+    >>> replace_include_with_nodes(root[0], [etree.Element("product")])
+    >>> etree.tostring(root)
+    b'<portal xmlns:xi="http://www.w3.org/2001/XInclude"><product/></portal>'
+    """
     parent = include.getparent()
     if parent is None:
         if len(nodes) == 1:
@@ -90,7 +152,28 @@ def resolve_includes(
     root_dir: Path,
     active_stack: set[Path],
 ) -> None:
-    """Resolve all ``xi:include`` elements in ``tree`` recursively."""
+    """Resolve all ``xi:include`` elements in ``tree`` recursively.
+
+    The tree is changed in place. Each included file is parsed, its own
+    ``xi:include`` elements are resolved first, and then its nodes replace
+    the ``xi:include`` element. An ``xpointer`` selects only some nodes of
+    the included file, otherwise its root element is used.
+
+    :param tree: The tree whose ``xi:include`` elements are resolved.
+    :param current_path: The path of the file that ``tree`` comes from.
+        A relative ``href`` is resolved against its directory.
+    :param root_dir: The directory of the root config file. The
+        ``xml:base`` values are relative to it.
+    :param active_stack: The files that are being resolved at the moment.
+        It is used to find recursive includes.
+    :raises ValueError: If an ``xi:include`` element has no ``href``, uses
+        a ``parse`` mode other than ``xml``, includes a file recursively,
+        has an unsupported ``xpointer``, or its ``xpointer`` selects no
+        elements.
+    :raises OSError: If an included file cannot be read.
+    :raises lxml.etree.XMLSyntaxError: If an included file is not
+        well-formed XML.
+    """
     xincludes = tree.getroot().xpath(".//xi:include", namespaces={"xi": XINCLUDE_NS})
     for include in xincludes:
         if not isinstance(include, etree._Element):
