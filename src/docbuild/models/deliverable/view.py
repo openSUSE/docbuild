@@ -280,9 +280,10 @@ class DeliverableXMLView:
         yield from root.xpath("categories/category")
 
     @cached_property
-    def all_categories(self) -> tuple[etree._Element, ...]:
+    def all_categories(self) -> Generator[etree._Element, None, None]:
         """Return product and root-level category elements."""
-        return (*self.categories(), *self.categories_from_root())
+        yield from self.categories()
+        yield from self.categories_from_root()
 
     def category_titles(self, lang: str | None = None) -> list[str]:
         """Resolve assigned category IDs to human-readable titles."""

@@ -311,8 +311,6 @@ def test_clean_and_convert_rewrites_html_links_and_preserves_ids(
     md = clean_and_convert(
         html,
         source_html=source_html,
-        html_dir=html_dir,
-        generated_html_files={generated_target.resolve()},
         anchor_ids={"body-id", "example-id", "section-id", "empty-target"},
         generated_markdown_paths={
             generated_target.resolve(): Path(

@@ -94,31 +94,10 @@ def get_cleaner(doc: JustHTML, *, keep_toc: bool = False) -> HTMLCleaner:
             return HTMLCleaner(None, None, None)
 
 
-def resolve_link_markdown_path(
-    target_path: Path,
-    html_dir: Path,
-    generated_html_files: set[Path],
-    generated_markdown_paths: dict[Path, Path],
-) -> Path | None:
-    """Resolve a linked HTML file to its generated Markdown output path."""
-    target_md_path = generated_markdown_paths.get(target_path)
-    if target_md_path is not None or target_path not in generated_html_files:
-        return target_md_path
-
-    try:
-        target_rel_path = target_path.relative_to(html_dir.resolve())
-    except ValueError:
-        return None
-    return target_rel_path.with_suffix(".md")
-
-
 def rewrite_html_links(
     root: NodeType,
     source_html: Path,
-    html_dir: Path,
-    generated_html_files: set[Path],
     generated_markdown_paths: dict[Path, Path] | None = None,
-    source_markdown_path: Path | None = None,
     heading_fragments: dict[Path, dict[str, str]] | None = None,
 ) -> None:
     """Rewrite generated HTML links and unwrap omitted page links."""
@@ -127,15 +106,9 @@ def rewrite_html_links(
 
     markdown_paths = generated_markdown_paths or {}
     source_path = source_html.resolve()
-    try:
-        source_rel_path = source_path.relative_to(html_dir.resolve())
-    except ValueError:
+    source_md_path = markdown_paths.get(source_path)
+    if source_md_path is None:
         return
-
-    source_md_path = (
-        source_markdown_path or markdown_paths.get(source_path)
-        or source_rel_path.with_suffix(".md")
-    )
 
     for link in root.query("a"):
         attrs = get_attrs(link)
@@ -158,10 +131,7 @@ def rewrite_html_links(
             if parsed.path
             else source_path
         )
-        target_md_path = resolve_link_markdown_path(
-            target_path, html_dir, generated_html_files, markdown_paths
-        )
-
+        target_md_path = markdown_paths.get(target_path)
         if target_md_path is None:
             unwrap_node(link)
             continue
@@ -191,10 +161,9 @@ def rewrite_html_links(
 
 
 def collect_link_fragments(
-    html_files: list[Path], html_dir: Path, generated_html_files: set[Path]
+    html_files: list[Path], generated_markdown_paths: dict[Path, Path]
 ) -> dict[Path, set[str]]:
     """Collect fragments referenced by relative links to generated HTML pages."""
-    html_root = html_dir.resolve()
     fragments: dict[Path, set[str]] = {}
 
     for source_html in html_files:
@@ -220,11 +189,7 @@ def collect_link_fragments(
                 if parsed.path
                 else source_path
             )
-            if target_path not in generated_html_files:
-                continue
-            try:
-                target_path.relative_to(html_root)
-            except ValueError:
+            if target_path not in generated_markdown_paths:
                 continue
             fragments.setdefault(target_path, set()).add(unquote(parsed.fragment))
 
@@ -338,11 +303,8 @@ def clean_and_convert(
     *,
     keep_toc: bool = False,
     source_html: Path | None = None,
-    html_dir: Path | None = None,
-    generated_html_files: set[Path] | None = None,
     anchor_ids: set[str] | None = None,
     generated_markdown_paths: dict[Path, Path] | None = None,
-    source_markdown_path: Path | None = None,
     heading_fragments: dict[Path, dict[str, str]] | None = None,
 ) -> str:
     """Parse HTML into a DOM tree, clean it, and convert to Markdown."""
@@ -351,14 +313,11 @@ def clean_and_convert(
 
     # Mutate the DOM tree in place
     cleaner.clean(doc.root)
-    if source_html is not None and html_dir is not None:
+    if source_html is not None:
         rewrite_html_links(
             doc.root,
             source_html,
-            html_dir,
-            generated_html_files or set(),
             generated_markdown_paths,
-            source_markdown_path,
             heading_fragments,
         )
     anchor_placeholders = preserve_id_anchors(doc.root, anchor_ids)

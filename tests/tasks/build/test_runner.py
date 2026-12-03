@@ -425,7 +425,6 @@ async def test_generate_llmstxt_yaml_frontmatter_extraction(
         target_base_dir=target_dir,
         build_llmstxt=True,
         llmstxt_dir="docs",
-        canonical_domain="https://doc.example.com",
     )
 
     md_file = target_dir / "docs" / "en-us" / "sles" / "16.1" / "html" / "books" / "chapter.md"
@@ -527,11 +526,11 @@ async def test_generate_llmstxt_logs_markdown_output_directory(
     assert f"LLMS Markdown output directory: {expected_output_dir}" in caplog.text
 
 
-@pytest.mark.asyncio
-async def test_generate_llmstxt_respects_linked_file_exclusions(
+@pytest.fixture
+async def generated_link_markdowns(
     tmp_path: Path, llms_deliverable: Deliverable
-) -> None:
-    """Keep links to excluded HTML pages canonical and rewrite generated pages."""
+) -> tuple[Path, Path, Path]:
+    """Generate Markdown covering links to generated, omitted, and external pages."""
     target_dir = tmp_path / "target"
     html_dir = target_dir / "en-us" / "sles" / "16.1" / "html"
     html_dir.mkdir(parents=True)
@@ -586,24 +585,57 @@ async def test_generate_llmstxt_respects_linked_file_exclusions(
         target_base_dir=target_dir,
         build_llmstxt=True,
         llmstxt_dir="docs",
-        canonical_domain="https://doc.example.com",
         llms_exclude=["rh-*.html"],
         llms_exclude_extra=["custom-license.html"],
     )
 
     markdown_dir = target_dir / "docs" / "en-us" / "sles" / "16.1" / "html"
-    markdown = (markdown_dir / "index.md").read_text(encoding="utf-8")
-    guide_markdown = (markdown_dir / "guide.md").read_text(encoding="utf-8")
+    return markdown_dir / "index.md", markdown_dir / "guide.md", markdown_dir / "legacy.md"
+
+
+@pytest.mark.asyncio
+async def test_generate_llmstxt_rewrites_heading_links(
+    generated_link_markdowns: tuple[Path, Path, Path],
+) -> None:
+    """Rewrite heading IDs to GFM slugs within and across generated pages."""
+    index_file, _, _ = generated_link_markdowns
+    markdown = index_file.read_text(encoding="utf-8")
     assert "[Current section](#source-login-setup)" in markdown
     assert "[Guide](guide.md#guide-start)" in markdown
     assert "[Legacy guide](legacy.md#legacy-guide)" in markdown
+    assert "[First duplicate](guide.md#duplicate)" in markdown
+    assert "[Second duplicate](guide.md#duplicate-1)" in markdown
+
+
+@pytest.mark.asyncio
+async def test_generate_llmstxt_preserves_non_heading_targets(
+    generated_link_markdowns: tuple[Path, Path, Path],
+) -> None:
+    """Preserve referenced IDs on figures, examples, tables, terms, and blocks."""
+    index_file, guide_file, legacy_file = generated_link_markdowns
+    markdown = index_file.read_text(encoding="utf-8")
+    guide_markdown = guide_file.read_text(encoding="utf-8")
     assert "[Figure](guide.md#fig-workflow)" in markdown
     assert "[Example](guide.md#ex-command)" in markdown
     assert "[Table](guide.md#tbl-options)" in markdown
     assert "[Term](guide.md#vle-server)" in markdown
-    assert "[First duplicate](guide.md#duplicate)" in markdown
-    assert "[Second duplicate](guide.md#duplicate-1)" in markdown
     assert "[Antora image](legacy.md#image-antora)" in markdown
+    assert '<a id="guide-section"></a>' not in guide_markdown
+    assert '<a id="fig-workflow"></a>' in guide_markdown
+    assert '<a id="ex-command"></a>' in guide_markdown
+    assert '<a id="tbl-options"></a>' in guide_markdown
+    assert '<a id="vle-server"></a>' in guide_markdown
+    assert '<a id="image-antora"></a>' in legacy_file.read_text(encoding="utf-8")
+    assert '<a id="id-1.3.4.3"></a>' not in guide_markdown
+
+
+@pytest.mark.asyncio
+async def test_generate_llmstxt_omits_dead_links(
+    generated_link_markdowns: tuple[Path, Path, Path],
+) -> None:
+    """Unwrap omitted links while preserving absolute and root-relative URLs."""
+    index_file, _, _ = generated_link_markdowns
+    markdown = index_file.read_text(encoding="utf-8")
     assert "[Root relative](/absolute/path.html#root)" in markdown
     assert "[Absolute](https://example.test/absolute.html#external)" in markdown
     assert "Release notes" in markdown
@@ -612,18 +644,8 @@ async def test_generate_llmstxt_respects_linked_file_exclusions(
     assert "rh-notes.html" not in markdown
     assert "custom-license.html" not in markdown
     assert "missing.html" not in markdown
-    assert '<a id="guide-section"></a>' not in guide_markdown
-    assert '<a id="fig-workflow"></a>' in guide_markdown
-    assert '<a id="ex-command"></a>' in guide_markdown
-    assert '<a id="tbl-options"></a>' in guide_markdown
-    assert '<a id="vle-server"></a>' in guide_markdown
-    assert (
-        '<a id="image-antora"></a>'
-        in (markdown_dir / "legacy.md").read_text(encoding="utf-8")
-    )
-    assert '<a id="id-1.3.4.3"></a>' not in guide_markdown
-    assert not (markdown_dir / "rh-notes.md").exists()
-    assert not (markdown_dir / "custom-license.md").exists()
+    assert not (index_file.parent / "rh-notes.md").exists()
+    assert not (index_file.parent / "custom-license.md").exists()
 
 
 @pytest.mark.asyncio

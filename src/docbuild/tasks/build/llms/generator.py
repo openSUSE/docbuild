@@ -360,7 +360,6 @@ async def process_single_html_file(
     target_dir_dyn: str | None = None,
     catalog: ProductCatalog | None = None,
     main_files: set[str] | None = None,
-    generated_html_files: set[Path] | None = None,
     anchor_ids: set[str] | None = None,
     generated_markdown_paths: dict[Path, Path] | None = None,
     heading_fragments: dict[Path, dict[str, str]] | None = None,
@@ -426,11 +425,8 @@ async def process_single_html_file(
         html_content,
         keep_toc=keep_toc,
         source_html=html_file,
-        html_dir=html_dir,
-        generated_html_files=generated_html_files,
         anchor_ids=anchor_ids,
         generated_markdown_paths=generated_markdown_paths,
-        source_markdown_path=output_rel_path.with_suffix(".md"),
         heading_fragments=heading_fragments,
     )
     full_md = f"---\n{yaml_block}---\n\n{md_content}"
@@ -493,7 +489,6 @@ async def generate_llmstxt(
     target_base_dir: Path | str,
     build_llmstxt: bool,
     llmstxt_dir: str | Path,
-    canonical_domain: str = "https://documentation.suse.com",
     llms_exclude: list[str] | None = None,
     llms_exclude_extra: list[str] | None = None,
     only_md: bool = False,
@@ -559,7 +554,6 @@ async def generate_llmstxt(
             html_files.append(file)
 
         main_files = resolve_main_html_files(deliverable, html_files=html_files)
-        generated_html_files = {file.resolve() for file in html_files}
         generated_markdown_paths = resolve_generated_markdown_paths(
             html_files,
             scan_dir,
@@ -569,7 +563,7 @@ async def generate_llmstxt(
             target_dir_dyn,
         )
         referenced_fragments = collect_link_fragments(
-            html_files, scan_dir, generated_html_files
+            html_files, generated_markdown_paths
         )
         heading_fragments, anchor_ids = collect_fragment_targets(
             html_files, referenced_fragments
@@ -590,7 +584,6 @@ async def generate_llmstxt(
                 target_dir_dyn=target_dir_dyn,
                 catalog=catalog,
                 main_files=main_files,
-                generated_html_files=generated_html_files,
                 anchor_ids=anchor_ids.get(html_file.resolve(), set()),
                 generated_markdown_paths=generated_markdown_paths,
                 heading_fragments=heading_fragments,

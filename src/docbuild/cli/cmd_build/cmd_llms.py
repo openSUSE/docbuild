@@ -208,7 +208,6 @@ def llms(context: DocBuildContext, doctypes: tuple[Doctype, ...], all_docs: bool
     if not targets_to_process:
         sys.exit(0)
 
-    # Process all resolved targets
     try:
         for target_dest in targets_to_process:
             msg = f"Starting retroactive LLMs generation in: {target_dest}"

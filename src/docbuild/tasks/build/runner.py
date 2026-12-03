@@ -249,7 +249,7 @@ async def process_doctype(
                     llms_result_dir_dyn=llms_result_dir_dyn,
                     llms_exclude=llms_exclude,
                     llms_exclude_extra=llms_exclude_extra,
-                    )
+                )
                 if item and not success:
                     item.fail()
                 return success, deliverable
@@ -319,7 +319,7 @@ async def process(
                     llms_result_dir_dyn=llms_result_dir_dyn,
                     llms_exclude=llms_exclude,
                     llms_exclude_extra=llms_exclude_extra,
-            )
+                )
             except NoDeliverablesError:
                 unmatched.append(dt)
                 return []
