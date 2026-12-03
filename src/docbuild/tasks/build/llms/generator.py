@@ -21,6 +21,7 @@ from docbuild.models.product import Product, ProductCatalog
 from docbuild.notifications import record_failure
 from docbuild.tasks.build.llms.core import (
     clean_and_convert,
+    collect_fragment_targets,
     collect_link_fragments,
     inject_llms_links,
     is_main_html_doc,
@@ -362,6 +363,7 @@ async def process_single_html_file(
     generated_html_files: set[Path] | None = None,
     anchor_ids: set[str] | None = None,
     generated_markdown_paths: dict[Path, Path] | None = None,
+    heading_fragments: dict[Path, dict[str, str]] | None = None,
 ) -> str | None:
     """Process an HTML file to generate Markdown and update HTML with link tags."""
     if not html_file.exists():
@@ -429,6 +431,7 @@ async def process_single_html_file(
         anchor_ids=anchor_ids,
         generated_markdown_paths=generated_markdown_paths,
         source_markdown_path=output_rel_path.with_suffix(".md"),
+        heading_fragments=heading_fragments,
     )
     full_md = f"---\n{yaml_block}---\n\n{md_content}"
     md_file.write_text(full_md, encoding="utf-8")
@@ -565,8 +568,11 @@ async def generate_llmstxt(
             llms_result_dir_dyn,
             target_dir_dyn,
         )
-        link_fragments = collect_link_fragments(
+        referenced_fragments = collect_link_fragments(
             html_files, scan_dir, generated_html_files
+        )
+        heading_fragments, anchor_ids = collect_fragment_targets(
+            html_files, referenced_fragments
         )
 
         async def process_file(html_file: Path) -> str | None:
@@ -585,8 +591,9 @@ async def generate_llmstxt(
                 catalog=catalog,
                 main_files=main_files,
                 generated_html_files=generated_html_files,
-                anchor_ids=link_fragments.get(html_file.resolve(), set()),
+                anchor_ids=anchor_ids.get(html_file.resolve(), set()),
                 generated_markdown_paths=generated_markdown_paths,
+                heading_fragments=heading_fragments,
             )
 
         pipeline = stream.iterate(html_files) | pipe.map(

@@ -119,6 +119,7 @@ def rewrite_html_links(
     generated_html_files: set[Path],
     generated_markdown_paths: dict[Path, Path] | None = None,
     source_markdown_path: Path | None = None,
+    heading_fragments: dict[Path, dict[str, str]] | None = None,
 ) -> None:
     """Rewrite generated HTML links and unwrap omitted page links."""
     if not isinstance(root, Node):
@@ -145,11 +146,18 @@ def rewrite_html_links(
             or parsed.scheme
             or parsed.netloc
             or parsed.path.startswith("/")
-            or Path(parsed.path.lower()).suffix not in {".html", ".htm"}
+            or (
+                parsed.path
+                and Path(parsed.path.lower()).suffix not in {".html", ".htm"}
+            )
         ):
             continue
 
-        target_path = (source_path.parent / unquote(parsed.path)).resolve()
+        target_path = (
+            (source_path.parent / unquote(parsed.path)).resolve()
+            if parsed.path
+            else source_path
+        )
         target_md_path = resolve_link_markdown_path(
             target_path, html_dir, generated_html_files, markdown_paths
         )
@@ -158,8 +166,12 @@ def rewrite_html_links(
             unwrap_node(link)
             continue
 
-        if target_path == source_path and parsed.fragment:
-            rewritten_href = urlunsplit(("", "", "", parsed.query, parsed.fragment))
+        fragment = unquote(parsed.fragment)
+        if fragment and heading_fragments is not None:
+            fragment = heading_fragments.get(target_path, {}).get(fragment, fragment)
+
+        if target_path == source_path:
+            rewritten_href = urlunsplit(("", "", "", parsed.query, fragment))
         else:
             relative_md_path = posixpath.relpath(
                 target_md_path.as_posix(), start=source_md_path.parent.as_posix()
@@ -170,7 +182,7 @@ def rewrite_html_links(
                     "",
                     quote(relative_md_path, safe="/-._~"),
                     parsed.query,
-                    parsed.fragment,
+                    fragment,
                 )
             )
 
@@ -219,6 +231,89 @@ def collect_link_fragments(
     return fragments
 
 
+def gfm_heading_slug(text: str) -> str:
+    """Return the GFM-style slug for a rendered heading."""
+    filtered = "".join(
+        char
+        for char in text.strip().lower()
+        if char.isalnum() or char in {"-", "_"} or char.isspace()
+    )
+    return re.sub(r"\s+", "-", filtered)
+
+
+def collect_heading_slugs(root: NodeType) -> dict[int, str]:
+    """Collect unique GFM slugs for rendered heading nodes."""
+    if not isinstance(root, Node):
+        return {}
+
+    heading_slugs: dict[int, str] = {}
+    slug_counts: dict[str, int] = {}
+    for heading in root.query("h1, h2, h3, h4, h5, h6"):
+        base_slug = gfm_heading_slug(heading.to_text(strip=True))
+        duplicate_index = slug_counts.get(base_slug, 0)
+        slug_counts[base_slug] = duplicate_index + 1
+        heading_slugs[id(heading)] = (
+            base_slug if duplicate_index == 0 else f"{base_slug}-{duplicate_index}"
+        )
+    return heading_slugs
+
+
+def classify_fragment_nodes(
+    root: NodeType, referenced: set[str], heading_slugs: dict[int, str]
+) -> tuple[dict[str, str], set[str]]:
+    """Classify referenced IDs as heading fragments or explicit anchors."""
+    if not isinstance(root, Node):
+        return {}, set()
+
+    heading_fragments: dict[str, str] = {}
+    anchor_ids: set[str] = set()
+    for node in root.query("[id]"):
+        if not isinstance(node, Node):
+            continue
+        node_id = get_attrs(node).get("id", "")
+        if node_id not in referenced:
+            continue
+
+        heading_slug = heading_slugs.get(id(node))
+        if heading_slug is None and node.name.lower() == "section":
+            heading = node.query_one("h1, h2, h3, h4, h5, h6")
+            if heading is not None:
+                heading_slug = heading_slugs.get(id(heading))
+
+        if heading_slug is None:
+            anchor_ids.add(node_id)
+        else:
+            heading_fragments[node_id] = heading_slug
+    return heading_fragments, anchor_ids
+
+
+def collect_fragment_targets(
+    html_files: list[Path], referenced_fragments: dict[Path, set[str]]
+) -> tuple[dict[Path, dict[str, str]], dict[Path, set[str]]]:
+    """Classify referenced IDs as GFM heading slugs or explicit anchors."""
+    heading_fragments: dict[Path, dict[str, str]] = {}
+    anchor_ids: dict[Path, set[str]] = {}
+
+    for html_file in html_files:
+        source_path = html_file.resolve()
+        referenced = referenced_fragments.get(source_path)
+        if not referenced:
+            continue
+
+        doc = JustHTML(html_file.read_text(encoding="utf-8"), sanitize=False)
+        get_cleaner(doc).clean(doc.root)
+        file_heading_fragments, file_anchor_ids = classify_fragment_nodes(
+            doc.root, referenced, collect_heading_slugs(doc.root)
+        )
+
+        if file_heading_fragments:
+            heading_fragments[source_path] = file_heading_fragments
+        if file_anchor_ids:
+            anchor_ids[source_path] = file_anchor_ids
+
+    return heading_fragments, anchor_ids
+
+
 def _normalize_list_spacing(markdown: str) -> str:
     """Normalize list item spacing outside fenced code blocks."""
     parts = _FENCED_CODE_BLOCK_RE.split(markdown)
@@ -248,6 +343,7 @@ def clean_and_convert(
     anchor_ids: set[str] | None = None,
     generated_markdown_paths: dict[Path, Path] | None = None,
     source_markdown_path: Path | None = None,
+    heading_fragments: dict[Path, dict[str, str]] | None = None,
 ) -> str:
     """Parse HTML into a DOM tree, clean it, and convert to Markdown."""
     doc = JustHTML(html_content, sanitize=False)
@@ -263,6 +359,7 @@ def clean_and_convert(
             generated_html_files or set(),
             generated_markdown_paths,
             source_markdown_path,
+            heading_fragments,
         )
     anchor_placeholders = preserve_id_anchors(doc.root, anchor_ids)
     placeholders = replace_tables_and_images(doc.root)

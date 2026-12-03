@@ -537,21 +537,38 @@ async def test_generate_llmstxt_respects_linked_file_exclusions(
     html_dir.mkdir(parents=True)
     (html_dir / "index.html").write_text(
         """<html><body>
+<h2 id="source-heading">Source: Login & Setup</h2>
+<a href="#source-heading">Current section</a>
 <a href="guide.html#guide-section">Guide</a>
 <a href="legacy.htm#htm-section">Legacy guide</a>
+<a href="guide.html#fig-workflow">Figure</a>
+<a href="guide.html#ex-command">Example</a>
+<a href="guide.html#tbl-options">Table</a>
+<a href="guide.html#vle-server">Term</a>
+<a href="guide.html#dup-one">First duplicate</a>
+<a href="guide.html#dup-two">Second duplicate</a>
 <a href="rh-notes.html#release">Release notes</a>
 <a href="custom-license.html#license">License</a>
 <a href="missing.html#missing">Missing</a>
+<a href="/absolute/path.html#root">Root relative</a>
+<a href="https://example.test/absolute.html#external">Absolute</a>
+<a href="legacy.htm#image-antora">Antora image</a>
 </body></html>""",
         encoding="utf-8",
     )
     (html_dir / "guide.html").write_text(
-        '<html><body><section id="guide-section"><h1>Guide</h1></section>'
-        "</body></html>",
+        '<html><body><section id="guide-section"><h1>Guide: Start</h1></section>'
+        '<div class="figure" id="fig-workflow"><img alt="Workflow"></div>'
+        '<div class="example" id="ex-command"><pre>command</pre></div>'
+        '<div class="table" id="tbl-options"><p>Options</p></div>'
+        '<dl><dt id="vle-server">Server</dt><dd>Host</dd></dl>'
+        '<h2 id="dup-one">Duplicate</h2><h2 id="dup-two">Duplicate</h2>'
+        '<div id="id-1.3.4.3"><p>Generated noise</p></div></body></html>',
         encoding="utf-8",
     )
     (html_dir / "legacy.htm").write_text(
-        '<html><body><section id="htm-section"><h1>Legacy Guide</h1></section>'
+        '<html><body><h1 id="htm-section">Legacy Guide</h1>'
+        '<div class="imageblock" id="image-antora"><img alt="Image"></div>'
         "</body></html>",
         encoding="utf-8",
     )
@@ -577,15 +594,34 @@ async def test_generate_llmstxt_respects_linked_file_exclusions(
     markdown_dir = target_dir / "docs" / "en-us" / "sles" / "16.1" / "html"
     markdown = (markdown_dir / "index.md").read_text(encoding="utf-8")
     guide_markdown = (markdown_dir / "guide.md").read_text(encoding="utf-8")
-    assert "[Guide](guide.md#guide-section)" in markdown
-    assert "[Legacy guide](legacy.md#htm-section)" in markdown
+    assert "[Current section](#source-login-setup)" in markdown
+    assert "[Guide](guide.md#guide-start)" in markdown
+    assert "[Legacy guide](legacy.md#legacy-guide)" in markdown
+    assert "[Figure](guide.md#fig-workflow)" in markdown
+    assert "[Example](guide.md#ex-command)" in markdown
+    assert "[Table](guide.md#tbl-options)" in markdown
+    assert "[Term](guide.md#vle-server)" in markdown
+    assert "[First duplicate](guide.md#duplicate)" in markdown
+    assert "[Second duplicate](guide.md#duplicate-1)" in markdown
+    assert "[Antora image](legacy.md#image-antora)" in markdown
+    assert "[Root relative](/absolute/path.html#root)" in markdown
+    assert "[Absolute](https://example.test/absolute.html#external)" in markdown
     assert "Release notes" in markdown
     assert "License" in markdown
     assert "Missing" in markdown
     assert "rh-notes.html" not in markdown
     assert "custom-license.html" not in markdown
     assert "missing.html" not in markdown
-    assert '<a id="guide-section"></a>' in guide_markdown
+    assert '<a id="guide-section"></a>' not in guide_markdown
+    assert '<a id="fig-workflow"></a>' in guide_markdown
+    assert '<a id="ex-command"></a>' in guide_markdown
+    assert '<a id="tbl-options"></a>' in guide_markdown
+    assert '<a id="vle-server"></a>' in guide_markdown
+    assert (
+        '<a id="image-antora"></a>'
+        in (markdown_dir / "legacy.md").read_text(encoding="utf-8")
+    )
+    assert '<a id="id-1.3.4.3"></a>' not in guide_markdown
     assert not (markdown_dir / "rh-notes.md").exists()
     assert not (markdown_dir / "custom-license.md").exists()
 
@@ -904,8 +940,8 @@ async def test_generate_llmstxt_llms_result_dir_dyn_with_deliverable(
     index_markdown = md_index.read_text(encoding="utf-8")
     nested_markdown = md_nested.read_text(encoding="utf-8")
     assert "[Nested](sec/page.md#details)" in index_markdown
-    assert "[Same page](#top)" in index_markdown
-    assert "[Back](../index.md#top)" in nested_markdown
+    assert "[Same page](#compose)" in index_markdown
+    assert "[Back](../index.md#compose)" in nested_markdown
 
     assert "/docs/en-us/sles/16.1/SLES-compose/index.md" in index_html.read_text(
         encoding="utf-8"
