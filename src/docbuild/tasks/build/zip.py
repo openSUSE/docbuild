@@ -15,6 +15,7 @@ from lxml import etree  # type: ignore
 
 from ...exceptions import ZipArchiveError
 from ...models.doctype import Doctype
+from ...utils.concurrency import TaskFailedError, run_parallel
 from ..metadata.deliverables import get_deliverable_from_doctype
 from ..portal import parse_portal_config
 from ..publish import render_target_suffix
@@ -321,17 +322,39 @@ def create_zip_archive(target: ZipTarget, trusted_root: Path | None) -> Path:
     return target.zip_path
 
 
+async def create_zip_archive_in_thread(
+    target: ZipTarget, trusted_root: Path | None
+) -> Path:
+    """Run :func:`create_zip_archive` in a worker thread.
+
+    This way, the event loop is not blocked, and several archives can be
+    written at the same time.
+
+    :param target: The ZIP target to create the archive for.
+    :param trusted_root: The real path that all symlinks must stay below,
+        or ``None`` to follow symlinks to anywhere.
+    :return: The path of the new ZIP archive.
+    :raises ZipArchiveError: See :func:`create_zip_archive`.
+    """
+    return await asyncio.to_thread(create_zip_archive, target, trusted_root)
+
+
 async def process(
     main_portal_config: Path,
     target_base_dir: Path,
     target_dir_dyn: str,
     doctypes: Iterable[Doctype],
     follow_external_links: bool = False,
+    max_workers: int = 1,
 ) -> list[Path]:
     """Create the ZIP archives for all given doctypes.
 
     All builds are checked first. If one is missing, no archive is created.
     By default, all symlinks must stay below ``target_base_dir``.
+
+    Up to ``max_workers`` archives are created at the same time.
+    If an archive fails, the other archives are still created.
+    All errors are reported together at the end.
 
     :param main_portal_config: The path of the main portal config.
     :param target_base_dir: The base directory of the build output.
@@ -340,7 +363,9 @@ async def process(
     :param doctypes: The doctypes to create the archives for.
     :param follow_external_links: Also follow symlinks that point outside
         ``target_base_dir``.
-    :return: The paths of the new ZIP archives.
+    :param max_workers: The maximum number of archives that are created
+        at the same time.
+    :return: The paths of the new ZIP archives, sorted by path.
     :raises ZipArchiveError: If no deliverable enables a format of
         :data:`ZIP_FORMATS`, if a build is missing, if a link is broken,
         part of a loop or points outside ``target_base_dir`` without
@@ -365,7 +390,27 @@ async def process(
             + "\n".join(f"  {path}" for path in missing)
         )
 
-    return [
-        await asyncio.to_thread(create_zip_archive, target, trusted_root)
-        for target in targets
-    ]
+    created: list[Path] = []
+    failed: list[TaskFailedError[ZipTarget]] = []
+    async for result in run_parallel(
+        targets,
+        create_zip_archive_in_thread,
+        max_workers,
+        name="zip",
+        trusted_root=trusted_root,
+    ):
+        if isinstance(result, TaskFailedError):
+            failed.append(result)
+        else:
+            created.append(result)
+
+    failed.sort(key=lambda error: error.item.zip_path)
+    for error in failed:
+        if not isinstance(error.original_exception, ZipArchiveError):
+            raise error.original_exception
+    if failed:
+        raise ZipArchiveError(
+            "\n".join(str(error.original_exception) for error in failed)
+        )
+
+    return sorted(created)

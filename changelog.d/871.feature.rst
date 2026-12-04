@@ -1,0 +1,2 @@
+:command:`docbuild build zip` now creates several ZIP archives at the same time, up to ``max_workers`` from the app config.
+If an archive fails, the other archives are still created, and all errors are reported at the end.
