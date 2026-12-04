@@ -49,6 +49,7 @@ def factory_registry() -> RegistryDecorator:
 
     Example usage:
 
+    >>> from docbuild.config.xml.checks import CheckResult
     >>> register_check = factory_registry()
     >>> @register_check
     ... def check_example(

@@ -1,2 +1,2 @@
 Added :file:`src` to ``testpaths`` in :file:`.pytest.ini`, so pytest also runs the doctests in the source code.
-Fixed six doctests in :mod:`docbuild.models.doctype`, :mod:`docbuild.models.language`, :mod:`docbuild.utils.concurrency` and :mod:`docbuild.utils.paths` that did not match the current code.
+Fixed seven doctests in :mod:`docbuild.models.doctype`, :mod:`docbuild.models.language`, :mod:`docbuild.utils.concurrency`, :mod:`docbuild.utils.decorators` and :mod:`docbuild.utils.paths` that did not match the current code.
