@@ -17,6 +17,7 @@ from docbuild.tasks.build.llms.cleaners import (
 )
 from docbuild.tasks.build.llms.core import (
     clean_and_convert,
+    collect_fragment_targets,
     collect_link_fragments,
     detect_generator,
     get_cleaner,
@@ -378,6 +379,41 @@ def test_collect_link_fragments_ignores_cleaned_navigation(tmp_path: Path) -> No
     )
 
     assert fragments == {target_html.resolve(): {"real-target"}}
+
+
+@pytest.mark.parametrize("parsed", [False, True], ids=["html-string", "parsed-dom"])
+def test_antora_heading_ids_survive_conversion(tmp_path: Path, parsed: bool) -> None:
+    """Keep original heading IDs alongside rewritten Markdown links."""
+    html_file = tmp_path / "guide.html"
+    html_file.write_text(
+        """<html><head><meta name="generator" content="Antora 3.2.2"></head>
+<body><article class="doc">
+<h2 id="ollama"><a class="anchor" href="#ollama"></a>Configure Ollama provider</h2>
+<p><a href="#ollama">Configure Ollama</a></p>
+<h2 id="_prerequisites"><a class="anchor" href="#_prerequisites"></a>Prerequisites</h2>
+<h2 id="already-matches">Already matches</h2>
+<h2 id="duplicate-original">Already matches</h2>
+</article></body></html>""",
+        encoding="utf-8",
+    )
+    markdown_paths = {html_file.resolve(): Path("guide.md")}
+    fragments = collect_link_fragments([html_file], markdown_paths)
+    heading_fragments, anchor_ids = collect_fragment_targets([html_file], fragments)
+    html_content = html_file.read_text(encoding="utf-8")
+
+    markdown = clean_and_convert(
+        JustHTML(html_content, sanitize=False) if parsed else html_content,
+        source_html=html_file,
+        anchor_ids=anchor_ids.get(html_file.resolve(), set()),
+        generated_markdown_paths=markdown_paths,
+        heading_fragments=heading_fragments,
+    )
+
+    assert '<a id="ollama"></a>\n\n## Configure Ollama provider' in markdown
+    assert "[Configure Ollama](#configure-ollama-provider)" in markdown
+    assert '<a id="_prerequisites"></a>\n\n## Prerequisites' in markdown
+    assert '<a id="already-matches"></a>' not in markdown
+    assert '<a id="duplicate-original"></a>\n\n## Already matches' in markdown
 
 
 def test_gfm_heading_slug_preserves_consecutive_spaces() -> None:

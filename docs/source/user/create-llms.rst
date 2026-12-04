@@ -11,6 +11,8 @@ Why build Markdown files?
 -------------------------
 
 The command converts each built HTML page into a plain Markdown file that keeps only the content.
+Original HTML heading IDs remain available as anchors when they differ from Markdown heading slugs.
+Links between generated pages use Markdown heading slugs.
 It also writes an :file:`llms.txt` file, which is an index that points AI tools to all of these Markdown files.
 Each HTML page gets a ``<link rel="alternate" type="text/markdown">`` tag, so tools that read the HTML can find the Markdown version.
 

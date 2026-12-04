@@ -332,6 +332,12 @@ def clean_and_convert(
 
     # Mutate the DOM tree in place
     cleaner.clean(doc.root)
+    heading_slugs = collect_heading_slugs(doc.root)
+    preserved_ids = set(anchor_ids or ())
+    for heading in doc.query("h1, h2, h3, h4, h5, h6"):
+        heading_id = get_attrs(heading).get("id", "")
+        if heading_id and heading_id != heading_slugs[id(heading)]:
+            preserved_ids.add(heading_id)
     if source_html is not None:
         rewrite_html_links(
             doc.root,
@@ -339,7 +345,7 @@ def clean_and_convert(
             generated_markdown_paths,
             heading_fragments,
         )
-    anchor_placeholders = preserve_id_anchors(doc.root, anchor_ids)
+    anchor_placeholders = preserve_id_anchors(doc.root, preserved_ids)
     placeholders = replace_tables_and_images(doc.root)
 
     md: str = doc.to_markdown()
