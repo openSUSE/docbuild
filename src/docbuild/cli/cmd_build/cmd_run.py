@@ -191,6 +191,8 @@ def run(  # noqa: C901
             build_llmstxt=env.build.build_llmstxt,
             llmstxt_dir=env.paths.llmstxt_dir,
             llms_result_dir_dyn=env.paths.llms_result_dir_dyn,
+            llms_exclude=env.llms.exclude,
+            llms_exclude_extra=env.llms.exclude_extra,
         )
 
     t = None

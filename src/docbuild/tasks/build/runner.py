@@ -92,6 +92,8 @@ async def process_single_deliverable(
     llmstxt_dir: str = "docs",
     rsync_options: RsyncOptions | None = None,
     llms_result_dir_dyn: str | None = None,
+    llms_exclude: list[str] | None = None,
+    llms_exclude_extra: list[str] | None = None,
 ) -> tuple[bool, Deliverable]:
     """Build and sync formats for a single deliverable using an existing worktree."""
     safe_id = deliverable.make_safe_name(deliverable.full_id)
@@ -144,6 +146,8 @@ async def process_single_deliverable(
                             build_llmstxt=build_llmstxt,
                             llmstxt_dir=llmstxt_dir,
                             html_dir=target_dest,
+                            llms_exclude=llms_exclude,
+                            llms_exclude_extra=llms_exclude_extra,
                             llms_result_dir_dyn=llms_result_dir_dyn,
                             target_dir_dyn=target_dir_dyn,
                         )
@@ -190,6 +194,8 @@ async def process_doctype(
     llmstxt_dir: str = "docs",
     rsync_options: RsyncOptions | None = None,
     llms_result_dir_dyn: str | None = None,
+    llms_exclude: list[str] | None = None,
+    llms_exclude_extra: list[str] | None = None,
 ) -> list[Deliverable]:
     """Process a doctype and build its deliverables using grouped aiostream pipelines.
 
@@ -241,6 +247,8 @@ async def process_doctype(
                     llmstxt_dir,
                     rsync_options=rsync_options,
                     llms_result_dir_dyn=llms_result_dir_dyn,
+                    llms_exclude=llms_exclude,
+                    llms_exclude_extra=llms_exclude_extra,
                 )
                 if item and not success:
                     item.fail()
@@ -271,6 +279,8 @@ async def process(
     llmstxt_dir: str = "docs",
     rsync_options: RsyncOptions | None = None,
     llms_result_dir_dyn: str | None = None,
+    llms_exclude: list[str] | None = None,
+    llms_exclude_extra: list[str] | None = None,
 ) -> int:
     """Execute the build task pipeline."""
     root = await parse_portal_config(main_portal_config)
@@ -307,6 +317,8 @@ async def process(
                     llmstxt_dir=llmstxt_dir,
                     rsync_options=rsync_options,
                     llms_result_dir_dyn=llms_result_dir_dyn,
+                    llms_exclude=llms_exclude,
+                    llms_exclude_extra=llms_exclude_extra,
                 )
             except NoDeliverablesError:
                 unmatched.append(dt)

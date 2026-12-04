@@ -17,8 +17,10 @@ from docbuild.tasks.build.llms.cleaners import (
 )
 from docbuild.tasks.build.llms.core import (
     clean_and_convert,
+    collect_link_fragments,
     detect_generator,
     get_cleaner,
+    gfm_heading_slug,
     inject_llms_links,
     is_main_html_doc,
 )
@@ -290,6 +292,99 @@ def test_clean_and_convert_full_flow() -> None:
     assert "Toolbar" not in md
 
 
+def test_clean_and_convert_rewrites_html_links_and_preserves_ids(
+    tmp_path: Path,
+) -> None:
+    """Rewrite generated targets and preserve fragment anchors in Markdown."""
+    html_dir = tmp_path / "html"
+    source_html = html_dir / "guide" / "index.html"
+    generated_target = html_dir / "reference" / "example.html"
+    html = """<html><body id="body-id">
+<p><a href="../reference/example.html?view=full#example-id">Example</a></p>
+<p><a href="../ignored/rh-notes.html#license">Release notes</a></p>
+<p><a href="./index.html#body-id">Same page</a></p>
+<p><a href="https://docs.example.test/other.html#topic">External</a></p>
+<p><a href="#body-id">Whole document</a></p>
+<section id="section-id"><h2>Section</h2></section>
+<div id="example-id"><h2>Example target</h2></div>
+<a id="empty-target"></a>
+</body></html>"""
+
+    md = clean_and_convert(
+        html,
+        source_html=source_html,
+        anchor_ids={"body-id", "example-id", "section-id", "empty-target"},
+        generated_markdown_paths={
+            generated_target.resolve(): Path(
+                "en-us/sles/16.0/llms/reference/example.md"
+            ),
+            source_html.resolve(): Path(
+                "en-us/sles/16.0/llms/guide/index.md"
+            ),
+        },
+    )
+
+    assert "[Example](../reference/example.md?view=full#example-id)" in md
+    assert "Release notes" in md
+    assert "rh-notes.html" not in md
+    assert "[Same page](#body-id)" in md
+    assert "[External](https://docs.example.test/other.html#topic)" in md
+    assert "[Whole document](#body-id)" in md
+    assert '<a id="body-id"></a>' in md
+    assert '<a id="section-id"></a>' in md
+    assert '<a id="example-id"></a>' in md
+    assert '<a id="empty-target"></a>' in md
+
+
+def test_clean_and_convert_keeps_block_anchor_separate() -> None:
+    """Keep anchors before block elements from joining Markdown syntax."""
+    html = """<html><body>
+<section id="section-id"><h2>Section</h2></section>
+<div class="table" id="table-id"><table><tr><th>A</th></tr></table></div>
+<dl><dt id="term-id">Server</dt><dd>Host</dd></dl>
+</body></html>"""
+
+    md = clean_and_convert(
+        html,
+        anchor_ids={"section-id", "table-id", "term-id"},
+    )
+
+    assert '<a id="section-id"></a>\n\n## Section' in md
+    assert '<a id="table-id"></a>\n\n| A |' in md
+    assert '<a id="term-id"></a>\n\nServer' in md
+
+
+def test_collect_link_fragments_ignores_cleaned_navigation(tmp_path: Path) -> None:
+    """Do not collect fragments that survive only in removed navigation."""
+    source_html = tmp_path / "index.html"
+    target_html = tmp_path / "guide.html"
+    source_html.write_text(
+        """<html><head><meta name="generator" content="DAPS 4.0"></head>
+<body><main id="_content"><nav><a href="guide.html#nav-target">Nav</a></nav>
+<article class="documentation"><section class="article"><a href="guide.html#real-target">Real</a></section></article></main>
+<aside><a href="guide.html#aside-target">Aside</a></aside></body></html>""",
+        encoding="utf-8",
+    )
+    target_html.write_text("<html><body><h2>Guide</h2></body></html>", encoding="utf-8")
+    generated_paths = {
+        source_html.resolve(): source_html.with_suffix(".md"),
+        target_html.resolve(): target_html.with_suffix(".md"),
+    }
+
+    fragments = collect_link_fragments(
+        [source_html],
+        generated_paths,
+        main_files={"index.html"},
+    )
+
+    assert fragments == {target_html.resolve(): {"real-target"}}
+
+
+def test_gfm_heading_slug_preserves_consecutive_spaces() -> None:
+    """Preserve repeated whitespace as repeated hyphens in GFM slugs."""
+    assert gfm_heading_slug("Source: Login & Setup") == "source-login--setup"
+
+
 def test_main_page_keeps_in_article_toc_and_strips_sidebars() -> None:
     """Keep main-page TOC links for routing while stripping navigation sidebars."""
     html = """<!DOCTYPE html>
@@ -464,8 +559,15 @@ async def test_generate_llmstxt_preserves_toc_on_index_and_subdeliverables(
     )
 
     md_base = tmp_path / llms_rel / "en-us/sles/15-SP7/html/SLES-all"
-    assert "[Deployment Guide](book-deployment.html)" in (md_base / "index.md").read_text(encoding="utf-8")
-    assert "[Installation steps](cha-install.html)" in (md_base / "book-deployment.md").read_text(encoding="utf-8")
+    assert "[Deployment Guide](book-deployment.md)" in (
+        md_base / "index.md"
+    ).read_text(encoding="utf-8")
+    assert "Installation steps" in (md_base / "book-deployment.md").read_text(
+        encoding="utf-8"
+    )
+    assert "cha-install.html" not in (md_base / "book-deployment.md").read_text(
+        encoding="utf-8"
+    )
     assert "[Planning](cha-planning.md)" not in (md_base / "part-prep.md").read_text(encoding="utf-8")
     assert "[Planning](cha-planning.html)" not in (md_base / "part-prep.md").read_text(encoding="utf-8")
 
@@ -507,8 +609,8 @@ def test_category_titles_across_languages_and_fallbacks() -> None:
     en_titles = deliverable.xml.category_titles(lang="en-us")
     de_titles = deliverable.xml.category_titles(lang="de-de")
 
-    assert en_titles == ["Rancher", "Operations", "cat.unknown"]
-    assert de_titles == ["Rancher (DE)", "Operations", "cat.unknown"]
+    assert en_titles == ["Rancher", "Operations"]
+    assert de_titles == ["Rancher (DE)", "Operations"]
 
 
 def test_clean_and_convert_heading_anchors_and_list_spacing() -> None:
