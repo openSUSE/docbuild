@@ -37,6 +37,15 @@ Pass one or more doctypes, or use ``--all`` for all supported docsets in all lan
 
 You cannot use doctypes and ``--all`` together.
 
+The command creates several archives at the same time.
+The ``max_workers`` setting of the app config sets the limit.
+You can change it with the global ``--workers`` option:
+
+.. code-block:: console
+   :caption: Create up to four ZIP archives at the same time
+
+   $ docbuild --workers 4 build zip --all
+
 What the archive contains
 -------------------------
 
@@ -75,3 +84,8 @@ If your build output links to files outside on purpose, add them with ``--follow
    :caption: Create the ZIP archive and follow symlinks to outside files
 
    $ docbuild build zip --follow-external-links sles/16.0/en-us
+
+The archives do not depend on each other.
+If one archive fails, for example because of a broken symlink, the command still creates the other archives.
+At the end, it lists all errors and exits with an error.
+An older archive of the failed docset is kept.
