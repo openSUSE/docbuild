@@ -1,0 +1,1 @@
+Generate LLM Markdown from prebuilt HTML The command :command:`docbuild build llms` previously searched only target HTML. Scan prebuilt directories too, write Markdown under the shared target, and prefer prebuilts on output collisions.
