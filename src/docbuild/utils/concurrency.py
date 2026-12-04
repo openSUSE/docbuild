@@ -297,7 +297,6 @@ async def run_parallel[T, R, **P](
         original exceptions being raised.
 
     Example:
-        >>> import asyncio
         >>> async def collect(worker_fn):
         ...     results = []
         ...     async for result in run_parallel(range(3), worker_fn, limit=2):
