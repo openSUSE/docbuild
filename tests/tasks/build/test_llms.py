@@ -17,8 +17,10 @@ from docbuild.tasks.build.llms.cleaners import (
 )
 from docbuild.tasks.build.llms.core import (
     clean_and_convert,
+    collect_link_fragments,
     detect_generator,
     get_cleaner,
+    gfm_heading_slug,
     inject_llms_links,
     is_main_html_doc,
 )
@@ -332,6 +334,55 @@ def test_clean_and_convert_rewrites_html_links_and_preserves_ids(
     assert '<a id="section-id"></a>' in md
     assert '<a id="example-id"></a>' in md
     assert '<a id="empty-target"></a>' in md
+
+
+def test_clean_and_convert_keeps_block_anchor_separate() -> None:
+    """Keep anchors before block elements from joining Markdown syntax."""
+    html = """<html><body>
+<section id="section-id"><h2>Section</h2></section>
+<div class="table" id="table-id"><table><tr><th>A</th></tr></table></div>
+<dl><dt id="term-id">Server</dt><dd>Host</dd></dl>
+</body></html>"""
+
+    md = clean_and_convert(
+        html,
+        anchor_ids={"section-id", "table-id", "term-id"},
+    )
+
+    assert '<a id="section-id"></a>\n\n## Section' in md
+    assert '<a id="table-id"></a>\n\n| A |' in md
+    assert '<a id="term-id"></a>\n\nServer' in md
+
+
+def test_collect_link_fragments_ignores_cleaned_navigation(tmp_path: Path) -> None:
+    """Do not collect fragments that survive only in removed navigation."""
+    source_html = tmp_path / "index.html"
+    target_html = tmp_path / "guide.html"
+    source_html.write_text(
+        """<html><head><meta name="generator" content="DAPS 4.0"></head>
+<body><main id="_content"><nav><a href="guide.html#nav-target">Nav</a></nav>
+<article class="documentation"><section class="article"><a href="guide.html#real-target">Real</a></section></article></main>
+<aside><a href="guide.html#aside-target">Aside</a></aside></body></html>""",
+        encoding="utf-8",
+    )
+    target_html.write_text("<html><body><h2>Guide</h2></body></html>", encoding="utf-8")
+    generated_paths = {
+        source_html.resolve(): source_html.with_suffix(".md"),
+        target_html.resolve(): target_html.with_suffix(".md"),
+    }
+
+    fragments = collect_link_fragments(
+        [source_html],
+        generated_paths,
+        main_files={"index.html"},
+    )
+
+    assert fragments == {target_html.resolve(): {"real-target"}}
+
+
+def test_gfm_heading_slug_preserves_consecutive_spaces() -> None:
+    """Preserve repeated whitespace as repeated hyphens in GFM slugs."""
+    assert gfm_heading_slug("Source: Login & Setup") == "source-login--setup"
 
 
 def test_main_page_keeps_in_article_toc_and_strips_sidebars() -> None:

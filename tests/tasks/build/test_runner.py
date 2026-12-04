@@ -600,7 +600,7 @@ async def test_generate_llmstxt_rewrites_heading_links(
     """Rewrite heading IDs to GFM slugs within and across generated pages."""
     index_file, _, _ = generated_link_markdowns
     markdown = index_file.read_text(encoding="utf-8")
-    assert "[Current section](#source-login-setup)" in markdown
+    assert "[Current section](#source-login--setup)" in markdown
     assert "[Guide](guide.md#guide-start)" in markdown
     assert "[Legacy guide](legacy.md#legacy-guide)" in markdown
     assert "[First duplicate](guide.md#duplicate)" in markdown

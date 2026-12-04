@@ -161,7 +161,9 @@ def rewrite_html_links(
 
 
 def collect_link_fragments(
-    html_files: list[Path], generated_markdown_paths: dict[Path, Path]
+    html_files: list[Path],
+    generated_markdown_paths: dict[Path, Path],
+    main_files: set[str] | None = None,
 ) -> dict[Path, set[str]]:
     """Collect fragments referenced by relative links to generated HTML pages."""
     fragments: dict[Path, set[str]] = {}
@@ -169,6 +171,12 @@ def collect_link_fragments(
     for source_html in html_files:
         source_path = source_html.resolve()
         doc = JustHTML(source_html.read_text(encoding="utf-8"), sanitize=False)
+        keep_toc = (
+            source_html.name == "index.html"
+            or (main_files is not None and source_html.name in main_files)
+            or is_main_html_doc(doc)
+        )
+        get_cleaner(doc, keep_toc=keep_toc).clean(doc.root)
         for link in doc.query("a"):
             href = get_attrs(link).get("href", "")
             parsed = urlsplit(href)
@@ -203,7 +211,7 @@ def gfm_heading_slug(text: str) -> str:
         for char in text.strip().lower()
         if char.isalnum() or char in {"-", "_"} or char.isspace()
     )
-    return re.sub(r"\s+", "-", filtered)
+    return re.sub(r"\s", "-", filtered)
 
 
 def collect_heading_slugs(root: NodeType) -> dict[int, str]:
@@ -253,7 +261,9 @@ def classify_fragment_nodes(
 
 
 def collect_fragment_targets(
-    html_files: list[Path], referenced_fragments: dict[Path, set[str]]
+    html_files: list[Path],
+    referenced_fragments: dict[Path, set[str]],
+    main_files: set[str] | None = None,
 ) -> tuple[dict[Path, dict[str, str]], dict[Path, set[str]]]:
     """Classify referenced IDs as GFM heading slugs or explicit anchors."""
     heading_fragments: dict[Path, dict[str, str]] = {}
@@ -266,7 +276,12 @@ def collect_fragment_targets(
             continue
 
         doc = JustHTML(html_file.read_text(encoding="utf-8"), sanitize=False)
-        get_cleaner(doc).clean(doc.root)
+        keep_toc = (
+            html_file.name == "index.html"
+            or (main_files is not None and html_file.name in main_files)
+            or is_main_html_doc(doc)
+        )
+        get_cleaner(doc, keep_toc=keep_toc).clean(doc.root)
         file_heading_fragments, file_anchor_ids = classify_fragment_nodes(
             doc.root, referenced, collect_heading_slugs(doc.root)
         )

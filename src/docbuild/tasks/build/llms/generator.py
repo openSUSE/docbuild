@@ -563,10 +563,10 @@ async def generate_llmstxt(
             target_dir_dyn,
         )
         referenced_fragments = collect_link_fragments(
-            html_files, generated_markdown_paths
+            html_files, generated_markdown_paths, main_files=main_files
         )
         heading_fragments, anchor_ids = collect_fragment_targets(
-            html_files, referenced_fragments
+            html_files, referenced_fragments, main_files=main_files
         )
 
         async def process_file(html_file: Path) -> str | None:

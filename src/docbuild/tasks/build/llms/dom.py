@@ -6,6 +6,40 @@ import re
 from justhtml.dom import Element, Node, NodeType, Text
 
 GFM_ADMONITION_TYPES = {"note", "tip", "important", "warning", "caution"}
+BLOCK_ELEMENTS = frozenset(
+    {
+        "address",
+        "article",
+        "aside",
+        "blockquote",
+        "div",
+        "dl",
+        "dt",
+        "dd",
+        "fieldset",
+        "figcaption",
+        "figure",
+        "footer",
+        "form",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "header",
+        "hr",
+        "li",
+        "main",
+        "nav",
+        "ol",
+        "p",
+        "pre",
+        "section",
+        "table",
+        "ul",
+    }
+)
 
 
 def get_attrs(node: NodeType) -> dict[str, str]:
@@ -57,7 +91,11 @@ def preserve_node_id_anchor(
     if node_id in target_ids:
         key = f"DOCBUILDMDANCHOR{counter}END"
         counter += 1
-        marker = Text(key)
+        if child.name.lower() in BLOCK_ELEMENTS:
+            marker = Element("p", {}, "html")
+            marker.append_child(Text(key))
+        else:
+            marker = Text(key)
         marker.parent = parent
         children.insert(children.index(child), marker)
         placeholders[key] = f'<a id="{escape(node_id, quote=True)}"></a>'
