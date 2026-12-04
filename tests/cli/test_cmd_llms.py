@@ -353,6 +353,65 @@ def test_llms_all_includes_prebuilt_with_dynamic_output(
     assert index.count("/docs/en-us/cloudnative/rancher-ai/latest/en/index.md") == 1
 
 
+def test_llms_all_resolves_fragments_across_prebuilt_and_target(
+    tmp_path: Path,
+) -> None:
+    """Resolve target references using the colliding prebuilt page's fragments."""
+    target = tmp_path / "target"
+    target_collision = target / "en-us/cloudnative/rancher-ai/latest/en/index.html"
+    target_collision.parent.mkdir(parents=True)
+    target_collision.write_text(
+        "<html><body><main><h1>Target copy</h1></main></body></html>",
+        encoding="utf-8",
+    )
+    target_only = target / "en-us/sles/16.1/html/guide/index.html"
+    target_only.parent.mkdir(parents=True)
+    target_only.write_text(
+        """<html><body><main><h1>Target guide</h1>
+        <p><a href="../../../../cloudnative/rancher-ai/latest/en/index.html#old-section">Section</a></p>
+        <p><a href="../../../../cloudnative/rancher-ai/latest/en/index.html#explicit-anchor">Anchor</a></p>
+        </main></body></html>""",
+        encoding="utf-8",
+    )
+    prebuilt = tmp_path / "prebuilt/en-us/cloudnative/rancher-ai/latest/en/index.html"
+    prebuilt.parent.mkdir(parents=True)
+    prebuilt.write_text(
+        """<html><body><main>
+        <section id="old-section"><h2>Canonical Section</h2></section>
+        <div id="explicit-anchor"><p>Anchor target.</p></div>
+        </main></body></html>""",
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(
+        cli,
+        [
+            "-C", f"paths.target.target_base_dir={target}",
+            "-C", f"paths.prebuilt_dir={tmp_path / 'prebuilt'}",
+            "-C", "paths.llms_result_dir_dyn={{lang}}/{{product}}/{{docset}}",
+            "build", "llms", "--all",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    target_markdown = (target / "docs/en-us/sles/16.1/guide/index.md").read_text(
+        encoding="utf-8"
+    )
+    assert (
+        "[Section](../../../cloudnative/rancher-ai/latest/en/index.md"
+        "#canonical-section)" in target_markdown
+    )
+    assert (
+        "[Anchor](../../../cloudnative/rancher-ai/latest/en/index.md"
+        "#explicit-anchor)" in target_markdown
+    )
+    prebuilt_markdown = (
+        target / "docs/en-us/cloudnative/rancher-ai/latest/en/index.md"
+    ).read_text(encoding="utf-8")
+    assert '<a id="explicit-anchor"></a>' in prebuilt_markdown
+    assert "# Target copy" not in prebuilt_markdown
+
+
 def test_llms_prebuilt_only_doctype_with_wildcard(tmp_path: Path) -> None:
     """Match wildcard docsets and do not warn when only prebuilts exist."""
     target = tmp_path / "target"

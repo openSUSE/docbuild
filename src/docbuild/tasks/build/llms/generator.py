@@ -1,6 +1,7 @@
 """Orchestrator for generating LLMs Markdown from HTML builds."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 import fnmatch
 import json
 import logging
@@ -30,6 +31,14 @@ from docbuild.tasks.build.llms.dom import get_attrs
 from docbuild.utils.merge import merge_and_deduplicate_lists
 
 log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class LinkContext:
+    """Cross-source fragments for generated Markdown links."""
+
+    heading_fragments: dict[Path, dict[str, str]]
+    anchor_ids: dict[Path, set[str]]
 
 
 EXPECTED_LD_FIELDS = tuple(
@@ -559,6 +568,26 @@ def link_reserved_html_files(
         html_file.write_text(updated, encoding="utf-8")
 
 
+def collect_fragment_data(
+    html_files: list[Path],
+    generated_markdown_paths: dict[Path, Path],
+    main_files: set[str],
+    link_context: LinkContext | None = None,
+) -> tuple[dict[Path, dict[str, str]], dict[Path, set[str]]]:
+    """Collect local and cross-source heading fragments and explicit anchors."""
+    referenced_fragments = collect_link_fragments(
+        html_files, generated_markdown_paths, main_files=main_files
+    )
+    heading_fragments, anchor_ids = collect_fragment_targets(
+        html_files, referenced_fragments, main_files=main_files
+    )
+    if link_context is not None:
+        heading_fragments.update(link_context.heading_fragments)
+        for source_path, target_ids in link_context.anchor_ids.items():
+            anchor_ids.setdefault(source_path, set()).update(target_ids)
+    return heading_fragments, anchor_ids
+
+
 async def generate_llmstxt(
     deliverable: Deliverable,
     target_base_dir: Path | str,
@@ -574,12 +603,14 @@ async def generate_llmstxt(
     source_base_dir: Path | None = None,
     reserved_output_paths: set[Path] | None = None,
     generated_output_paths: set[Path] | None = None,
+    link_context: LinkContext | None = None,
 ) -> None:
     """Generate Markdown and llms.txt files from the HTML output directory.
 
     :param source_base_dir: Prebuilt source root, or ``None`` for target HTML.
     :param reserved_output_paths: Markdown paths already produced by prebuilts.
     :param generated_output_paths: Set updated with generated Markdown paths.
+    :param link_context: Cross-source links and fragments for retroactive runs.
     """
     if not build_llmstxt:
         log.debug("Skipping llms.txt generation, disabled by configuration.")
@@ -631,7 +662,7 @@ async def generate_llmstxt(
         html_files = collect_html_files(scan_dir, exclude_patterns)
 
         main_files = resolve_main_html_files(deliverable, html_files=html_files)
-        generated_markdown_paths = resolve_generated_markdown_paths(
+        local_markdown_paths = resolve_generated_markdown_paths(
             html_files,
             scan_dir,
             deliverable_route,
@@ -641,20 +672,23 @@ async def generate_llmstxt(
             prebuilt=source_base_dir is not None,
         )
         selected_files = exclude_reserved_outputs(
-            html_files, generated_markdown_paths, reserved_output_paths
+            html_files, local_markdown_paths, reserved_output_paths
         )
         link_reserved_html_files(
-            html_files, generated_markdown_paths, reserved_output_paths,
-            llms_route_prefix, only_md,
+            html_files,
+            local_markdown_paths,
+            reserved_output_paths,
+            llms_route_prefix,
+            only_md,
         )
         if html_files and not selected_files:
             return
         html_files = selected_files
-        referenced_fragments = collect_link_fragments(
-            html_files, generated_markdown_paths, main_files=main_files
-        )
-        heading_fragments, anchor_ids = collect_fragment_targets(
-            html_files, referenced_fragments, main_files=main_files
+        heading_fragments, anchor_ids = collect_fragment_data(
+            html_files,
+            local_markdown_paths,
+            main_files,
+            link_context,
         )
 
         async def process_file(html_file: Path) -> str | None:
@@ -673,7 +707,7 @@ async def generate_llmstxt(
                 catalog=catalog,
                 main_files=main_files,
                 anchor_ids=anchor_ids.get(html_file.resolve(), set()),
-                generated_markdown_paths=generated_markdown_paths,
+                generated_markdown_paths=local_markdown_paths,
                 heading_fragments=heading_fragments,
                 prebuilt=source_base_dir is not None,
             )
@@ -688,7 +722,7 @@ async def generate_llmstxt(
                     index_lines.append(result)
 
         if generated_output_paths is not None:
-            generated_output_paths.update(generated_markdown_paths.values())
+            generated_output_paths.update(local_markdown_paths.values())
 
         global_llms_txt = llms_dest / "llms.txt"
         with open(global_llms_txt, "a", encoding="utf-8") as f:

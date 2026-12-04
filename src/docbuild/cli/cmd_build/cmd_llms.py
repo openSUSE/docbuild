@@ -1,6 +1,8 @@
 """CLI command to retroactively generate Markdown and llms.txt files."""
 
 import asyncio
+from collections import defaultdict
+from collections.abc import Sequence
 from itertools import product
 import logging
 from pathlib import Path
@@ -10,7 +12,18 @@ import click
 
 from ...config.app import normalize_runtime_placeholders
 from ...models.doctype import Doctype
-from ...tasks.build.llms.generator import generate_llmstxt
+from ...tasks.build.llms.core import (
+    collect_fragment_targets,
+    collect_link_fragments,
+)
+from ...tasks.build.llms.generator import (
+    LinkContext,
+    collect_html_files,
+    generate_llmstxt,
+    resolve_generated_markdown_paths,
+    resolve_main_html_files,
+)
+from ...utils.merge import merge_and_deduplicate_lists
 from ..callback import validate_doctypes
 from ..completion import complete_doctypes
 from ..context import DocBuildContext
@@ -132,6 +145,7 @@ def _run_llmstxt_for_target(
     source_base: Path | None = None,
     reserved_output_paths: set[Path] | None = None,
     generated_output_paths: set[Path] | None = None,
+    link_context: LinkContext | None = None,
 ) -> None:
     """Run generate_llmstxt for a single resolved target directory."""
     envconfig = context.envconfig
@@ -152,7 +166,100 @@ def _run_llmstxt_for_target(
             source_base_dir=source_base,
             reserved_output_paths=reserved_output_paths,
             generated_output_paths=generated_output_paths,
+            link_context=link_context,
         )
+    )
+
+
+def collect_references_by_winner(
+    target_records: Sequence[tuple[list[Path], dict[Path, Path], set[str]]],
+    target_markdown_paths: dict[Path, Path],
+    prebuilt_by_output: dict[Path, Path],
+) -> tuple[defaultdict[Path, set[str]], dict[Path, Path]]:
+    """Collect target references to paths whose Markdown output is prebuilt."""
+    references_by_winner: defaultdict[Path, set[str]] = defaultdict(set)
+    target_aliases: dict[Path, Path] = {}
+    for html_files, _, main_files in target_records:
+        references = collect_link_fragments(
+            html_files, target_markdown_paths, main_files=main_files
+        )
+        for target_path, fragments in references.items():
+            markdown_path = target_markdown_paths[target_path]
+            winner = prebuilt_by_output.get(markdown_path)
+            if winner is not None:
+                references_by_winner[winner].update(fragments)
+                target_aliases[target_path] = winner
+    return references_by_winner, target_aliases
+
+
+def prepare_link_context(
+    context: DocBuildContext,
+    target_base: Path,
+    sources: Sequence[tuple[Path, Path | None]],
+) -> LinkContext:
+    """Collect cross-source links against the page that wins each output path."""
+    envconfig = context.envconfig
+    assert envconfig is not None
+    exclude_patterns = merge_and_deduplicate_lists(
+        envconfig.llms.exclude, envconfig.llms.exclude_extra
+    )
+
+    prebuilt_records: list[tuple[list[Path], dict[Path, Path], set[str]]] = []
+    target_records: list[tuple[list[Path], dict[Path, Path], set[str]]] = []
+    for scan_dir, source_base in sources:
+        html_files = collect_html_files(scan_dir, exclude_patterns)
+        deliverable = _DummyDeliverable(scan_dir)
+        source_root = source_base if source_base is not None else target_base
+        deliverable_route = str(scan_dir.relative_to(source_root))
+        markdown_paths = resolve_generated_markdown_paths(
+            html_files,
+            scan_dir,
+            deliverable_route,
+            deliverable,  # type: ignore[arg-type]
+            envconfig.paths.llms_result_dir_dyn,
+            envconfig.paths.target.target_dir_dyn,
+            prebuilt=source_base is not None,
+        )
+        main_files = resolve_main_html_files(
+            deliverable, html_files  # type: ignore[arg-type]
+        )
+        records = prebuilt_records if source_base is not None else target_records
+        records.append((html_files, markdown_paths, main_files))
+
+    prebuilt_by_output: dict[Path, Path] = {}
+    target_markdown_paths: dict[Path, Path] = {}
+    main_files_by_source: dict[Path, set[str]] = {}
+    for _, markdown_paths, main_files in prebuilt_records:
+        for source_path, markdown_path in markdown_paths.items():
+            main_files_by_source[source_path] = main_files
+            prebuilt_by_output[markdown_path] = source_path
+    for _, markdown_paths, _ in target_records:
+        target_markdown_paths.update(markdown_paths)
+
+    references_by_winner, target_aliases = collect_references_by_winner(
+        target_records,
+        target_markdown_paths,
+        prebuilt_by_output,
+    )
+
+    heading_fragments: dict[Path, dict[str, str]] = {}
+    anchor_ids: dict[Path, set[str]] = {}
+    for winner, references in references_by_winner.items():
+        file_headings, file_anchors = collect_fragment_targets(
+            [winner],
+            {winner: references},
+            main_files=main_files_by_source[winner],
+        )
+        heading_fragments.update(file_headings)
+        anchor_ids.update(file_anchors)
+
+    heading_fragments_by_alias = {
+        source_path: heading_fragments.get(winner, {})
+        for source_path, winner in target_aliases.items()
+    }
+    return LinkContext(
+        heading_fragments=heading_fragments_by_alias,
+        anchor_ids=anchor_ids,
     )
 
 
@@ -245,6 +352,11 @@ def llms(context: DocBuildContext, doctypes: tuple[Doctype, ...], all_docs: bool
             [(path, prebuilt_base) for path in sorted(prebuilts_to_process)]
             + [(path, None) for path in sorted(targets_to_process)]
         )
+        link_context = (
+            prepare_link_context(context, target_base, sources)
+            if prebuilts_to_process and targets_to_process
+            else None
+        )
         for target_dest, source_base in sources:
             msg = f"Starting retroactive LLMs generation in: {target_dest}"
             log.info(msg)
@@ -259,6 +371,7 @@ def llms(context: DocBuildContext, doctypes: tuple[Doctype, ...], all_docs: bool
                 source_base=source_base,
                 reserved_output_paths=prebuilt_outputs if source_base is None else None,
                 generated_output_paths=prebuilt_outputs if source_base is not None else None,
+                link_context=link_context,
             )
             completion_msg = f"Retroactive LLMs generation completed successfully for {target_dest.name}."
             log.info(completion_msg)
