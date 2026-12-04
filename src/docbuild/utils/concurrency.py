@@ -297,13 +297,16 @@ async def run_parallel[T, R, **P](
         original exceptions being raised.
 
     Example:
+        >>> import asyncio
+        >>> async def collect(worker_fn):
+        ...     results = []
+        ...     async for result in run_parallel(range(3), worker_fn, limit=2):
+        ...         results.append(result)
+        ...     return results
         >>> async def double(value: int) -> int:
         ...     return value * 2
-        >>> async for result in run_parallel(range(3), double, limit=2):
-        ...     print(result)
-        0
-        2
-        4
+        >>> sorted(asyncio.run(collect(double)))
+        [0, 2, 4]
 
     A failed item is returned as a :class:`TaskFailedError`:
 
@@ -311,15 +314,11 @@ async def run_parallel[T, R, **P](
         ...     if value == 2:
         ...         raise ValueError("invalid value")
         ...     return value * 2
-        >>> async for result in run_parallel(range(3), process, limit=2):
-        ...     if isinstance(result, TaskFailedError):
-        ...         print(result.item)
-        ...     else:
-        ...         print(result)
-        0
-        2
-        1
-        4
+        >>> results = asyncio.run(collect(process))
+        >>> sorted(result for result in results if not isinstance(result, TaskFailedError))
+        [0, 2]
+        >>> [result.item for result in results if isinstance(result, TaskFailedError)]
+        [2]
 
     """
     if limit <= 0:

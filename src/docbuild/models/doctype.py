@@ -36,7 +36,7 @@ class Doctype(BaseModel):
 
     >>> doctype = Doctype.from_str("sles/15-SP6@supported/en-us,de-de")
     >>> doctype.product
-    <Product.sles: 'sles'>
+    <Product.sles: 'SUSE Linux Enterprise Server'>
     >>> doctype.docset
     ['15-SP6']
     >>> doctype.lifecycle.name
@@ -184,7 +184,7 @@ class Doctype(BaseModel):
 
         >>> doctype = Doctype.from_str("sles/15-SP6,15-SP7/en-us,de-de")
         >>> [
-        ...     f"{item.product.value}/{item.docset[0]}/{item.langs[0].language}"
+        ...     f"{item.product.acronym}/{item.docset[0]}/{item.langs[0].language}"
         ...     for item in doctype.iter_doctypes()
         ... ]
         ['sles/15-SP6/de-de', 'sles/15-SP6/en-us', 'sles/15-SP7/de-de', 'sles/15-SP7/en-us']
@@ -323,12 +323,11 @@ class Doctype(BaseModel):
     def xpath(self: Self, absolute:bool=False) -> str:
         """Return an XPath expression for this Doctype to find all deliverables.
 
-        >>> result = Doctype.from_str("sles/15-SP6@supported/en-us,de-de").xpath(absolute=True)
+        >>> result = Doctype.from_str("sles/15-SP6@supported/en-us,de-de").xpath()
         >>> expected = (
-        ...     "//product[@xml:id='sles']/docset[@path='15-SP6']"
+        ...     "product[@xml:id='sles']/docset[@path='15-SP6']"
         ...     "[@lifecycle='supported']"
         ...     "/resources/locale[@lang='de-de' or @lang='en-us']"
-        ...     "/deliverable"
         ... )
         >>> result == expected
         True
