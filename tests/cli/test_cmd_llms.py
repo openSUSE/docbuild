@@ -392,3 +392,167 @@ def test_llms_default_file_exclusions(tmp_path: Path) -> None:
         md_name = Path(filename).with_suffix(".md").name
         assert not (md_dir / md_name).exists()
         assert md_name not in index_content
+
+
+def test_llms_doctype_processes_target_and_prebuilt(tmp_path: Path) -> None:
+    """Generate Markdown from both sources without selecting other doctypes."""
+    target = tmp_path / "target"
+    prebuilt = tmp_path / "prebuilt"
+    target_html = target / "en-us/cloudnative/rancher-ai/html/guide/index.html"
+    prebuilt_html = (
+        prebuilt / "en-us/cloudnative/rancher-ai/latest/en/introduction.html"
+    )
+    excluded = prebuilt_html.with_name("rh-ignore.html")
+    other = prebuilt / "en-us/cloudnative/rancher-manager/latest/en/index.html"
+    html = "<html><body><main><h1>Selected</h1></main></body></html>"
+    for path in (target_html, prebuilt_html, excluded, other):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(html, encoding="utf-8")
+
+    result = CliRunner().invoke(
+        cli,
+        [
+            "-C", f"paths.target.target_base_dir={target}",
+            "-C", f"paths.prebuilt_dir={prebuilt}",
+            "-C", "llms.exclude_extra=['rh-*.html']",
+            "build", "llms", "-m", "cloudnative/rancher-ai/en-us",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert (target / "docs/en-us/cloudnative/rancher-ai/html/guide/index.md").exists()
+    md_file = target / "docs/en-us/cloudnative/rancher-ai/latest/en/introduction.md"
+    assert "# Selected" in md_file.read_text(encoding="utf-8")
+    assert not md_file.with_name("rh-ignore.md").exists()
+    assert not (target / "docs/en-us/cloudnative/rancher-manager").exists()
+    assert prebuilt_html.read_text(encoding="utf-8") == html
+    index = (target / "docs/llms.txt").read_text(encoding="utf-8")
+    assert "/docs/en-us/cloudnative/rancher-ai/latest/en/introduction.md" in index
+    assert "No matching directories found" not in result.output
+
+
+@pytest.mark.parametrize("only_md", [False, True])
+def test_llms_all_includes_prebuilt_with_dynamic_output(
+    tmp_path: Path, only_md: bool
+) -> None:
+    """Prefer prebuilts when both sources resolve to the same Markdown path."""
+    target = tmp_path / "target"
+    duplicate = target / "en-us/cloudnative/rancher-ai/latest/en/index.html"
+    duplicate.parent.mkdir(parents=True)
+    duplicate.write_text(
+        "<html><body><main><h1>Target copy</h1></main></body></html>",
+        encoding="utf-8",
+    )
+    target_only = target / "en-us/sles/16.1/html/guide/index.html"
+    target_only.parent.mkdir(parents=True)
+    target_only.write_text(
+        "<html><body><main><h1>Target only</h1></main></body></html>",
+        encoding="utf-8",
+    )
+    prebuilt_html = (
+        tmp_path / "prebuilt/en-us/cloudnative/rancher-ai/latest/en/index.html"
+    )
+    prebuilt_html.parent.mkdir(parents=True)
+    prebuilt_html.write_text(
+        '<html><body><main><h1>Prebuilt</h1><a href="other.html">Other</a>'
+        "</main></body></html>",
+        encoding="utf-8",
+    )
+    prebuilt_html.with_name("other.html").write_text(
+        "<html><body><main><h1>Other</h1></main></body></html>",
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(
+        cli,
+        [
+            "-C", f"paths.target.target_base_dir={target}",
+            "-C", f"paths.prebuilt_dir={tmp_path / 'prebuilt'}",
+            "-C", "paths.llms_result_dir_dyn={{lang}}/{{product}}/{{docset}}",
+            "build", "llms", *(["-m"] if only_md else []), "--all",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    md_file = target / "docs/en-us/cloudnative/rancher-ai/latest/en/index.md"
+    markdown = md_file.read_text(encoding="utf-8")
+    assert "# Prebuilt" in markdown
+    assert "# Target copy" not in markdown
+    assert "other.md" in markdown
+    alternate_link = (
+        '<link rel="alternate" type="text/markdown" '
+        'href="/docs/en-us/cloudnative/rancher-ai/latest/en/index.md">'
+    )
+    assert (alternate_link in duplicate.read_text(encoding="utf-8")) is not only_md
+    assert (target / "docs/en-us/sles/16.1/guide/index.md").exists()
+    index = (target / "docs/llms.txt").read_text(encoding="utf-8")
+    assert index.count("/docs/en-us/cloudnative/rancher-ai/latest/en/index.md") == 1
+
+
+def test_llms_prebuilt_only_doctype_with_wildcard(tmp_path: Path) -> None:
+    """Match wildcard docsets and do not warn when only prebuilts exist."""
+    target = tmp_path / "target"
+    target.mkdir()
+    html_file = tmp_path / "prebuilt/en-us/cloudnative/rancher-ai/latest/en/index.html"
+    html_file.parent.mkdir(parents=True)
+    html_file.write_text(
+        "<html><head></head><body><main><h1>Prebuilt</h1></main></body></html>",
+        encoding="utf-8",
+    )
+
+    result = CliRunner().invoke(
+        cli,
+        [
+            "-C", f"paths.target.target_base_dir={target}",
+            "-C", f"paths.prebuilt_dir={tmp_path / 'prebuilt'}",
+            "build", "llms", "cloudnative/*/en-us",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert (target / "docs/en-us/cloudnative/rancher-ai/latest/en/index.md").exists()
+    assert "No matching directories found" not in result.output
+    assert '<link rel="alternate" type="text/markdown"' in html_file.read_text(
+        encoding="utf-8"
+    )
+
+
+def test_llms_all_rejects_overlapping_source_directories(tmp_path: Path) -> None:
+    """Avoid scanning the same source tree twice with different output paths."""
+    target = tmp_path / "target"
+    prebuilt = target / "prebuilt"
+    prebuilt.mkdir(parents=True)
+
+    result = CliRunner().invoke(
+        cli,
+        [
+            "-C", f"paths.target.target_base_dir={target}",
+            "-C", f"paths.prebuilt_dir={prebuilt}",
+            "build", "llms", "-m", "--all",
+        ],
+    )
+
+    assert result.exit_code == 1
+    assert "must not overlap" in result.output
+
+
+def test_llms_prebuilt_invalid_dynamic_path_fails(tmp_path: Path) -> None:
+    """Report malformed prebuilt paths rather than generating ambiguous output."""
+    target = tmp_path / "target"
+    target.mkdir()
+    prebuilt = tmp_path / "prebuilt"
+    prebuilt.mkdir()
+    (prebuilt / "index.html").write_text("<html></html>", encoding="utf-8")
+
+    result = CliRunner().invoke(
+        cli,
+        [
+            "-C", f"paths.target.target_base_dir={target}",
+            "-C", f"paths.prebuilt_dir={prebuilt}",
+            "-C", "paths.llms_result_dir_dyn={{lang}}/{{product}}/{{docset}}",
+            "build", "llms", "-m", "--all",
+        ],
+    )
+
+    assert result.exit_code == 1
+    assert "must start with LANG/PRODUCT/DOCSET" in result.output

@@ -279,6 +279,8 @@ def resolve_llms_output_rel_path(
     deliverable: Deliverable | None,
     llms_result_dir_dyn: str | None,
     target_dir_dyn: str | None = None,
+    *,
+    prebuilt: bool = False,
 ) -> Path:
     """Resolve the relative Markdown output path using ``llms_result_dir_dyn``.
 
@@ -288,6 +290,7 @@ def resolve_llms_output_rel_path(
     :param llms_result_dir_dyn: Dynamic output path template, or ``None`` to
         preserve ``source_rel_path``.
     :param target_dir_dyn: Target directory template used for the HTML build.
+    :param prebuilt: Whether the source uses the prebuilt directory layout.
     :returns: Resolved relative output path (retaining the ``.html`` suffix).
     """
     if llms_result_dir_dyn is None:
@@ -296,9 +299,19 @@ def resolve_llms_output_rel_path(
     xml_lang, xml_product, xml_docset, xml_deliverable = extract_xml_components(
         deliverable
     )
-    target_rel_dir, html_output_rel_path = split_html_rel_path(
-        source_rel_path, local_rel_path
-    )
+    if prebuilt:
+        parts = source_rel_path.parts
+        if len(parts) < 4:
+            raise ValueError(
+                f"Prebuilt HTML path must start with LANG/PRODUCT/DOCSET: {source_rel_path}"
+            )
+        target_rel_dir = Path(*parts[:3])
+        html_output_rel_path = Path(*parts[3:])
+        target_dir_dyn = "{{lang}}/{{product}}/{{docset}}"
+    else:
+        target_rel_dir, html_output_rel_path = split_html_rel_path(
+            source_rel_path, local_rel_path
+        )
     (
         path_lang,
         path_product,
@@ -387,6 +400,7 @@ async def process_single_html_file(
     anchor_ids: set[str] | None = None,
     generated_markdown_paths: dict[Path, Path] | None = None,
     heading_fragments: dict[Path, dict[str, str]] | None = None,
+    prebuilt: bool = False,
 ) -> str | None:
     """Process an HTML file to generate Markdown and update HTML with link tags."""
     if not html_file.exists():
@@ -406,6 +420,7 @@ async def process_single_html_file(
         deliverable,
         llms_result_dir_dyn,
         target_dir_dyn=target_dir_dyn,
+        prebuilt=prebuilt,
     )
 
     md_file = llms_dest / output_rel_path.with_suffix(".md")
@@ -496,6 +511,8 @@ def resolve_generated_markdown_paths(
     deliverable: Deliverable,
     llms_result_dir_dyn: str | None,
     target_dir_dyn: str | None,
+    *,
+    prebuilt: bool = False,
 ) -> dict[Path, Path]:
     """Map generated HTML files to their resolved Markdown output paths."""
     markdown_paths = {}
@@ -508,8 +525,66 @@ def resolve_generated_markdown_paths(
             deliverable,
             llms_result_dir_dyn,
             target_dir_dyn=target_dir_dyn,
+            prebuilt=prebuilt,
         ).with_suffix(".md")
     return markdown_paths
+
+
+def collect_html_files(scan_dir: Path, exclude_patterns: list[str]) -> list[Path]:
+    """Collect HTML files while applying filename exclusions."""
+    html_files = []
+    for file in scan_dir.rglob("*"):
+        if not file.is_file() or file.suffix.lower() not in {".html", ".htm"}:
+            continue
+        if any(fnmatch.fnmatch(file.name, p) for p in exclude_patterns):
+            log.debug("Skipping ignored file during LLM generation: %s", file)
+            continue
+        html_files.append(file)
+    return html_files
+
+
+def exclude_reserved_outputs(
+    html_files: list[Path],
+    markdown_paths: dict[Path, Path],
+    reserved_paths: set[Path] | None,
+) -> list[Path]:
+    """Skip target HTML whose Markdown path is reserved by a prebuilt file."""
+    if not reserved_paths:
+        return html_files
+    selected = [
+        file for file in html_files
+        if markdown_paths[file.resolve()] not in reserved_paths
+    ]
+    skipped = len(html_files) - len(selected)
+    if skipped:
+        log.warning(
+            "Skipping %d target HTML files with prebuilt Markdown output paths.",
+            skipped,
+        )
+    return selected
+
+
+def link_reserved_html_files(
+    html_files: list[Path],
+    markdown_paths: dict[Path, Path],
+    reserved_paths: set[Path] | None,
+    route_prefix: str,
+    only_md: bool,
+) -> None:
+    """Link target HTML to Markdown generated from a prebuilt source."""
+    if only_md or not reserved_paths:
+        return
+    for html_file in html_files:
+        markdown_path = markdown_paths[html_file.resolve()]
+        if markdown_path not in reserved_paths:
+            continue
+        content = html_file.read_text(encoding="utf-8")
+        updated = inject_llms_links(
+            content,
+            f"/{route_prefix}/{markdown_path.as_posix()}",
+            f"/{route_prefix}/llms.txt",
+        )
+        html_file.write_text(updated, encoding="utf-8")
 
 
 async def generate_llmstxt(
@@ -524,8 +599,16 @@ async def generate_llmstxt(
     llms_result_dir_dyn: str | None = None,
     target_dir_dyn: str | None = None,
     catalog: ProductCatalog | None = None,
+    source_base_dir: Path | None = None,
+    reserved_output_paths: set[Path] | None = None,
+    generated_output_paths: set[Path] | None = None,
 ) -> None:
-    """Generate Markdown and llms.txt files from the HTML output directory."""
+    """Generate Markdown and llms.txt files from the HTML output directory.
+
+    :param source_base_dir: Prebuilt source root, or ``None`` for target HTML.
+    :param reserved_output_paths: Markdown paths already produced by prebuilts.
+    :param generated_output_paths: Set updated with generated Markdown paths.
+    """
     if not build_llmstxt:
         log.debug("Skipping llms.txt generation, disabled by configuration.")
         return
@@ -547,9 +630,10 @@ async def generate_llmstxt(
     scan_dir = resolve_scan_dir(deliverable, target_base_dir, html_dir, fallback_route)
 
     # Dynamically deduce the route directly from the filesystem path, with a direct string fallback
+    source_base = source_base_dir if source_base_dir is not None else Path(target_base_dir)
     deliverable_route = (
-        str(scan_dir.relative_to(target_base_dir))
-        if scan_dir.is_relative_to(target_base_dir)
+        str(scan_dir.relative_to(source_base))
+        if scan_dir.is_relative_to(source_base)
         else fallback_route
     )
 
@@ -572,14 +656,7 @@ async def generate_llmstxt(
 
         exclude_patterns = merge_and_deduplicate_lists(llms_exclude, llms_exclude_extra)
 
-        html_files = []
-        for file in scan_dir.rglob("*"):
-            if not file.is_file() or file.suffix.lower() not in {".html", ".htm"}:
-                continue
-            if any(fnmatch.fnmatch(file.name, p) for p in exclude_patterns):
-                log.debug("Skipping ignored file during LLM generation: %s", file)
-                continue
-            html_files.append(file)
+        html_files = collect_html_files(scan_dir, exclude_patterns)
 
         main_files = resolve_main_html_files(deliverable, html_files=html_files)
         generated_markdown_paths = resolve_generated_markdown_paths(
@@ -589,7 +666,18 @@ async def generate_llmstxt(
             deliverable,
             llms_result_dir_dyn,
             target_dir_dyn,
+            prebuilt=source_base_dir is not None,
         )
+        selected_files = exclude_reserved_outputs(
+            html_files, generated_markdown_paths, reserved_output_paths
+        )
+        link_reserved_html_files(
+            html_files, generated_markdown_paths, reserved_output_paths,
+            llms_route_prefix, only_md,
+        )
+        if html_files and not selected_files:
+            return
+        html_files = selected_files
         referenced_fragments = collect_link_fragments(
             html_files, generated_markdown_paths, main_files=main_files
         )
@@ -615,6 +703,7 @@ async def generate_llmstxt(
                 anchor_ids=anchor_ids.get(html_file.resolve(), set()),
                 generated_markdown_paths=generated_markdown_paths,
                 heading_fragments=heading_fragments,
+                prebuilt=source_base_dir is not None,
             )
 
         pipeline = stream.iterate(html_files) | pipe.map(
@@ -626,6 +715,9 @@ async def generate_llmstxt(
                 if result:
                     index_lines.append(result)
 
+        if generated_output_paths is not None:
+            generated_output_paths.update(generated_markdown_paths.values())
+
         global_llms_txt = llms_dest / "llms.txt"
         with open(global_llms_txt, "a", encoding="utf-8") as f:
             f.write("\n".join(index_lines) + "\n")
@@ -636,3 +728,5 @@ async def generate_llmstxt(
     except Exception as e:
         record_failure("llms.txt generation", e, deliverable, "html")
         log.error("Failed to generate llms.txt: %s", e)
+        if source_base_dir is not None:
+            raise
