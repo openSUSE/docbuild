@@ -142,6 +142,36 @@ async def test_process_unordered_kwargs():
     assert set(int_results) == {3, 6, 9}
 
 
+@pytest.mark.parametrize("limit", (1, 2))
+async def test_run_parallel_more_items_than_queue(limit: int):
+    """Test that all items are processed when the input queue gets full."""
+
+    async def double(n: int) -> int:
+        await asyncio.sleep(0)
+        return n * 2
+
+    try:
+        async with asyncio.timeout(2):
+            results = [r async for r in run_parallel(range(20), double, limit=limit)]
+    except TimeoutError:
+        pytest.fail("Test timed out - run_parallel hangs with a full input queue")
+
+    assert sorted(results) == [n * 2 for n in range(20)]
+
+
+async def test_run_parallel_worker_args():
+    """Test that positional worker arguments are passed after the item."""
+
+    async def scale(n: int, factor: int, offset: int = 0) -> int:
+        return n * factor + offset
+
+    results = [r async for r in run_parallel([1, 2], scale, 2, 10)]
+    assert sorted(results) == [10, 20]
+
+    results = [r async for r in run_parallel([1, 2], scale, 2, 10, offset=1)]
+    assert sorted(results) == [11, 21]
+
+
 async def test_finally_calls_cancel_on_early_exit():
     """Verify that if the caller stops iterating, the runner task is cancelled."""
     worker_started = asyncio.Event()
@@ -183,12 +213,15 @@ async def test_finally_calls_cancel_on_early_exit():
 
 
 async def test_producer_queue_full_sentinel():
-    """Test that if the input queue is full, the producer's finally block doesn't deadlock trying to put sentinels."""
+    """Test that the producer waits for a free place for every sentinel."""
     limit = 2
     input_queue = asyncio.Queue(maxsize=1)
-    await producer([], input_queue, num_workers=limit)
-    assert input_queue.full()
-    assert input_queue.get_nowait() is SENTINEL
+    task = asyncio.create_task(producer([], input_queue, num_workers=limit))
+    async with asyncio.timeout(2):
+        assert await input_queue.get() is SENTINEL
+        assert await input_queue.get() is SENTINEL
+        await task
+    assert input_queue.empty()
 
 
 async def test_run_all_exception_coverage():

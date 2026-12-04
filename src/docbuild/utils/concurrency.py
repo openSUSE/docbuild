@@ -21,7 +21,6 @@ from collections.abc import (
     Iterable,
 )
 from contextlib import suppress
-import functools
 import logging
 from typing import Concatenate, cast
 
@@ -128,8 +127,10 @@ async def producer[T](
     Once input processing finishes, one :data:`SENTINEL` is added for each
     worker so that every worker can detect the end of the input stream.
 
-    Sentinel insertion uses :meth:`asyncio.Queue.put_nowait` during cleanup
-    so that the producer does not block indefinitely if the queue is full.
+    If the queue is full, the producer waits for a free place for each
+    sentinel, because the workers still read from the queue.
+    If the input fails or the producer is cancelled, no sentinel is added.
+    The task group in :func:`run_all` then cancels the workers.
 
     :param items: Iterable or asynchronous iterable containing the items
         to process.
@@ -137,22 +138,18 @@ async def producer[T](
     :param num_workers: Number of workers that will consume from
         ``input_queue``. This determines how many sentinels are attempted.
     """
-    try:
-        if isinstance(items, AsyncIterableABC):
-            async for item in items:
-                await input_queue.put(item)
-        else:
-            for item in items:
-                await input_queue.put(item)
-    finally:
-        # Use put_nowait and we must not block here.
-        # If the queue is full, skip. Workers don't need more than one
-        # sentinel to know it's time to quit.
-        for _ in range(num_workers):
-            try:
-                input_queue.put_nowait(SENTINEL)
-            except (asyncio.QueueFull, Exception):
-                break
+    if isinstance(items, AsyncIterableABC):
+        async for item in items:
+            await input_queue.put(item)
+    else:
+        for item in items:
+            await input_queue.put(item)
+
+    # Each worker stops after its first sentinel, so every worker needs one.
+    # Wait if the queue is full: put_nowait() would drop the sentinels, and
+    # the workers would wait forever.
+    for _ in range(num_workers):
+        await input_queue.put(SENTINEL)
 
 
 async def worker[T, R](
@@ -325,11 +322,9 @@ async def run_parallel[T, R, **P](
     if limit <= 0:
         raise ValueError("limit must be >= 1")
 
-    bound_fn = (
-        functools.partial(worker_fn, *worker_args, **worker_kwargs)
-        if worker_kwargs
-        else worker_fn
-    )
+    async def bound_fn(item: T) -> R:
+        # The item comes first, then the extra arguments
+        return await worker_fn(item, *worker_args, **worker_kwargs)
 
     input_queue: asyncio.Queue[T | Sentinel] = asyncio.Queue(maxsize=limit * 5)
     result_queue: asyncio.Queue[R | TaskFailedError[T] | Sentinel] = asyncio.Queue(

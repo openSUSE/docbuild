@@ -1,0 +1,2 @@
+Fixed :func:`~docbuild.utils.concurrency.run_parallel`, which hung when the input queue was full at the end of the input, for example with five or more items and ``limit=1``.
+Positional ``worker_args`` are now passed after the item, as documented.
