@@ -2,6 +2,8 @@
 
 import asyncio
 from pathlib import Path
+from time import sleep
+from typing import Any
 from unittest.mock import AsyncMock, Mock, patch
 
 from lxml import etree  # type: ignore
@@ -12,6 +14,7 @@ from docbuild.cli.defaults import DEFAULT_ENV_CONFIG
 from docbuild.exceptions import NoDeliverablesError
 from docbuild.models.deliverable import Deliverable
 from docbuild.models.doctype import Doctype
+import docbuild.tasks.build.llms.generator as llms_generator
 import docbuild.tasks.build.runner as build_runner
 from docbuild.tasks.build.runner import (
     build_format,
@@ -159,6 +162,7 @@ async def test_process_single_deliverable_success(tmp_path: Path, rsync_options:
     mock_deliverable.xml.category_titles.return_value = []
     mock_deliverable.meta.rootid = None
     mock_deliverable.paths.html = None
+    mock_deliverable.paths.html_path = "/sles/15/html/test/"
     mock_deliverable.make_safe_name.return_value = "safe_sles_15_TEST"
 
     daps_tmpls = {"html": "daps -d {dcfile} --builddir {builddir} {format}"}
@@ -190,11 +194,14 @@ async def test_process_single_deliverable_success(tmp_path: Path, rsync_options:
         mock_rsync.assert_called_once()
         mock_generate_llmstxt.assert_awaited_once()
         assert mock_generate_llmstxt.await_args.kwargs["llms_exclude"] == [
-            "doc-gfdl-license.html"
+            "doc-gfdl-license.html",
         ]
         assert mock_generate_llmstxt.await_args.kwargs["llms_exclude_extra"] == [
-            "rh-*.html"
+            "rh-*.html",
         ]
+        assert mock_generate_llmstxt.await_args.kwargs["html_dir"] == (
+            tmp_path / "target/sles/15/en-us/html/test"
+        )
 
         expected_target = tmp_path / "target/sles/15/en-us/html"
         assert expected_target.is_dir()
@@ -491,6 +498,40 @@ async def test_generate_llmstxt_meta_description_fallback(
     ).read_text(encoding="utf-8")
     frontmatter = yaml.safe_load(markdown.split("---")[1])
     assert frontmatter["description"] == expected_description
+
+
+@pytest.mark.asyncio
+async def test_generate_llmstxt_serializes_colliding_outputs(
+    tmp_path: Path, llms_deliverable: Deliverable, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep the original output order when HTML files map to the same Markdown."""
+    html_dir = tmp_path / "en-us/sles/16.1/html"
+    html_dir.mkdir(parents=True)
+    first = html_dir / "guide.html"
+    second = html_dir / "guide.htm"
+    first.write_text("<h1>First</h1>", encoding="utf-8")
+    second.write_text("<h1>Second</h1>", encoding="utf-8")
+    convert = llms_generator.process_single_html_file
+
+    def delayed_conversion(*, html_file: Path, **kwargs: Any) -> str | None:
+        if html_file == first:
+            sleep(0.1)
+        return convert(html_file=html_file, **kwargs)
+
+    monkeypatch.setattr(llms_generator, "collect_html_files", lambda *_: [first, second])
+    monkeypatch.setattr(llms_generator, "process_single_html_file", delayed_conversion)
+
+    await generate_llmstxt(
+        deliverable=llms_deliverable,
+        target_base_dir=tmp_path,
+        build_llmstxt=True,
+        llmstxt_dir="docs",
+        html_dir=html_dir,
+        only_md=True,
+    )
+
+    markdown = tmp_path / "docs/en-us/sles/16.1/html/guide.md"
+    assert "# Second" in markdown.read_text(encoding="utf-8")
 
 
 @pytest.mark.asyncio
@@ -1066,6 +1107,7 @@ async def test_process_single_deliverable_forwards_llms_result_dir_dyn(
     mock_deliverable.xml.docset_path = "16.1"
     mock_deliverable.xml.lang = "en-us"
     mock_deliverable.xml.translations = {"en-us"}
+    mock_deliverable.paths.html_path = "/sles/16.1/html/SLES-compose/"
     mock_deliverable.make_safe_name.return_value = "safe_sles_16_1"
 
     template = "{{lang}}/{{product}}/{{docset}}/{{deliverable}}"
