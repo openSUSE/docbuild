@@ -1005,7 +1005,7 @@ class EnvLlms(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
     exclude: list[str] = Field(
-        default_factory=lambda: ["doc-gfdl-license.html"],
+        default_factory=lambda: ["doc-gfdl-license.html", "rh-*.html"],
         title="Exclude Files",
         description="List of default filenames or glob patterns to exclude from LLM conversion.",
     )

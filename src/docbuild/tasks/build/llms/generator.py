@@ -102,6 +102,30 @@ def extract_meta_description(html_content: str) -> str:
     return ""
 
 
+def resolve_document_title(
+    html_content: str,
+    title: str | None,
+    fallback_title: str,
+) -> str:
+    """Resolve malformed metadata titles while preserving valid titles."""
+    if not title:
+        return fallback_title
+
+    if not title.strip().startswith("|"):
+        return title
+
+    doc = JustHTML(html_content, sanitize=False)
+
+    for selector in ("main h1", "h1"):
+        heading = doc.query_one(selector)
+        if heading is not None:
+            heading_text = heading.to_text(strip=True).strip()
+            if heading_text and not heading_text.startswith("|"):
+                return heading_text
+
+    return fallback_title
+
+
 def resolve_product_name(
     acronym: str,
     catalog: ProductCatalog | None = None,
@@ -406,7 +430,11 @@ async def process_single_html_file(
         frontmatter["version"] = path_parts[2]
 
     if ld_data:
-        frontmatter["title"] = ld_data.name or frontmatter["title"]
+        frontmatter["title"] = resolve_document_title(
+            html_content,
+            ld_data.name,
+            static_title,
+        )
         if ld_data.description:
             frontmatter["description"] = ld_data.description
         for key, value in (

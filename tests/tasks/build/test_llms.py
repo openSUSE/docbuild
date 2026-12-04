@@ -29,7 +29,10 @@ from docbuild.tasks.build.llms.dom import (
     get_classes,
     replace_node,
 )
-from docbuild.tasks.build.llms.generator import generate_llmstxt
+from docbuild.tasks.build.llms.generator import (
+    generate_llmstxt,
+    resolve_document_title,
+)
 
 DATA_DIR = Path(__file__).parent / "data"
 
@@ -652,3 +655,77 @@ def test_clean_and_convert_heading_anchors_and_list_spacing() -> None:
     assert "Linked Icon Heading" in md
     assert "- **LLM (Reasoning Engine)**:\n  - Interprets natural language inputs." in md
     assert "- first\n\n- second" in md
+
+
+@pytest.mark.parametrize(
+    ("title", "html_content", "expected"),
+    [
+        (
+            None,
+            "<main><h1>Installation Guide</h1></main>",
+            "Static Title",
+        ),
+        (
+            "",
+            "<main><h1>Installation Guide</h1></main>",
+            "Static Title",
+        ),
+        (
+            "| SUSE Linux",
+            "<main><h1>Installation Guide</h1></main>",
+            "Installation Guide",
+        ),
+        (
+            "| SUSE Linux",
+            "<h1>Installation Guide</h1>",
+            "Installation Guide",
+        ),
+        (
+            "| SUSE Linux",
+            "<main><p>Documentation content</p></main>",
+            "Static Title",
+        ),
+        (
+            "| SUSE Linux",
+            "<main><h1>   </h1></main>",
+            "Static Title",
+        ),
+        (
+            "| SUSE Linux",
+            "<main><h1>| Invalid Heading</h1></main>",
+            "Static Title",
+        ),
+        (
+            "Installation Guide | SUSE Linux",
+            "<main><h1>Different Heading</h1></main>",
+            "Installation Guide | SUSE Linux",
+        ),
+        (
+            "Installation Guide",
+            "<main><h1>Different Heading</h1></main>",
+            "Installation Guide",
+        ),
+    ],
+    ids=[
+        "missing-title",
+        "empty-title",
+        "malformed-title-main-heading",
+        "malformed-title-standalone-heading",
+        "missing-heading",
+        "empty-heading",
+        "invalid-heading",
+        "valid-title-with-suffix",
+        "valid-standalone-title",
+    ],
+)
+def test_resolve_document_title(
+    title: str | None,
+    html_content: str,
+    expected: str,
+) -> None:
+    """Resolve malformed titles and preserve existing fallback behavior."""
+    assert resolve_document_title(
+        html_content,
+        title,
+        "Static Title",
+    ) == expected
