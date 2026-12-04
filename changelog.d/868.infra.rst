@@ -1,0 +1,3 @@
+Added :file:`src` to ``testpaths`` in :file:`.pytest.ini`, so pytest also runs the doctests in the source code.
+Fixed seven doctests in :mod:`docbuild.models.doctype`, :mod:`docbuild.models.language`, :mod:`docbuild.utils.concurrency`, :mod:`docbuild.utils.decorators` and :mod:`docbuild.utils.paths` that did not match the current code.
+Added a :file:`conftest.py` with a ``doctest_namespace`` fixture, so doctests can use :mod:`asyncio` without an import line.
