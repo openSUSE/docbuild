@@ -1,9 +1,12 @@
 """Tests for the retroactive LLMs generation CLI command."""
 
+import json
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from click.testing import CliRunner
+import pytest
+import yaml
 
 from docbuild.cli.cmd_cli import cli
 
@@ -255,3 +258,137 @@ def test_llms_with_doctype_and_custom_target_dir_dyn(tmp_path: Path) -> None:
     assert expected_href in (target_dir / "docs" / "llms.txt").read_text(
         encoding="utf-8"
     )
+
+
+def write_llms_html(
+    path: Path,
+    title: str,
+    heading: str,
+) -> None:
+    """Create an HTML document with JSON-LD metadata for LLM tests."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    metadata = json.dumps(
+        {
+            "name": title,
+            "description": "Sample documentation",
+            "dateCreated": "2026-01-01",
+            "dateModified": "2026-01-01",
+            "datePublished": "2026-01-01",
+        }
+    )
+
+    path.write_text(
+        f"""<!DOCTYPE html>
+<html>
+<head>
+    <meta name="generator" content="DAPS 4.0">
+    <title>{title}</title>
+    <script type="application/ld+json">{metadata}</script>
+</head>
+<body>
+    <main>
+        <h1>{heading}</h1>
+        <p>Sample documentation content.</p>
+    </main>
+</body>
+</html>""",
+        encoding="utf-8",
+    )
+
+
+def generate_llms(target_dir: Path) -> None:
+    """Run retroactive LLM generation and verify successful execution."""
+    result = CliRunner().invoke(
+        cli,
+        [
+            "-C",
+            "build.build_llmstxt=true",
+            "-C",
+            f"paths.target.target_base_dir={target_dir}",
+            "-C",
+            "paths.llmstxt_dir=docs",
+            "build",
+            "llms",
+            "--all",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+
+
+@pytest.mark.parametrize(
+    ("source_title", "expected_title"),
+    [
+        ("| SUSE Linux", "Installation Guide"),
+        ("| SUSE Linux Enterprise Server 16.1", "Installation Guide"),
+        ("Installation Guide | SUSE Linux", "Installation Guide | SUSE Linux"),
+        ("Installation Guide", "Installation Guide"),
+    ],
+)
+def test_llms_malformed_json_ld_title(
+    tmp_path: Path,
+    source_title: str,
+    expected_title: str,
+) -> None:
+    """Use fallback titles for malformed metadata and preserve valid titles."""
+    target_dir = tmp_path / "target_base"
+    relative_dir = Path("en-us/sles/16.1/html/SLES-compose")
+
+    write_llms_html(
+        target_dir / relative_dir / "chapter.html",
+        source_title,
+        "Installation Guide",
+    )
+    generate_llms(target_dir)
+
+    md_file = target_dir / "docs" / relative_dir / "chapter.md"
+    assert md_file.exists()
+
+    content = md_file.read_text(encoding="utf-8")
+    frontmatter = yaml.safe_load(content.split("---", 2)[1])
+
+    assert frontmatter["title"] == expected_title
+    assert frontmatter["description"] == "Sample documentation"
+    assert frontmatter["dateCreated"] == "2026-01-01"
+    assert frontmatter["dateModified"] == "2026-01-01"
+    assert frontmatter["datePublished"] == "2026-01-01"
+
+    index_content = (target_dir / "docs/llms.txt").read_text(encoding="utf-8")
+    assert f"[{expected_title}](" in index_content
+
+    if source_title != expected_title:
+        assert f"[{source_title}](" not in index_content
+
+
+def test_llms_default_file_exclusions(tmp_path: Path) -> None:
+    """Exclude revision history and license pages from LLM generation."""
+    target_dir = tmp_path / "target_base"
+    relative_dir = Path("en-us/sles/16.1/html/SLES-compose")
+    html_dir = target_dir / relative_dir
+
+    included_pages = {
+        "index.html": "Installation Guide",
+        "chapter.html": "Configuration Guide",
+    }
+    excluded_pages = {
+        "rh-installation.html": "Revision History: Installation",
+        "rh-configuration.html": "Revision History: Configuration",
+        "doc-gfdl-license.html": "GNU Free Documentation License",
+    }
+
+    for filename, title in (included_pages | excluded_pages).items():
+        write_llms_html(html_dir / filename, title, title)
+
+    generate_llms(target_dir)
+
+    md_dir = target_dir / "docs" / relative_dir
+    index_content = (target_dir / "docs/llms.txt").read_text(encoding="utf-8")
+
+    for filename, title in included_pages.items():
+        md_name = Path(filename).with_suffix(".md").name
+        assert (md_dir / md_name).exists()
+        assert f"[{title}](" in index_content
+
+    for filename in excluded_pages:
+        md_name = Path(filename).with_suffix(".md").name
+        assert not (md_dir / md_name).exists()
+        assert md_name not in index_content
