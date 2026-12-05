@@ -156,7 +156,10 @@ def run(
         click.confirm("Do you want to continue?", abort=True)
 
     # 4. Perform remote rsync
-    with LiveProgressManager(console=console, disable=not live):
+    progress = LiveProgressManager(console=console, disable=not live)
+    # SSH writes prompts directly to the terminal. Render only on stage changes.
+    progress.live.auto_refresh = False
+    with progress:
         ret = asyncio.run(
             publish_deliverables(
                 target_base_dir=target_base_dir,

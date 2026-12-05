@@ -1,5 +1,7 @@
 """Tests for the docbuild publish command."""
 
+import asyncio
+import sys
 from unittest.mock import AsyncMock, Mock, patch
 
 from click.testing import CliRunner
@@ -110,10 +112,13 @@ def test_publish_run_dry_run(tmp_path) -> None:
 @pytest.mark.parametrize(
     ("flags", "returncode"), [([], 0), (["-L"], 0), (["--live"], 23)]
 )
-def test_publish_progress(tmp_path, monkeypatch, flags, returncode):
-    monkeypatch.setattr(
-        cmd_run, "console", Console(theme=DOCBUILD_THEME, force_terminal=True)
-    )
+def test_publish_progress(tmp_path, monkeypatch, flags, returncode, request):
+    terminal = tmp_path / "terminal"
+    stream = terminal.open("w", encoding="utf-8")
+    request.addfinalizer(stream.close)
+    console = Console(theme=DOCBUILD_THEME, force_terminal=True, file=stream)
+    monkeypatch.setattr(cmd_run, "console", console)
+
     ctx = Mock(spec=DocBuildContext)
     ctx.envconfig.remote.server = "localhost"
     ctx.envconfig.remote.path = "/docs"
@@ -138,15 +143,25 @@ def test_publish_progress(tmp_path, monkeypatch, flags, returncode):
         assert list(transfer.running.values()) == [dest]
         assert not transfer.counts
         assert options.files_from.read_text() == "robots.txt\n"
+        if flags == ["-L"]:
+            # A child writes its prompt directly to the terminal while Rich is live.
+            process = await asyncio.create_subprocess_exec(
+                sys.executable,
+                "-c",
+                "import time; print('Password?', end='', flush=True); time.sleep(0.75)",
+                stdout=stream,
+            )
+            assert await asyncio.wait_for(process.wait(), timeout=5) == 0
+            assert terminal.read_text().endswith("Password?")
         return Mock(returncode=returncode, stderr="test transfer error")
 
     monkeypatch.setattr("docbuild.tasks.publish.rsync", rsync)
     result = CliRunner().invoke(run, [*flags, "sles/16.0/en-us"], input="y\n", obj=ctx)
     assert result.exit_code == returncode, result.exception
     assert "Do you want to continue? [y/N]" in result.output
-    assert ("Collect publish paths" in result.output) == bool(flags)
-    assert ("Publish deliverables" in result.output) == bool(flags)
-    assert "robots.txt" in result.output
+    assert ("Collect publish paths" in terminal.read_text()) == bool(flags)
+    assert ("Publish deliverables" in terminal.read_text()) == bool(flags)
+    assert "robots.txt" in terminal.read_text()
     assert manager is not None
     transfer = manager.stages[-1]
     outcome = ItemState.FAILED if returncode else ItemState.SUCCEEDED
