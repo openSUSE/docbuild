@@ -729,3 +729,15 @@ def test_resolve_document_title(
         title,
         "Static Title",
     ) == expected
+
+
+def test_resolve_document_title_whitespace_only() -> None:
+    """Fall back to the static title for whitespace-only metadata."""
+    assert (
+        resolve_document_title(
+            "<main><h1>Installation Guide</h1></main>",
+            "   ",
+            "Static Title",
+        )
+        == "Static Title"
+    )

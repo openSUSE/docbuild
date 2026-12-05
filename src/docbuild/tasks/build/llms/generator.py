@@ -108,7 +108,7 @@ def resolve_document_title(
     fallback_title: str,
 ) -> str:
     """Resolve malformed metadata titles while preserving valid titles."""
-    if not title:
+    if not title or not title.strip():
         return fallback_title
 
     if not title.strip().startswith("|"):

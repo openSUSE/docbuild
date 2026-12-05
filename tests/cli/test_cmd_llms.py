@@ -260,7 +260,7 @@ def test_llms_with_doctype_and_custom_target_dir_dyn(tmp_path: Path) -> None:
     )
 
 
-def _write_llms_html(
+def write_llms_html(
     path: Path,
     title: str,
     heading: str,
@@ -296,7 +296,7 @@ def _write_llms_html(
     )
 
 
-def _generate_llms(target_dir: Path) -> None:
+def generate_llms(target_dir: Path) -> None:
     """Run retroactive LLM generation and verify successful execution."""
     result = CliRunner().invoke(
         cli,
@@ -333,12 +333,12 @@ def test_llms_malformed_json_ld_title(
     target_dir = tmp_path / "target_base"
     relative_dir = Path("en-us/sles/16.1/html/SLES-compose")
 
-    _write_llms_html(
+    write_llms_html(
         target_dir / relative_dir / "chapter.html",
         source_title,
         "Installation Guide",
     )
-    _generate_llms(target_dir)
+    generate_llms(target_dir)
 
     md_file = target_dir / "docs" / relative_dir / "chapter.md"
     assert md_file.exists()
@@ -376,9 +376,9 @@ def test_llms_default_file_exclusions(tmp_path: Path) -> None:
     }
 
     for filename, title in (included_pages | excluded_pages).items():
-        _write_llms_html(html_dir / filename, title, title)
+        write_llms_html(html_dir / filename, title, title)
 
-    _generate_llms(target_dir)
+    generate_llms(target_dir)
 
     md_dir = target_dir / "docs" / relative_dir
     index_content = (target_dir / "docs/llms.txt").read_text(encoding="utf-8")
