@@ -360,7 +360,7 @@ def test_llms_malformed_json_ld_title(
 
 
 def test_llms_default_file_exclusions(tmp_path: Path) -> None:
-    """Exclude helper and license pages from LLM generation."""
+    """Exclude revision history and license pages from LLM generation."""
     target_dir = tmp_path / "target_base"
     relative_dir = Path("en-us/sles/16.1/html/SLES-compose")
     html_dir = target_dir / relative_dir
@@ -370,8 +370,8 @@ def test_llms_default_file_exclusions(tmp_path: Path) -> None:
         "chapter.html": "Configuration Guide",
     }
     excluded_pages = {
-        "rh-installation.html": "Redirect Helper",
-        "rh-configuration.html": "Configuration Helper",
+        "rh-installation.html": "Revision History: Installation",
+        "rh-configuration.html": "Revision History: Configuration",
         "doc-gfdl-license.html": "GNU Free Documentation License",
     }
 

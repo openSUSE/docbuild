@@ -49,7 +49,7 @@ Before you run the command, make sure you have the following:
 Excluding files from LLM output
 -------------------------------
 
-Some files, like the GNU Free Documentation License page and redirect helper pages, add unnecessary noise for AI tools. You can exclude files from the Markdown generation using the ``[llms]`` section in your ENV config.
+Some files, like the GNU Free Documentation License page and Revision History pages, add unnecessary noise for AI tools. You can exclude files from the Markdown generation using the ``[llms]`` section in your ENV config.
 
 * ``[llms].exclude``: An array of filenames or shell glob patterns (``*``, ``?``) to ignore. The default includes :file:`doc-gfdl-license.html` and :file:`rh-*.html`. Usually don't touch this key unless you want to change the default settings.
 * ``[llms].exclude-extra``: An array of additional files to ignore. If you want to add additional files, use this key.
