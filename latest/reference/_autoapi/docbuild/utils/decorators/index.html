@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.utils.decorators &#8212; Docbuild Documentation 0.32.1.dev8+g32a37713f.d20261206</title>
+    <title>docbuild.utils.decorators &#8212; Docbuild Documentation 0.32.1.dev9+gab2c8d5e4.d20261206</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=39bab912"></script>
+    <script src="../../../../../_static/documentation_options.js?v=ebbc2de4"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -764,7 +764,8 @@
 <span class="sig-prename descclassname"><span class="pre">docbuild.utils.decorators.</span></span><span class="sig-name descname"><span class="pre">factory_registry</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="RegistryDecorator.html#docbuild.utils.decorators.RegistryDecorator" title="docbuild.utils.decorators.RegistryDecorator"><span class="pre">RegistryDecorator</span></a></span></span><a class="headerlink" href="#docbuild.utils.decorators.factory_registry" title="Link to this definition">#</a></dt>
 <dd><p>Create a decorator that registers functions in its own registry.</p>
 <p>Example usage:</p>
-<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">register_check</span> <span class="o">=</span> <span class="n">factory_registry</span><span class="p">()</span>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">docbuild.config.xml.checks</span><span class="w"> </span><span class="kn">import</span> <span class="n">CheckResult</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">register_check</span> <span class="o">=</span> <span class="n">factory_registry</span><span class="p">()</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nd">@register_check</span>
 <span class="gp">... </span><span class="k">def</span><span class="w"> </span><span class="nf">check_example</span><span class="p">(</span>
 <span class="gp">... </span>    <span class="n">tree</span><span class="p">:</span> <span class="n">etree</span><span class="o">.</span><span class="n">_Element</span> <span class="o">|</span> <span class="n">etree</span><span class="o">.</span><span class="n">_ElementTree</span><span class="p">,</span>
