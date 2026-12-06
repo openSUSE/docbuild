@@ -1,0 +1,3 @@
+Live build progress now adapts stage descriptions to the terminal width and
+omits duplicate metadata listings. Use :command:`docbuild build index -L`
+to follow index generation by manifest, with diagnostics above the progress display.

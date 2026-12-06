@@ -184,7 +184,7 @@ class LiveProgressManager:
         console: Console | None = None,
         *,
         disable: bool = False,
-        name_width: int = 28,
+        name_width: int | None = None,
     ) -> None:
         self.stages: list[Stage] = []
         self._active: Stage | None = None
@@ -193,18 +193,26 @@ class LiveProgressManager:
             TextColumn(
                 "[bold]{task.description}",
                 table_column=Column(
-                    width=name_width, no_wrap=True, overflow="ellipsis"
+                    width=name_width,
+                    ratio=2 if name_width is None else None,
+                    overflow="fold",
                 ),
             ),
-            BarColumn(),
+            BarColumn(bar_width=None, table_column=Column(ratio=1)),
             MofNColumn(),
             TextColumn("{task.fields[status]}"),
             TimeElapsedColumn(),
+            expand=True,
             console=console,
             disable=disable,
             refresh_per_second=4,
         )
         self.live = self._progress.live
+
+    @property
+    def enabled(self) -> bool:
+        """Return whether live output is enabled."""
+        return not self._progress.disable
 
     @property
     def failed(self) -> bool:
