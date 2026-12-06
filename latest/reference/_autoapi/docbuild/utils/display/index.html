@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.utils.display &#8212; Docbuild Documentation 0.32.1.dev9+gab2c8d5e4.d20261206</title>
+    <title>docbuild.utils.display &#8212; Docbuild Documentation 0.32.1.dev10+g12515415c.d20261206</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=ebbc2de4"></script>
+    <script src="../../../../../_static/documentation_options.js?v=c64a7649"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -707,6 +707,13 @@
   <section id="module-docbuild.utils.display">
 <span id="docbuild-utils-display"></span><h1>docbuild.utils.display<a class="headerlink" href="#module-docbuild.utils.display" title="Link to this heading">#</a></h1>
 <p>Reusable Live UI components for DocBuild.</p>
+<p>The <a class="reference internal" href="LiveProgressManager.html#docbuild.utils.display.LiveProgressManager" title="docbuild.utils.display.LiveProgressManager"><code class="xref py py-class docutils literal notranslate"><span class="pre">LiveProgressManager</span></code></a> shows one progress
+bar for each stage of a command. Each stage is a
+<a class="reference internal" href="Stage.html#docbuild.utils.display.Stage" title="docbuild.utils.display.Stage"><code class="xref py py-class docutils literal notranslate"><span class="pre">Stage</span></code></a>. It counts the outcome of each
+<a class="reference internal" href="Item.html#docbuild.utils.display.Item" title="docbuild.utils.display.Item"><code class="xref py py-class docutils literal notranslate"><span class="pre">Item</span></code></a> as an
+<a class="reference internal" href="ItemState.html#docbuild.utils.display.ItemState" title="docbuild.utils.display.ItemState"><code class="xref py py-class docutils literal notranslate"><span class="pre">ItemState</span></code></a>.
+Use <a class="reference internal" href="#docbuild.utils.display.get_live_manager" title="docbuild.utils.display.get_live_manager"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_live_manager()</span></code></a> to get the active
+manager.</p>
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <div class="toctree-wrapper compound">
@@ -755,12 +762,42 @@
 <dt class="sig sig-object py" id="docbuild.utils.display.get_live_manager">
 <span class="sig-prename descclassname"><span class="pre">docbuild.utils.display.</span></span><span class="sig-name descname"><span class="pre">get_live_manager</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="LiveProgressManager.html#docbuild.utils.display.LiveProgressManager" title="docbuild.utils.display.LiveProgressManager"><span class="pre">LiveProgressManager</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#docbuild.utils.display.get_live_manager" title="Link to this definition">#</a></dt>
 <dd><p>Get the active live progress manager.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The <a class="reference internal" href="LiveProgressManager.html#docbuild.utils.display.LiveProgressManager" title="docbuild.utils.display.LiveProgressManager"><code class="xref py py-class docutils literal notranslate"><span class="pre">LiveProgressManager</span></code></a> that
+is entered at the moment, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if no manager is active.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">get_live_manager</span><span class="p">()</span> <span class="ow">is</span> <span class="kc">None</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">LiveProgressManager</span><span class="p">(</span><span class="n">disable</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">manager</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">get_live_manager</span><span class="p">()</span> <span class="ow">is</span> <span class="n">manager</span>
+<span class="go">True</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="docbuild.utils.display.format_status">
 <span class="sig-prename descclassname"><span class="pre">docbuild.utils.display.</span></span><span class="sig-name descname"><span class="pre">format_status</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">counts</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.html#collections.Counter" title="(in Python v3.15)"><span class="pre">collections.Counter</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="ItemState.html#docbuild.utils.display.ItemState" title="docbuild.utils.display.ItemState"><span class="pre">ItemState</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.utils.display.format_status" title="Link to this definition">#</a></dt>
 <dd><p>Render outcome counts with fixed-width numbers to avoid jitter.</p>
+<p>Each count is right-aligned in three characters, so the status keeps
+its width while the numbers grow.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>counts</strong> – The number of items for each
+<a class="reference internal" href="ItemState.html#docbuild.utils.display.ItemState" title="docbuild.utils.display.ItemState"><code class="xref py py-class docutils literal notranslate"><span class="pre">ItemState</span></code></a>.
+A missing state counts as zero.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The Rich markup with one entry for each state, separated
+by <code class="docutils literal notranslate"><span class="pre">|</span></code>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">format_status</span><span class="p">(</span><span class="n">Counter</span><span class="p">({</span><span class="n">ItemState</span><span class="o">.</span><span class="n">SUCCEEDED</span><span class="p">:</span> <span class="mi">12</span><span class="p">,</span> <span class="n">ItemState</span><span class="o">.</span><span class="n">FAILED</span><span class="p">:</span> <span class="mi">1</span><span class="p">}))</span>
+<span class="go">&#39;[succeeded]✔  12[/]| [skipped]↷   0[/]| [failed]✘   1[/]&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 </section>

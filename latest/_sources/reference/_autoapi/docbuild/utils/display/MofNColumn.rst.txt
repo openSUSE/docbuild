@@ -11,9 +11,23 @@ docbuild.utils.display.MofNColumn
 
    Show 'completed/total' with the slash at a fixed position.
 
+   The completed count is right-aligned and the total is left-aligned,
+   each in ``digits`` characters. An unknown total is shown as ``?``.
+
+   :param digits: The width of the completed count and of the total.
+
+   >>> progress = Progress()
+   >>> task_id = progress.add_task("Build", total=12, completed=5)
+   >>> MofNColumn().render(progress.tasks[task_id]).plain
+   '  5/12 '
+
 
    .. py:method:: render(task: rich.progress.Task) -> rich.text.Text
 
       Render right-aligned completed and left-aligned total.
+
+      :param task: The progress task to render.
+      :return: The text ``completed/total`` in the ``progress.download``
+          style.
 
 

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.utils.display.MofNColumn &#8212; Docbuild Documentation 0.32.1.dev9+gab2c8d5e4.d20261206</title>
+    <title>docbuild.utils.display.MofNColumn &#8212; Docbuild Documentation 0.32.1.dev10+g12515415c.d20261206</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=ebbc2de4"></script>
+    <script src="../../../../../_static/documentation_options.js?v=c64a7649"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -718,10 +718,32 @@
 <area shape="rect" id="node1" href="https://docs.python.org/3/library/abc.html#abc.ABC" target="_top" title="Helper class that provides a standard way to create an ABC using" alt="" coords="5,5,77,33"/>
 <area shape="rect" id="node2" href="#docbuild.utils.display.MofNColumn" target="_top" title="Show &#39;completed/total&#39; with the slash at a fixed position." alt="" coords="301,5,407,33"/>
 </map><p>Show ‘completed/total’ with the slash at a fixed position.</p>
+<p>The completed count is right-aligned and the total is left-aligned,
+each in <code class="docutils literal notranslate"><span class="pre">digits</span></code> characters. An unknown total is shown as <code class="docutils literal notranslate"><span class="pre">?</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>digits</strong> – The width of the completed count and of the total.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">progress</span> <span class="o">=</span> <span class="n">Progress</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">task_id</span> <span class="o">=</span> <span class="n">progress</span><span class="o">.</span><span class="n">add_task</span><span class="p">(</span><span class="s2">&quot;Build&quot;</span><span class="p">,</span> <span class="n">total</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">completed</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">MofNColumn</span><span class="p">()</span><span class="o">.</span><span class="n">render</span><span class="p">(</span><span class="n">progress</span><span class="o">.</span><span class="n">tasks</span><span class="p">[</span><span class="n">task_id</span><span class="p">])</span><span class="o">.</span><span class="n">plain</span>
+<span class="go">&#39;  5/12 &#39;</span>
+</pre></div>
+</div>
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.utils.display.MofNColumn.render">
 <span class="sig-name descname"><span class="pre">render</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">task</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">rich.progress.Task</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">rich.text.Text</span></span></span><a class="headerlink" href="#docbuild.utils.display.MofNColumn.render" title="Link to this definition">#</a></dt>
 <dd><p>Render right-aligned completed and left-aligned total.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>task</strong> – The progress task to render.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The text <code class="docutils literal notranslate"><span class="pre">completed/total</span></code> in the <code class="docutils literal notranslate"><span class="pre">progress.download</span></code>
+style.</p>
+</dd>
+</dl>
 </dd></dl>
 
 </dd></dl>

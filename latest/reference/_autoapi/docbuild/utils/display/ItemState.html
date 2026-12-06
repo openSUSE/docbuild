@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.utils.display.ItemState &#8212; Docbuild Documentation 0.32.1.dev9+gab2c8d5e4.d20261206</title>
+    <title>docbuild.utils.display.ItemState &#8212; Docbuild Documentation 0.32.1.dev10+g12515415c.d20261206</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=ebbc2de4"></script>
+    <script src="../../../../../_static/documentation_options.js?v=c64a7649"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -720,6 +720,30 @@
 <area shape="rect" id="node2" href="#docbuild.utils.display.ItemState" target="_top" title="Final outcome of a single item, storing its Rich markup prefix." alt="" coords="386,5,471,33"/>
 <area shape="rect" id="node3" href="https://docs.python.org/3/library/enum.html#enum.StrEnum" target="_top" title="Enum where members are also (and must be) strings" alt="" coords="262,5,338,33"/>
 </map><p>Final outcome of a single item, storing its Rich markup prefix.</p>
+<p>Each value is a Rich style tag, followed by a symbol.
+<a class="reference internal" href="index.html#docbuild.utils.display.format_status" title="docbuild.utils.display.format_status"><code class="xref py py-func docutils literal notranslate"><span class="pre">format_status()</span></code></a> closes the style tag.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">ItemState</span><span class="o">.</span><span class="n">SUCCEEDED</span><span class="o">.</span><span class="n">value</span>
+<span class="go">&#39;[succeeded]✔&#39;</span>
+</pre></div>
+</div>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.utils.display.ItemState.SUCCEEDED">
+<span class="sig-name descname"><span class="pre">SUCCEEDED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'[succeeded]✔'</span></span><a class="headerlink" href="#docbuild.utils.display.ItemState.SUCCEEDED" title="Link to this definition">#</a></dt>
+<dd><p>The item finished without an error.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.utils.display.ItemState.SKIPPED">
+<span class="sig-name descname"><span class="pre">SKIPPED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'[skipped]↷'</span></span><a class="headerlink" href="#docbuild.utils.display.ItemState.SKIPPED" title="Link to this definition">#</a></dt>
+<dd><p>The item was skipped.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="docbuild.utils.display.ItemState.FAILED">
+<span class="sig-name descname"><span class="pre">FAILED</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'[failed]✘'</span></span><a class="headerlink" href="#docbuild.utils.display.ItemState.FAILED" title="Link to this definition">#</a></dt>
+<dd><p>The item failed.</p>
+</dd></dl>
+
 </dd></dl>
 
 </section>
@@ -771,7 +795,12 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.display.ItemState"><code class="docutils literal notranslate"><span class="pre">docbuild.utils.display.ItemState</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.display.ItemState"><code class="docutils literal notranslate"><span class="pre">docbuild.utils.display.ItemState</span></code></a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.display.ItemState.SUCCEEDED"><code class="docutils literal notranslate"><span class="pre">docbuild.utils.display.ItemState.SUCCEEDED</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.display.ItemState.SKIPPED"><code class="docutils literal notranslate"><span class="pre">docbuild.utils.display.ItemState.SKIPPED</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.display.ItemState.FAILED"><code class="docutils literal notranslate"><span class="pre">docbuild.utils.display.ItemState.FAILED</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 

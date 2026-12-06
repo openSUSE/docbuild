@@ -7,6 +7,14 @@ docbuild.utils.display
 
    Reusable Live UI components for DocBuild.
 
+   The :class:`~docbuild.utils.display.LiveProgressManager` shows one progress
+   bar for each stage of a command. Each stage is a
+   :class:`~docbuild.utils.display.Stage`. It counts the outcome of each
+   :class:`~docbuild.utils.display.Item` as an
+   :class:`~docbuild.utils.display.ItemState`.
+   Use :func:`~docbuild.utils.display.get_live_manager` to get the active
+   manager.
+
 
 
 Classes
@@ -48,9 +56,30 @@ Module Contents
 
    Get the active live progress manager.
 
+   :return: The :class:`~docbuild.utils.display.LiveProgressManager` that
+       is entered at the moment, or ``None`` if no manager is active.
+
+   >>> get_live_manager() is None
+   True
+   >>> with LiveProgressManager(disable=True) as manager:
+   ...     get_live_manager() is manager
+   True
+
 
 .. py:function:: format_status(counts: collections.Counter[ItemState]) -> str
 
    Render outcome counts with fixed-width numbers to avoid jitter.
+
+   Each count is right-aligned in three characters, so the status keeps
+   its width while the numbers grow.
+
+   :param counts: The number of items for each
+       :class:`~docbuild.utils.display.ItemState`.
+       A missing state counts as zero.
+   :return: The Rich markup with one entry for each state, separated
+       by ``|``.
+
+   >>> format_status(Counter({ItemState.SUCCEEDED: 12, ItemState.FAILED: 1}))
+   '[succeeded]✔  12[/]| [skipped]↷   0[/]| [failed]✘   1[/]'
 
 

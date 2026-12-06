@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.utils.display.StageProgress &#8212; Docbuild Documentation 0.32.1.dev9+gab2c8d5e4.d20261206</title>
+    <title>docbuild.utils.display.StageProgress &#8212; Docbuild Documentation 0.32.1.dev10+g12515415c.d20261206</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=ebbc2de4"></script>
+    <script src="../../../../../_static/documentation_options.js?v=c64a7649"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -717,10 +717,18 @@
 <map id="inheritance76b17b067a" name="inheritance76b17b067a">
 <area shape="rect" id="node3" href="#docbuild.utils.display.StageProgress" target="_top" title="Progress that renders the current item on a line below each stage." alt="" coords="282,5,396,33"/>
 </map><p>Progress that renders the current item on a line below each stage.</p>
+<p>The line is only shown when the <code class="docutils literal notranslate"><span class="pre">item</span></code> field of the task is not
+empty.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.utils.display.StageProgress.get_renderables">
 <span class="sig-name descname"><span class="pre">get_renderables</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><span class="pre">collections.abc.Iterator</span></a><span class="p"><span class="pre">[</span></span><span class="pre">rich.console.RenderableType</span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.utils.display.StageProgress.get_renderables" title="Link to this definition">#</a></dt>
 <dd><p>Yield each stage row followed by its running items.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Yield<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The table row of each task and, if the task has running
+items, a dim line with their names.</p>
+</dd>
+</dl>
 </dd></dl>
 
 </dd></dl>
