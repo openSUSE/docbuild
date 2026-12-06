@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Creating Markdown for AI Tools &#8212; Docbuild Documentation 0.32.1.dev7+g698b28497.d20261204</title>
+    <title>Creating Markdown for AI Tools &#8212; Docbuild Documentation 0.32.1.dev8+g32a37713f.d20261206</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=c4112270"></script>
+    <script src="../_static/documentation_options.js?v=39bab912"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -549,10 +549,10 @@ deliverables to overwrite each other.</p></li>
 </section>
 <section id="excluding-files-from-llm-output">
 <h2>Excluding files from LLM output<a class="headerlink" href="#excluding-files-from-llm-output" title="Link to this heading">#</a></h2>
-<p>Some files, like the GPL license page, add unnecessary noise for AI tools. You can exclude files from the Markdown generation using the <code class="docutils literal notranslate"><span class="pre">[llms]</span></code> section in your ENV config.</p>
+<p>Some files, like the GNU Free Documentation License page and Revision History pages, add unnecessary noise for AI tools. You can exclude files from the Markdown generation using the <code class="docutils literal notranslate"><span class="pre">[llms]</span></code> section in your ENV config.</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">[llms].exclude</span></code>: An array of filenames or shell glob patterns (<code class="docutils literal notranslate"><span class="pre">*</span></code>, <code class="docutils literal notranslate"><span class="pre">?</span></code>) to ignore. The default includes <code class="file docutils literal notranslate"><span class="pre">doc-gfdl-license.html</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">[llms].exclude-extra</span></code>: An array of additional files to ignore.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[llms].exclude</span></code>: An array of filenames or shell glob patterns (<code class="docutils literal notranslate"><span class="pre">*</span></code>, <code class="docutils literal notranslate"><span class="pre">?</span></code>) to ignore. The default includes <code class="file docutils literal notranslate"><span class="pre">doc-gfdl-license.html</span></code> and <code class="file docutils literal notranslate"><span class="pre">rh-*.html</span></code>. Usually don’t touch this key unless you want to change the default settings.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">[llms].exclude-extra</span></code>: An array of additional files to ignore. If you want to add additional files, use this key.</p></li>
 </ul>
 <p>If you want to ignore new files for your specific project, it is recommended to add them to <code class="docutils literal notranslate"><span class="pre">[llms].exclude-extra</span></code> rather than overwriting the default <code class="docutils literal notranslate"><span class="pre">exclude</span></code> list.</p>
 <p>docbuild merges <code class="docutils literal notranslate"><span class="pre">exclude</span></code> and <code class="docutils literal notranslate"><span class="pre">exclude_extra</span></code> into a single list, placing  <code class="docutils literal notranslate"><span class="pre">exclude</span></code> items first followed by <code class="docutils literal notranslate"><span class="pre">exclude_extra</span></code>. Any duplicate patterns are removed while preserving their original order.</p>
