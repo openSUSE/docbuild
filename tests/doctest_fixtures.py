@@ -1,4 +1,8 @@
-"""Pytest fixtures for all tests, including the doctests in src/ and docs/."""
+"""Pytest plugin with fixtures for the doctests in src/ and docs/.
+
+The ``addopts`` in .pytest.ini load this plugin with ``-p doctest_fixtures``.
+Unlike tests/conftest.py, a plugin also applies to the doctests outside of tests/.
+"""
 
 import asyncio
 

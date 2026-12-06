@@ -266,7 +266,6 @@ fabric.properties
 # but not this file:
 !/setup.py
 !/_docbuild_backend.py
-!/conftest.py
 
 # For node
 node_modules/
