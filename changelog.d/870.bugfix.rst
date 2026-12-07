@@ -1,2 +1,4 @@
 Fixed :func:`~docbuild.utils.concurrency.run_parallel`, which hung when the input queue was full at the end of the input, for example with five or more items and ``limit=1``.
 Positional ``worker_args`` are now passed after the item, as documented.
+The result queue is now bounded like the input queue, and failed items and the end signal are no longer dropped when it is full.
+An error from the input iterator is now raised instead of ending the iteration as if it was complete.
