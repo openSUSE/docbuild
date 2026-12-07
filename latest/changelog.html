@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.32.1.dev11+g48a1fd1b5.d20261207</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.32.1.dev12+g31e55b145.d20261207</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=260b145e"></script>
+    <script src="_static/documentation_options.js?v=104ec782"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -470,6 +470,10 @@ and adheres to <a class="reference external" href="https://semver.org/spec/v2.0.
 <li><p>Fix malformed JSON-LD titles in generated LLM documentation by falling back to a valid HTML heading or the static deliverable title. Exclude Revision History pages matching <code class="file docutils literal notranslate"><span class="pre">rh-*.html</span></code> by default while preserving existing file exclusions. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/857">GH #857</a>)</p></li>
 <li><p>Configured a deterministic Git identity to avoid slow hostname lookups when
 creating temporary worktrees (affected test file <code class="file docutils literal notranslate"><span class="pre">tests/test_notification.py</span></code>). This reduces the time spent on the test suite from 1min -&gt; ~25s. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/863">GH #863</a>)</p></li>
+<li><p>Fixed <a class="reference internal" href="reference/_autoapi/docbuild/utils/concurrency/index.html#docbuild.utils.concurrency.run_parallel" title="docbuild.utils.concurrency.run_parallel"><code class="xref py py-func docutils literal notranslate"><span class="pre">run_parallel()</span></code></a>, which hung when the input queue was full at the end of the input, for example with five or more items and <code class="docutils literal notranslate"><span class="pre">limit=1</span></code>.
+Positional <code class="docutils literal notranslate"><span class="pre">worker_args</span></code> are now passed after the item, as documented.
+The result queue is now bounded like the input queue, and failed items and the end signal are no longer dropped when it is full.
+An error from the input iterator is now raised instead of ending the iteration as if it was complete. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/870">GH #870</a>)</p></li>
 </ul>
 </section>
 <section id="improved-documentation">

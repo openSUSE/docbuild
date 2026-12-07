@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.utils.concurrency &#8212; Docbuild Documentation 0.32.1.dev11+g48a1fd1b5.d20261207</title>
+    <title>docbuild.utils.concurrency &#8212; Docbuild Documentation 0.32.1.dev12+g31e55b145.d20261207</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=260b145e"></script>
+    <script src="../../../../../_static/documentation_options.js?v=104ec782"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -771,8 +771,10 @@ Results are yielded as workers complete, so result order is not guaranteed.</p>
 iterable. Items are added to the input queue as they become available.
 Once input processing finishes, one <code class="xref py py-data docutils literal notranslate"><span class="pre">SENTINEL</span></code> is added for each
 worker so that every worker can detect the end of the input stream.</p>
-<p>Sentinel insertion uses <a class="reference external" href="https://docs.python.org/3/library/asyncio-queue.html#asyncio.Queue.put_nowait" title="(in Python v3.15)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">asyncio.Queue.put_nowait()</span></code></a> during cleanup
-so that the producer does not block indefinitely if the queue is full.</p>
+<p>If the queue is full, the producer waits for a free place for each
+sentinel, because the workers still read from the queue.
+If the input fails or the producer is cancelled, no sentinel is added.
+The task group in <a class="reference internal" href="#docbuild.utils.concurrency.run_all" title="docbuild.utils.concurrency.run_all"><code class="xref py py-func docutils literal notranslate"><span class="pre">run_all()</span></code></a> then cancels the workers.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -795,9 +797,11 @@ with that item, and places the resulting value into <code class="docutils litera
 Workers terminate when they receive <code class="xref py py-data docutils literal notranslate"><span class="pre">SENTINEL</span></code> or when their task
 is cancelled.</p>
 <p>Exceptions raised by <code class="docutils literal notranslate"><span class="pre">worker_fn</span></code> are wrapped in
-<a class="reference internal" href="TaskFailedError.html#docbuild.utils.concurrency.TaskFailedError" title="docbuild.utils.concurrency.TaskFailedError"><code class="xref py py-class docutils literal notranslate"><span class="pre">TaskFailedError</span></code></a> and placed into the result queue when possible.
+<a class="reference internal" href="TaskFailedError.html#docbuild.utils.concurrency.TaskFailedError" title="docbuild.utils.concurrency.TaskFailedError"><code class="xref py py-class docutils literal notranslate"><span class="pre">TaskFailedError</span></code></a> and placed into the result queue.
 This allows the remaining items to continue processing instead of
 terminating the complete pipeline because of one failed item.</p>
+<p>If the result queue is full, the worker waits for a free place, so no
+result and no error is lost.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -817,7 +821,11 @@ terminating the complete pipeline because of one failed item.</p>
 <p>This function creates one producer and <code class="docutils literal notranslate"><span class="pre">limit</span></code> worker tasks and manages
 their lifecycle using <a class="reference external" href="https://docs.python.org/3/library/asyncio-task.html#asyncio.TaskGroup" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">asyncio.TaskGroup</span></code></a>. Once all producer and
 worker tasks have completed, a <code class="xref py py-data docutils literal notranslate"><span class="pre">SENTINEL</span></code> is placed in the result
-queue to signal the consumer that no further results will be produced.</p>
+queue to signal the consumer that no further results will be produced.
+This also happens if a task fails, so the consumer does not wait forever.</p>
+<p>If the result queue is full, it waits for a free place for the sentinel.
+If the task is cancelled, it adds no sentinel, because the consumer
+cancels it only when it stops reading the result queue.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -851,7 +859,8 @@ in <a class="reference internal" href="TaskFailedError.html#docbuild.utils.concu
 processing of other items to continue after an individual failure.</p>
 <p>The number of concurrently running workers is controlled by <code class="docutils literal notranslate"><span class="pre">limit</span></code>.
 Input and result queues are bounded to prevent an unbounded number of
-items from accumulating in memory.</p>
+items from accumulating in memory. Each queue holds at most
+<code class="docutils literal notranslate"><span class="pre">limit</span> <span class="pre">*</span> <span class="pre">5</span></code> items.</p>
 <p>The function is suitable for I/O-bound workloads where workers spend
 significant time awaiting external resources. For CPU-bound work,
 consider using a <a class="reference external" href="https://docs.python.org/3/library/concurrent.futures.html#concurrent.futures.ProcessPoolExecutor" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">concurrent.futures.ProcessPoolExecutor</span></code></a> with
@@ -876,7 +885,11 @@ greater than or equal to 1.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">limit</span></code> is less than 1.</p>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If <code class="docutils literal notranslate"><span class="pre">limit</span></code> is less than 1.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ExceptionGroup" title="(in Python v3.15)"><strong>ExceptionGroup</strong></a> – If iterating over <code class="docutils literal notranslate"><span class="pre">items</span></code> raises an exception.
+It is raised after the results that were already produced.</p></li>
+</ul>
 </dd>
 <dt class="field-odd">Yields<span class="colon">:</span></dt>
 <dd class="field-odd"><p>Successful results in completion order. Failed items are
