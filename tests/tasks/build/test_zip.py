@@ -13,6 +13,7 @@ import pytest
 from docbuild.constants import ALL_SUPPORTED_DELIVERABLES
 from docbuild.exceptions import ZipArchiveError
 from docbuild.models.doctype import Doctype
+import docbuild.tasks.build.zip as zip_module
 from docbuild.tasks.build.zip import (
     ZipTarget,
     collect_zip_targets,
@@ -598,6 +599,31 @@ async def test_process_parallel(
     assert read_names(second_target.zip_path) == [
         "sles-15-SP6-en-us/html/admin/index.html",
     ]
+
+
+@pytest.mark.asyncio
+async def test_process_default_workers(
+    tmp_path: Path, target: ZipTarget, second_target: ZipTarget
+) -> None:
+    """Without max_workers, half of the CPUs are used."""
+    portal = tmp_path / "portal.xml"
+    portal.write_text(PORTAL_XML, encoding="utf-8")
+
+    with (
+        patch("docbuild.tasks.build.zip.os.cpu_count", return_value=8),
+        patch(
+            "docbuild.tasks.build.zip.run_parallel", wraps=zip_module.run_parallel
+        ) as spy,
+    ):
+        zip_paths = await process(
+            portal,
+            tmp_path / "target",
+            TARGET_DIR_DYN,
+            [Doctype.from_str("sles/16.0,15-SP6")],
+        )
+
+    assert spy.call_args.args[2] == 4
+    assert zip_paths == sorted([target.zip_path, second_target.zip_path])
 
 
 @pytest.mark.asyncio

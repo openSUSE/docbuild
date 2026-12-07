@@ -66,7 +66,7 @@ def zip_cmd(
     if all_docs:
         doctypes = (Doctype.from_str(ALL_SUPPORTED_DELIVERABLES),)
 
-    max_workers = context.appconfig.max_workers if context.appconfig else 1
+    max_workers = context.appconfig.max_workers if context.appconfig else None
 
     unmatched = asyncio.run(
         find_unmatched_doctypes(env.paths.main_portal_config, doctypes)
