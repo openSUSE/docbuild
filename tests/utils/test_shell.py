@@ -50,6 +50,9 @@ async def test_execute_git_command_without_gitconfig(tmp_path):
     # This asserts that the value from 'etc/git/gitconfig' is read correctly.
     assert process.stdout == "docbuild-project"
 
+    color = await execute_git_command("config", "--get", "color.ui", cwd=repo_path)
+    assert color.stdout == "never"
+
 
 async def test_execute_git_command_with_nonexistent_cwd():
     with pytest.raises(FileNotFoundError):
