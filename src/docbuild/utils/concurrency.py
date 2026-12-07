@@ -21,7 +21,6 @@ from collections.abc import (
     Iterable,
 )
 from contextlib import suppress
-import functools
 import logging
 from typing import Concatenate, cast
 
@@ -128,8 +127,10 @@ async def producer[T](
     Once input processing finishes, one :data:`SENTINEL` is added for each
     worker so that every worker can detect the end of the input stream.
 
-    Sentinel insertion uses :meth:`asyncio.Queue.put_nowait` during cleanup
-    so that the producer does not block indefinitely if the queue is full.
+    If the queue is full, the producer waits for a free place for each
+    sentinel, because the workers still read from the queue.
+    If the input fails or the producer is cancelled, no sentinel is added.
+    The task group in :func:`run_all` then cancels the workers.
 
     :param items: Iterable or asynchronous iterable containing the items
         to process.
@@ -137,22 +138,18 @@ async def producer[T](
     :param num_workers: Number of workers that will consume from
         ``input_queue``. This determines how many sentinels are attempted.
     """
-    try:
-        if isinstance(items, AsyncIterableABC):
-            async for item in items:
-                await input_queue.put(item)
-        else:
-            for item in items:
-                await input_queue.put(item)
-    finally:
-        # Use put_nowait and we must not block here.
-        # If the queue is full, skip. Workers don't need more than one
-        # sentinel to know it's time to quit.
-        for _ in range(num_workers):
-            try:
-                input_queue.put_nowait(SENTINEL)
-            except (asyncio.QueueFull, Exception):
-                break
+    if isinstance(items, AsyncIterableABC):
+        async for item in items:
+            await input_queue.put(item)
+    else:
+        for item in items:
+            await input_queue.put(item)
+
+    # Each worker stops after its first sentinel, so every worker needs one.
+    # Wait if the queue is full: put_nowait() would drop the sentinels, and
+    # the workers would wait forever.
+    for _ in range(num_workers):
+        await input_queue.put(SENTINEL)
 
 
 async def worker[T, R](
@@ -168,9 +165,12 @@ async def worker[T, R](
     is cancelled.
 
     Exceptions raised by ``worker_fn`` are wrapped in
-    :class:`TaskFailedError` and placed into the result queue when possible.
+    :class:`TaskFailedError` and placed into the result queue.
     This allows the remaining items to continue processing instead of
     terminating the complete pipeline because of one failed item.
+
+    If the result queue is full, the worker waits for a free place, so no
+    result and no error is lost.
 
     :param worker_fn: Asynchronous callable used to process each input item.
     :param input_queue: Queue from which items are consumed.
@@ -188,12 +188,13 @@ async def worker[T, R](
             if item is SENTINEL:
                 return
 
-            result = await worker_fn(cast(T, item))
+            try:
+                result: R | TaskFailedError[T] = await worker_fn(cast(T, item))
+            except Exception as exc:
+                result = TaskFailedError(cast(T, item), exc)
+            # Wait if the result queue is full. The consumer still reads it,
+            # or it cancels the runner, which also cancels this worker.
             await result_queue.put(result)
-        except Exception as exc:
-            # If putting an error fails (queue full), don't deadlock.
-            with suppress(asyncio.QueueFull, Exception):
-                result_queue.put_nowait(TaskFailedError(cast(T, item), exc))
 
         finally:
             input_queue.task_done()
@@ -214,6 +215,11 @@ async def run_all[T, R](
     their lifecycle using :class:`asyncio.TaskGroup`. Once all producer and
     worker tasks have completed, a :data:`SENTINEL` is placed in the result
     queue to signal the consumer that no further results will be produced.
+    This also happens if a task fails, so the consumer does not wait forever.
+
+    If the result queue is full, it waits for a free place for the sentinel.
+    If the task is cancelled, it adds no sentinel, because the consumer
+    cancels it only when it stops reading the result queue.
 
     :param items: Iterable or asynchronous iterable containing the items
         to process.
@@ -237,10 +243,12 @@ async def run_all[T, R](
                     name=f"{name}:worker-{i + 1}" if name else f"worker-{i + 1}",
                 )
     finally:
-        # We use put_nowait here. If the result_queue is full,
-        # we do not want to deadlock the entire process.
-        with suppress(asyncio.QueueFull, Exception):
-            result_queue.put_nowait(SENTINEL)
+        # put_nowait() would drop the sentinel if the queue is full, and the
+        # consumer would wait forever. But after a cancel nobody reads the
+        # queue, so a blocking put() could hang there.
+        task = asyncio.current_task()
+        if task is None or not task.cancelling():
+            await result_queue.put(SENTINEL)
 
 
 async def run_parallel[T, R, **P](
@@ -269,7 +277,8 @@ async def run_parallel[T, R, **P](
 
     The number of concurrently running workers is controlled by ``limit``.
     Input and result queues are bounded to prevent an unbounded number of
-    items from accumulating in memory.
+    items from accumulating in memory. Each queue holds at most
+    ``limit * 5`` items.
 
     The function is suitable for I/O-bound workloads where workers spend
     significant time awaiting external resources. For CPU-bound work,
@@ -292,6 +301,8 @@ async def run_parallel[T, R, **P](
     :param worker_kwargs: Additional keyword arguments passed to
         ``worker_fn`` for every item.
     :raises ValueError: If ``limit`` is less than 1.
+    :raises ExceptionGroup: If iterating over ``items`` raises an exception.
+        It is raised after the results that were already produced.
     :yields: Successful results in completion order. Failed items are
         yielded as :class:`TaskFailedError` instances instead of their
         original exceptions being raised.
@@ -323,15 +334,13 @@ async def run_parallel[T, R, **P](
     if limit <= 0:
         raise ValueError("limit must be >= 1")
 
-    bound_fn = (
-        functools.partial(worker_fn, *worker_args, **worker_kwargs)
-        if worker_kwargs
-        else worker_fn
-    )
+    async def bound_fn(item: T) -> R:
+        # The item comes first, then the extra arguments
+        return await worker_fn(item, *worker_args, **worker_kwargs)
 
     input_queue: asyncio.Queue[T | Sentinel] = asyncio.Queue(maxsize=limit * 5)
     result_queue: asyncio.Queue[R | TaskFailedError[T] | Sentinel] = asyncio.Queue(
-        maxsize=0
+        maxsize=limit * 5
     )
 
     runner = asyncio.create_task(
@@ -350,13 +359,13 @@ async def run_parallel[T, R, **P](
         if not runner.done():
             runner.cancel()
 
-        with suppress(asyncio.CancelledError, Exception):
+        with suppress(asyncio.CancelledError):
             # Always await runner regardless of whether we cancelled it
             # or it finished on its own.
             # This ensures the task is fully cleaned up (no "task was
-            # destroyed but it is pending" warnings) and re-raises any unexpected
-            # exception from run_all — which we suppress here since we're
-            # in a cleanup path and cannot meaningfully recover.
+            # destroyed but it is pending" warnings). Only the cancellation
+            # is suppressed: an exception from run_all, for example from the
+            # input iterator, is raised, so a failed run does not look complete.
             await runner
 
 
