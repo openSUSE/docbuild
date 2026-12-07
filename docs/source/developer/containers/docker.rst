@@ -1,43 +1,37 @@
-
 Working with Docker Container Images
 ====================================
 
-In the following sections, we will create a Docker container image ``docbuild:leap160`` and demonstrate how to build, use, and debug it.
+In the following sections, we create a Docker container image ``docbuild:leap160`` and demonstrate how to build, use, and debug it.
 
 Building a Docker Container Image
 ---------------------------------
 
-To build a Docker container image, you need to have a :file:`Containerfile` or :file:`Dockerfile` that defines the image's contents and build instructions.
-
-To build the container image, run the following command:
+To build the Docker container image from :file:`docker/Dockerfile`, run the helper script from the repository root:
 
 .. code-block:: console
 
-    $ ./docker/build.sh
-    [...]
-     => => naming to docker.io/library/docbuild:leap160
-    [...]
-    All system dependencies look good!
+   $ ./docker/docker-build.sh
+   [...]
+    => => naming to docker.io/library/docbuild:leap160
+   [...]
+   All system dependencies look good!
 
-Internally, it runs the :command:`docker build` command. The container image has the following properties:
+Internally, the script runs :command:`docker build` and verifies the resulting image with ``docbuild doctor``. The image uses the following defaults so a single build can be shared across users and CI:
 
-* The user and group IDs are the same than on your host (build parameters ``APP_UID`` and ``APP_GID``). This is needed so have the same user and group mapping without running into permission issues.
-* The user home is the same as on your host (build parameter ``APP_HOME``).
+- A non-root runtime user ``app`` with default ``APP_UID=1000``, ``APP_GID=1000``, and home directory ``APP_HOME=/home/app``.
+- Group ``0`` write permissions on ``/home/app``, ``/workspace``, and ``/run/docbuild`` so rootful Docker runs with arbitrary host UIDs can write configuration, cache, and runtime files without rebuilding the image.
 
 
 Using the Docker Container Image
 --------------------------------
 
-To use a Docker container image with the :command:`docbuild` tool, run it using the :command:`docker run` command. In its simplest form, run it like this:
+In its simplest form, run :command:`docbuild` inside the container with :command:`docker run`:
 
 .. code-block:: console
 
    $ docker run --rm -it docbuild:leap160 <COMMAND> <ARGS>
 
-
-However, this command does not take into account your local environment, such as mounted volumes or environment variables. To properly use the `docbuild` tool with your local files, you may need to mount directories and pass necessary environment variables to the container.
-
-You can use a shell function (it expects that the necessary host directories are already created) to run the `docbuild` tool with Docker:
+However, that command does not mount your local configuration, caches, or working directory. Source :file:`docker/ddocbuild.sh` to define the :command:`ddocbuild` shell function, which pre-creates the host XDG directories, mounts them, and handles non-root user mapping automatically:
 
 .. literalinclude:: ddocbuild.sh
    :language: bash
@@ -46,33 +40,22 @@ You can use a shell function (it expects that the necessary host directories are
 
 The function uses these :command:`docker run` options and mounts:
 
-* ``--cpus="$cpu_limit"`` sets the CPU quota for the container based on the host's available processing units or the value of :envvar:`DDOCBUILD_CPUS`.
-* ``--rm`` removes the container after it exits. It does not remove the image
-   or data in bind-mounted host directories.
-* ``-it`` keeps standard input open and allocates a terminal for interactive
-   use.
-* ``--init`` runs a small init process to forward signals and reap orphaned child processes.
-* ``--network=host`` shares the host network stack. Use it only when the
-   container needs host networking; otherwise, Docker's default network provides
-   more isolation.
-   The practical advantage is more reliable signal forwarding and cleanup of orphaned child processes. That can matter when you interrupt a build or stop the container while DAPS or another subprocess is running.
-* Each ``-v`` mount uses the form ``host-path:container-path[:options]``. The
-   XDG variables, when set, select the host-side config, cache, and state
-   directories; otherwise, the paths under ``$HOME`` are used. The config mount
-   is read-only (``:ro``), while the cache and state mounts are writable.
-* ``-v "$PWD:$PWD"`` makes the current host directory available at the same
-   path inside the container, and ``-w "$PWD"`` sets it as the working
-   directory.
-* ``docbuild:leap160`` selects the image, and ``"$@"`` forwards the function's
-   arguments to its entrypoint.
-
+- ``--rm`` removes the container after it exits without deleting the image or bind-mounted host data.
+- ``-it`` is added automatically only when standard input and standard output are attached to a terminal, allowing non-interactive use in scripts, cron jobs, and CI.
+- ``--cpus="$cpu_limit"`` sets the CPU quota based on the host's available processing units or :envvar:`DDOCBUILD_CPUS`.
+- ``--init`` runs a small init process inside the container. The practical advantage is reliable signal forwarding and cleanup of orphaned child processes when you interrupt a build while DAPS or another subprocess is running.
+- ``--network=host`` shares the host network stack. Use it only for trusted containers that need host networking; otherwise, Docker's default bridge network provides stronger isolation.
+- **Non-root user mapping:** When running against rootless Docker (``dockerd-rootless``), ``--user 0:0`` maps directly to your host user. On standard rootful Docker, ``--user "$(id -u):$(id -g)" --group-add 0`` (with read-only ``/etc/passwd`` and ``/etc/group`` mounts) ensures created files belong to your host user and tools such as :command:`git`, :command:`ssh`, and :command:`rsync` can resolve your user ID.
+- Each ``--volume`` mount uses ``host-path:container-path[:options]``. Host XDG directories (or their ``$HOME`` defaults) are created beforehand as your user so Docker never creates ``root``-owned folders on the host. Configuration is mounted read-only (``:ro``), while cache and state directories are writable.
+- ``--volume "$PWD:$PWD"`` and ``-w "$PWD"`` expose your current host directory at the identical path inside the container and set it as the working directory.
+- :envvar:`DOCBUILD_IMAGE` (default ``docbuild:leap160``) selects the image, :envvar:`DOCKER_CMD` (default ``docker``) selects the Docker executable, and ``"$@"`` forwards all arguments to the ``docbuild`` entrypoint.
 
 
 Debugging the Docker Container Image
 ------------------------------------
 
-To debug the Docker container image, you can run it interactively with a shell:
+To inspect or debug the Docker container image interactively, override the entrypoint with a shell:
 
 .. code-block:: console
 
-    $ docker run --rm -it --entrypoint /bin/bash docbuild:leap160
+   $ docker run --rm -it --entrypoint /bin/bash docbuild:leap160

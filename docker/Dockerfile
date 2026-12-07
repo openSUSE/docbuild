@@ -1,15 +1,10 @@
 # syntax=docker/dockerfile:1
 #
 # Build with Docker:
-#   ./docker/build.sh
+#   ./docker/docker-build.sh
 #
 
-
 ARG OPENSUSE_VERSION=16.0
-ARG UV_VERSION=0.13.5
-
-# Pin the build tool in its own stage; it is not included in the runtime.
-# FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 
 # ------- Stage 1: Shared operating system and documentation tools -------
 # Sharing the base keeps the builder and runtime Python libraries compatible.
@@ -30,9 +25,6 @@ RUN zypper --non-interactive addrepo \
 
 # ------- Stage 2: Build a non-editable Python environment -------
 FROM base AS builder
-
-# uv is needed only during the build; pin it rather than following latest.
-# COPY --from=uv /uv /usr/local/bin/uv
 
 WORKDIR /app
 ENV UV_PYTHON_DOWNLOADS=never \
@@ -57,13 +49,14 @@ ARG APP_GID=1000
 ARG APP_HOME=/home/app
 
 # Configuration, caches, and build output must be writable by the runtime user.
+# Group 0 write access lets arbitrary non-root UIDs in rootful Docker write runtime files.
 RUN (getent group "${APP_GID}" >/dev/null || groupadd --gid "${APP_GID}" app) && \
   useradd --create-home --home-dir "${APP_HOME}" --uid "${APP_UID}" --gid "${APP_GID}" app && \
   mkdir -p /app /workspace /run/docbuild && \
-  chown "${APP_UID}:${APP_GID}" /app /workspace /run/docbuild && \
-  chmod 0700 /run/docbuild
+  chown -R "${APP_UID}:0" "${APP_HOME}" /app /workspace /run/docbuild && \
+  chmod 0775 "${APP_HOME}" /app /workspace /run/docbuild
 
-COPY --from=builder --chown=${APP_UID}:${APP_GID} /app/.venv /app/.venv
+COPY --from=builder --chown=${APP_UID}:0 /app/.venv /app/.venv
 COPY --chown=0:0 --chmod=0644 docker/env.production.toml /etc/docbuild/env.production.toml
 RUN chmod 0755 /etc/docbuild
 

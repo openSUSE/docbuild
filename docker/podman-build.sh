@@ -1,13 +1,13 @@
 #!/bin/sh
 #
 # Build the docbuild image with rootless Podman (no sudo).
-# Uses the same docker/Dockerfile as build.sh.
+# Uses the same docker/Dockerfile as docker-build.sh.
 
 set -eu
 
-LOCAL_UID=$(id -u)
-LOCAL_GID=$(id -g)
-APP_HOME=${APP_HOME:-$HOME}
+APP_UID=${APP_UID:-1000}
+APP_GID=${APP_GID:-1000}
+APP_HOME=${APP_HOME:-/home/app}
 
 image=${1:-docbuild:leap160}
 case $0 in
@@ -26,19 +26,20 @@ repo_root=$(CDPATH= cd -- "$script_dir/.." && pwd)
 
 cd "$repo_root"
 
-echo "Using
-  APP_UID=${APP_UID:-$LOCAL_UID}
-  APP_GID=${APP_GID:-$LOCAL_GID}
-  APP_HOME=${APP_HOME}
-"
+echo "Building image '$image' with APP_UID=${APP_UID}, APP_GID=${APP_GID}, APP_HOME=${APP_HOME}"
+
+tty_args=""
+if [ -t 0 ] && [ -t 1 ]; then
+  tty_args="-it"
+fi
 
 podman build \
   -f docker/Dockerfile \
-  --build-arg APP_UID="${APP_UID:-$LOCAL_UID}" \
-  --build-arg APP_GID="${APP_GID:-$LOCAL_GID}" \
+  --build-arg APP_UID="${APP_UID}" \
+  --build-arg APP_GID="${APP_GID}" \
   --build-arg APP_HOME="${APP_HOME}" \
   -t "$image" \
   .
 
-# keep-id maps the host UID to the same UID inside the container.
-podman run --rm -it --userns=keep-id "$image" doctor
+# shellcheck disable=SC2086
+podman run --rm ${tty_args} --userns=keep-id:uid=1000,gid=1000 "$image" doctor

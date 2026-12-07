@@ -4,8 +4,10 @@ set -eu
 
 LOCAL_UID=$(id -u)
 LOCAL_GID=$(id -g)
-APP_HOME=${APP_HOME:-$HOME}
-
+APP_UID=${APP_UID:-1000}
+APP_GID=${APP_GID:-1000}
+APP_HOME=${APP_HOME:-/home/app}
+DOCKER_CMD=${DOCKER_CMD:-docker}
 
 image=${1:-docbuild:leap160}
 case $0 in
@@ -24,20 +26,23 @@ repo_root=$(CDPATH= cd -- "$script_dir/.." && pwd)
 
 cd "$repo_root"
 
-echo "Using the following variables for the build:
-  APP_UID="${APP_UID:-$LOCAL_UID}"
-  APP_GID="${APP_GID:-$LOCAL_GID}"
-  APP_HOME="${APP_HOME}"
-"
+echo "Building image '$image' (default container user ${APP_UID}:${APP_GID}, caller ${LOCAL_UID}:${LOCAL_GID}, APP_HOME=${APP_HOME})"
+
+tty_args=""
+if [ -t 0 ] && [ -t 1 ]; then
+  tty_args="-it"
+fi
 
 export DOCKER_BUILDKIT=1
 
-sudo -E docker build \
+# shellcheck disable=SC2086
+${DOCKER_CMD} build \
   -f docker/Dockerfile \
-  --build-arg APP_UID="${APP_UID:-$LOCAL_UID}" \
-  --build-arg APP_GID="${APP_GID:-$LOCAL_GID}" \
+  --build-arg APP_UID="${APP_UID}" \
+  --build-arg APP_GID="${APP_GID}" \
   --build-arg APP_HOME="${APP_HOME}" \
   -t "$image" \
   .
 
-sudo -E docker run --rm -it "$image" doctor
+# shellcheck disable=SC2086
+${DOCKER_CMD} run --rm ${tty_args} "$image" doctor

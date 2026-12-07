@@ -74,7 +74,6 @@ expired, revoked, or you need to update it for any reason, follow these steps:
 
       You won't be able to see the token again after you leave the page, so make sure to save it in a secure location.
 
-
 .. _release-update-pat-github-secrets:
 
 Updating the PAT in GitHub Secrets

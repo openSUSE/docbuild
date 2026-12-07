@@ -1,11 +1,11 @@
 #!/bin/bash
 #
-# Combines docbuild with all dependencies inside a rootless Podman
-# container. Counterpart of ddocbuild.sh; build the image with podman-build.sh.
+# Runs docbuild inside a rootless Podman container using keep-id mapping onto
+# the container's runtime user (default 1000:1000) so any host UID works.
 
 # use --network=host only for trusted containers.
 pdocbuild() {
-  local app_home=${APP_HOME:-$HOME}
+  local app_home=${APP_HOME:-/home/app}
   local config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/docbuild"
   local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/docbuild"
   local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/docbuild"
@@ -26,8 +26,11 @@ pdocbuild() {
   local opts=()
   [[ -n ${DDOCBUILD_CPUS:-} ]] && opts+=(--cpus="$DDOCBUILD_CPUS")
 
-  podman run --rm -it \
-     --userns=keep-id \
+  local tty_args=()
+  [[ -t 0 && -t 1 ]] && tty_args+=(-it)
+
+  podman run --rm "${tty_args[@]}" \
+     --userns=keep-id:uid=1000,gid=1000 \
      --init \
      --network=host \
      "${opts[@]}" \
