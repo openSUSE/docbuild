@@ -17,8 +17,8 @@ RUN zypper --non-interactive addrepo \
     Documentation_Tools && \
   zypper --gpg-auto-import-keys --non-interactive refresh && \
   zypper --non-interactive install --no-recommends \
-    ca-certificates python313 python3-uv shadow \
-    git-core openssh-clients rsync tar gzip \
+    ca-certificates python3-uv shadow \
+    git-core rsync tar gzip \
     daps dia jing trang libxml2-tools libxslt-tools \
     suse-xsl-stylesheets geekodoc rsvg-convert dejavu-fonts && \
   zypper clean --all
@@ -34,12 +34,12 @@ ENV UV_PYTHON_DOWNLOADS=never \
 # trang in the shared base generates RNG schemas during project packaging.
 COPY pyproject.toml uv.lock uv.toml _docbuild_backend.py README.md LICENSE ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-  uv sync --frozen --python /usr/bin/python3.13 \
+  uv sync --frozen --python /usr/bin/python3 \
     --no-dev --no-install-project --no-editable
 
 COPY src/ ./src/
 RUN --mount=type=cache,target=/root/.cache/uv \
-  uv sync --frozen --python /usr/bin/python3.13 --no-dev --no-editable
+  uv sync --frozen --python /usr/bin/python3 --no-dev --no-editable
 
 # ------- Stage 3: Runtime without uv or the source checkout -------
 FROM base AS runtime
