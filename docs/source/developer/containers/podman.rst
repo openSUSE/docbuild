@@ -17,6 +17,8 @@ To build the container image from :file:`docker/Dockerfile` with rootless Podman
    [...]
    All system dependencies look good!
 
+The image gives the default runtime user a private ``/run/docbuild`` directory.
+
 You can also invoke :command:`podman build` directly (for example, to pass a custom image tag or Containerfile):
 
 .. code-block:: console
@@ -79,15 +81,15 @@ Podman also supports reusable configuration modules under :file:`~/.config/conta
    $ mkdir -p ~/.config/containers/containers.conf.modules
 
 .. code-block:: console
-   :caption: A docbuild.conf Podman module (replace /home/YOUR_USER with your home path)
+   :caption: A docbuild.conf Podman module
 
-   $ cat << 'EOF' > ~/.config/containers/containers.conf.modules/docbuild.conf
+   $ cat << EOF > ~/.config/containers/containers.conf.modules/docbuild.conf
    [containers]
    userns = "keep-id:uid=1000,gid=1000"
    volumes = [
-     "/home/YOUR_USER/.config/docbuild:/home/app/.config/docbuild:ro",
-     "/home/YOUR_USER/.cache/docbuild:/home/app/.cache/docbuild",
-     "/home/YOUR_USER/.local/state/docbuild:/home/app/.local/state/docbuild",
+     "$HOME/.config/docbuild:/home/app/.config/docbuild:ro",
+     "$HOME/.cache/docbuild:/home/app/.cache/docbuild",
+     "$HOME/.local/state/docbuild:/home/app/.local/state/docbuild",
    ]
    EOF
 

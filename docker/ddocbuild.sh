@@ -6,7 +6,6 @@
 # use --network=host only for trusted containers.
 ddocbuild() {
   local docker_cmd=${DOCKER_CMD:-docker}
-  local cpu_limit=${DDOCBUILD_CPUS:-$(nproc)}
   local app_home=${APP_HOME:-/home/app}
   local image=${DOCBUILD_IMAGE:-docbuild:leap160}
   local config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/docbuild"
@@ -25,24 +24,32 @@ ddocbuild() {
   [[ -d /var/cache/docbuild ]] && mounts+=(--volume /var/cache/docbuild/:/var/cache/docbuild/)
 
   local user_args=()
+  local runtime_uid
   if ${docker_cmd} info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q 'name=rootless'; then
     # In rootless Docker, container root (0:0) maps to the caller's host UID/GID.
+    runtime_uid=0
     user_args+=(--user "0:0")
   else
     # In rootful Docker, pass host UID/GID so bind-mounted outputs stay owned by the caller.
-    user_args+=(--user "$(id -u):$(id -g)" --group-add 0)
+    runtime_uid=$(id -u)
+    user_args+=(--user "${runtime_uid}:$(id -g)" --group-add 0)
     [[ -r /etc/passwd ]] && mounts+=(--volume /etc/passwd:/etc/passwd:ro)
     [[ -r /etc/group ]] && mounts+=(--volume /etc/group:/etc/group:ro)
   fi
+
+  # --cpus needs cgroup CPU controller support, so it is opt-in.
+  local opts=()
+  [[ -n ${DDOCBUILD_CPUS:-} ]] && opts+=(--cpus="$DDOCBUILD_CPUS")
 
   local tty_args=()
   [[ -t 0 && -t 1 ]] && tty_args+=(-it)
 
   ${docker_cmd} run --rm "${tty_args[@]}" \
-     --cpus="$cpu_limit" \
      --init \
      --network=host \
+     "${opts[@]}" \
      "${user_args[@]}" \
+     --tmpfs "/run/docbuild:rw,mode=0700,uid=${runtime_uid}" \
      "${mounts[@]}" \
      -w "$PWD" \
      "$image" "$@"

@@ -19,7 +19,8 @@ To build the Docker container image from :file:`docker/Dockerfile`, run the help
 Internally, the script runs :command:`docker build` and verifies the resulting image with ``docbuild doctor``. The image uses the following defaults so a single build can be shared across users and CI:
 
 - A non-root runtime user ``app`` with default ``APP_UID=1000``, ``APP_GID=1000``, and home directory ``APP_HOME=/home/app``.
-- Group ``0`` write permissions on ``/home/app``, ``/workspace``, and ``/run/docbuild`` so rootful Docker runs with arbitrary host UIDs can write configuration, cache, and runtime files without rebuilding the image.
+- Group ``0`` write permissions on ``/home/app`` and ``/workspace`` so rootful Docker runs with arbitrary host UIDs can write files without rebuilding the image.
+- A private ``/run/docbuild`` directory owned by the default runtime user.
 
 
 Using the Docker Container Image
@@ -42,10 +43,11 @@ The function uses these :command:`docker run` options and mounts:
 
 - ``--rm`` removes the container after it exits without deleting the image or bind-mounted host data.
 - ``-it`` is added automatically only when standard input and standard output are attached to a terminal, allowing non-interactive use in scripts, cron jobs, and CI.
-- ``--cpus="$cpu_limit"`` sets the CPU quota based on the host's available processing units or :envvar:`DDOCBUILD_CPUS`.
+- ``--cpus="$DDOCBUILD_CPUS"`` is passed only when :envvar:`DDOCBUILD_CPUS` is set (opt-in, as rootless setups or kernels without CPU CFS cgroup delegation may reject CPU quotas).
 - ``--init`` runs a small init process inside the container. The practical advantage is reliable signal forwarding and cleanup of orphaned child processes when you interrupt a build while DAPS or another subprocess is running.
 - ``--network=host`` shares the host network stack. Use it only for trusted containers that need host networking; otherwise, Docker's default bridge network provides stronger isolation.
 - **Non-root user mapping:** When running against rootless Docker (``dockerd-rootless``), ``--user 0:0`` maps directly to your host user. On standard rootful Docker, ``--user "$(id -u):$(id -g)" --group-add 0`` (with read-only ``/etc/passwd`` and ``/etc/group`` mounts) ensures created files belong to your host user and tools such as :command:`git`, :command:`ssh`, and :command:`rsync` can resolve your user ID.
+- A private tmpfs at ``/run/docbuild`` is owned by the container user and removed when the container exits.
 - Each ``--volume`` mount uses ``host-path:container-path[:options]``. Host XDG directories (or their ``$HOME`` defaults) are created beforehand as your user so Docker never creates ``root``-owned folders on the host. Configuration is mounted read-only (``:ro``), while cache and state directories are writable.
 - ``--volume "$PWD:$PWD"`` and ``-w "$PWD"`` expose your current host directory at the identical path inside the container and set it as the working directory.
 - :envvar:`DOCBUILD_IMAGE` (default ``docbuild:leap160``) selects the image, :envvar:`DOCKER_CMD` (default ``docker``) selects the Docker executable, and ``"$@"`` forwards all arguments to the ``docbuild`` entrypoint.

@@ -17,7 +17,7 @@ RUN zypper --non-interactive addrepo \
     Documentation_Tools && \
   zypper --gpg-auto-import-keys --non-interactive refresh && \
   zypper --non-interactive install --no-recommends \
-    ca-certificates python313 python313-uv shadow \
+    ca-certificates python313 python3-uv shadow \
     git-core openssh-clients rsync tar gzip \
     daps dia jing trang libxml2-tools libxslt-tools \
     suse-xsl-stylesheets geekodoc rsvg-convert dejavu-fonts && \
@@ -49,12 +49,13 @@ ARG APP_GID=1000
 ARG APP_HOME=/home/app
 
 # Configuration, caches, and build output must be writable by the runtime user.
-# Group 0 write access lets arbitrary non-root UIDs in rootful Docker write runtime files.
+# Group 0 write access lets arbitrary non-root UIDs in rootful Docker write files.
 RUN (getent group "${APP_GID}" >/dev/null || groupadd --gid "${APP_GID}" app) && \
   useradd --create-home --home-dir "${APP_HOME}" --uid "${APP_UID}" --gid "${APP_GID}" app && \
   mkdir -p /app /workspace /run/docbuild && \
   chown -R "${APP_UID}:0" "${APP_HOME}" /app /workspace /run/docbuild && \
-  chmod 0775 "${APP_HOME}" /app /workspace /run/docbuild
+  chmod 0775 "${APP_HOME}" /app /workspace && \
+  chmod 0700 /run/docbuild
 
 COPY --from=builder --chown=${APP_UID}:0 /app/.venv /app/.venv
 COPY --chown=0:0 --chmod=0644 docker/env.production.toml /etc/docbuild/env.production.toml
