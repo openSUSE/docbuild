@@ -3,6 +3,89 @@ Working with Docker Container Images
 
 In the following sections, we create a Docker container image ``docbuild:leap160`` and demonstrate how to build, use, and debug it.
 
+Preparing Rootless Docker
+-------------------------
+
+Rootless Docker allows running the Docker daemon and containers as a non-root user.
+It is generally considered more secure than the default rootful Docker setup.
+To set up rootless Docker, follow the procedure:
+
+#. Install the necessary packages:
+
+   * OpenSUSE Leap 16.0 or later:
+
+     .. code-block:: console
+
+        $ sudo -A zypper install docker docker-rootless-extras shadow
+   
+   * Debian/Ubuntu:
+
+     .. code-block:: console
+
+        $ sudo apt-get update
+        $ sudo apt-get install docker-ce docker-ce-cli containerd.io \
+          docker-buildx-plugin docker-compose-plugin \
+          docker-ce-rootless-extras uidmap dbus-user-session
+
+   * Fedora:
+
+     .. code-block:: console
+
+        $ sudo dnf install docker docker-rootless-extras shadow
+
+
+#. Disable the rootful Docker daemon if it is already running:
+
+   .. code-block:: console
+
+      $ sudo systemctl disable --now docker.service docker.socket
+
+#. Verify :file:`/etc/subuid` and :file:`/etc/subgid` contain entries for your user:
+
+   .. code-block:: console
+
+      $ grep "^$USER:" /etc/subuid /etc/subgid
+
+   The user must have at least 65,536 entries in both files.
+   
+   Only if it does not, add the necessary entries by running the following commands:
+
+   .. code-block:: console
+
+      $ sudo usermod --add-subuids 100000-165536 "$USER"
+      $ sudo usermod --add-subgids 100000-165536 "$USER"
+
+
+#. Set up rootless Docker as your normal user:
+
+   .. code-block:: console
+
+      $ dockerd-rootless-setuptool.sh install
+      $ systemctl --user enable --now docker.service
+
+#. Select the generated Docker context:
+
+   .. code-block:: console
+
+      $ docker context use rootless
+
+#. Verify the daemon:
+
+   .. code-block:: console
+
+      $ docker info | grep -i "rootless"
+      rootless
+
+
+#. Verify the Docker context:
+
+   .. code-block:: console
+
+      $ docker context show
+      rootless
+
+
+
 Building a Docker Container Image
 ---------------------------------
 
