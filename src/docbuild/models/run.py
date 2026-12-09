@@ -2,7 +2,9 @@
 
 from datetime import UTC, datetime
 from enum import StrEnum
+import os
 from pathlib import Path
+import tempfile
 import threading
 from typing import Self
 
@@ -39,6 +41,9 @@ class DeliverableResult(BaseModel):
     )
     status: DeliverableStatus = Field(
         default=DeliverableStatus.UNSTARTED, description="Execution outcome."
+    )
+    deliverable_id: str | None = Field(
+        default=None, description="Unique deliverable identifier (xml:id or linkend)."
     )
     dcfile: str | None = Field(default=None, description="DC filename.")
     title: str | None = Field(default=None, description="Document title if known.")
@@ -137,6 +142,45 @@ class BuildRunState(BaseModel):
                 1 for d in self.deliverables if d.status == DeliverableStatus.UNSTARTED
             )
 
+    @staticmethod
+    def _matches_result(
+        existing: DeliverableResult, incoming: DeliverableResult
+    ) -> bool:
+        """Return True if an existing deliverable entry corresponds to incoming."""
+        if (
+            existing.product != incoming.product
+            or existing.docset != incoming.docset
+            or existing.lang != incoming.lang
+            or existing.format != incoming.format
+        ):
+            return False
+        if (
+            incoming.deliverable_id is not None
+            and existing.deliverable_id is not None
+        ):
+            return existing.deliverable_id == incoming.deliverable_id
+        return existing.dcfile == incoming.dcfile or (
+            incoming.format is not None
+            and (existing.dcfile is None or incoming.dcfile is None)
+        )
+
+    @staticmethod
+    def _inherit_metadata(
+        existing: DeliverableResult, incoming: DeliverableResult
+    ) -> None:
+        """Carry forward previously recorded metadata fields when absent on update."""
+        for attr in (
+            "deliverable_id",
+            "dcfile",
+            "title",
+            "repo_url",
+            "branch",
+            "commit",
+            "start_time",
+        ):
+            if getattr(incoming, attr) is None:
+                setattr(incoming, attr, getattr(existing, attr))
+
     def record_deliverable(
         self,
         *,
@@ -145,6 +189,7 @@ class BuildRunState(BaseModel):
         lang: str,
         format: str | None = None,  # noqa: A002
         status: DeliverableStatus = DeliverableStatus.UNSTARTED,
+        deliverable_id: str | None = None,
         dcfile: str | None = None,
         title: str | None = None,
         stage: str | None = None,
@@ -156,6 +201,7 @@ class BuildRunState(BaseModel):
         start_time: datetime | None = None,
         end_time: datetime | None = None,
         duration_seconds: float | None = None,
+        preserve_terminal: bool = False,
     ) -> DeliverableResult:
         """Thread-safely record or update a deliverable result in the run state."""
         if duration_seconds is None and start_time and end_time:
@@ -167,6 +213,7 @@ class BuildRunState(BaseModel):
             lang=lang,
             format=format,
             status=status,
+            deliverable_id=deliverable_id,
             dcfile=dcfile,
             title=title,
             stage=stage,
@@ -182,31 +229,10 @@ class BuildRunState(BaseModel):
 
         with self._lock:
             for idx, existing in enumerate(self.deliverables):
-                if (
-                    existing.product == product
-                    and existing.docset == docset
-                    and existing.lang == lang
-                    and existing.format == format
-                    and (
-                        existing.dcfile == dcfile
-                        or (
-                            format is not None
-                            and (existing.dcfile is None or dcfile is None)
-                        )
-                    )
-                ):
-                    if result.dcfile is None and existing.dcfile is not None:
-                        result.dcfile = existing.dcfile
-                    if result.title is None and existing.title is not None:
-                        result.title = existing.title
-                    if result.repo_url is None and existing.repo_url is not None:
-                        result.repo_url = existing.repo_url
-                    if result.branch is None and existing.branch is not None:
-                        result.branch = existing.branch
-                    if result.commit is None and existing.commit is not None:
-                        result.commit = existing.commit
-                    if result.start_time is None and existing.start_time is not None:
-                        result.start_time = existing.start_time
+                if self._matches_result(existing, result):
+                    if preserve_terminal and existing.status != DeliverableStatus.UNSTARTED:
+                        return existing
+                    self._inherit_metadata(existing, result)
                     self.deliverables[idx] = result
                     return result
 
@@ -236,12 +262,31 @@ class BuildRunState(BaseModel):
             return self.model_dump_json(indent=indent)
 
     def save(self, destination: Path | None = None) -> Path:
-        """Persist the build run state to a JSON file."""
+        """Atomically persist the build run state to a JSON file."""
         target_path = destination or (
             self.run_dir / "run_state.json" if self.run_dir else Path("run_state.json")
         )
         target_path.parent.mkdir(parents=True, exist_ok=True)
-        target_path.write_text(self.to_json(), encoding="utf-8")
+        payload = self.to_json()
+        tmp_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=target_path.parent,
+                prefix=f".{target_path.name}.",
+                suffix=".tmp",
+                delete=False,
+            ) as tmp_file:
+                tmp_path = Path(tmp_file.name)
+                tmp_file.write(payload)
+                tmp_file.flush()
+                os.fsync(tmp_file.fileno())
+            tmp_path.replace(target_path)
+        except BaseException:
+            if tmp_path is not None:
+                tmp_path.unlink(missing_ok=True)
+            raise
         return target_path
 
     @classmethod

@@ -35,6 +35,7 @@ def _record_deliverable_failure(
     prod = deliverable.xml.product_id or "unknown"
     docset = deliverable.xml.docset_path or "unknown"
     lang = str(deliverable.xml.lang)
+    deliv_id = deliverable.xml.deliverableid or deliverable.xml.target_id or deliverable.full_id
     resolved_repo = repo_url or (deliverable.git.url if deliverable.git else None)
     try:
         resolved_branch = branch or deliverable.branch
@@ -52,9 +53,11 @@ def _record_deliverable_failure(
             error=error,
             repo_url=resolved_repo,
             branch=resolved_branch,
+            deliverable_id=deliv_id,
             dcfile=deliverable.xml.dcfile,
             title=deliverable.xml.productname,
             end_time=now,
+            preserve_terminal=True,
         )
         return
 
@@ -69,9 +72,11 @@ def _record_deliverable_failure(
             error=error,
             repo_url=resolved_repo,
             branch=resolved_branch,
+            deliverable_id=deliv_id,
             dcfile=deliverable.xml.dcfile,
             title=deliverable.xml.productname,
             end_time=now,
+            preserve_terminal=True,
         )
 
 

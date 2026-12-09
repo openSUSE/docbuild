@@ -1,6 +1,8 @@
 """Unit tests for monotonic build run ID generation."""
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import threading
 
 from docbuild.constants import DEFAULT_ENV_NAME
 from docbuild.utils.run_id import get_next_run_id
@@ -63,3 +65,23 @@ def test_get_next_run_id_skips_existing_directory(tmp_path: Path) -> None:
     assert next_id == 4
     assert next_dir == env_dir / "4"
     assert next_dir.is_dir()
+
+
+def test_get_next_run_id_concurrent_allocations(tmp_path: Path) -> None:
+    """Verify simultaneous calls allocate strictly unique IDs and directories."""
+    workers = 20
+    barrier = threading.Barrier(workers)
+
+    def allocate(_: int) -> tuple[int, Path]:
+        barrier.wait(timeout=5)
+        return get_next_run_id(tmp_path, "default-env")
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(allocate, range(workers)))
+
+    ids = [run_id for run_id, _ in results]
+    dirs = [run_dir for _, run_dir in results]
+
+    assert sorted(ids) == list(range(1, workers + 1))
+    assert len(set(dirs)) == workers
+    assert all(d.is_dir() for d in dirs)

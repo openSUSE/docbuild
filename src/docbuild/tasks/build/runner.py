@@ -106,6 +106,7 @@ def _record_format_outcome(
         status=status,
         stage=stage,
         error=error,
+        deliverable_id=deliverable.xml.deliverableid or deliverable.xml.target_id or deliverable.full_id,
         dcfile=deliverable.xml.dcfile,
         title=deliverable.xml.productname,
         repo_url=deliverable.git.url if deliverable.git else None,
@@ -265,6 +266,7 @@ def _register_deliverables_in_run_state(
         prod = d.xml.product_id or "unknown"
         docset = d.xml.docset_path or "unknown"
         lang = str(d.xml.lang)
+        deliv_id = d.xml.deliverableid or d.xml.target_id or d.full_id
         try:
             branch = d.branch
         except ValueError:
@@ -276,6 +278,7 @@ def _register_deliverables_in_run_state(
                 lang=lang,
                 status=DeliverableStatus.SKIPPED,
                 stage="discovery",
+                deliverable_id=deliv_id,
                 dcfile=d.xml.dcfile,
                 title=d.xml.productname,
             )
@@ -289,6 +292,7 @@ def _register_deliverables_in_run_state(
                 lang=lang,
                 status=DeliverableStatus.SKIPPED,
                 stage="format selection",
+                deliverable_id=deliv_id,
                 dcfile=d.xml.dcfile,
                 title=d.xml.productname,
                 repo_url=d.git.url if d.git else None,
@@ -303,6 +307,7 @@ def _register_deliverables_in_run_state(
                 lang=lang,
                 format=fmt,
                 status=DeliverableStatus.UNSTARTED,
+                deliverable_id=deliv_id,
                 dcfile=d.xml.dcfile,
                 title=d.xml.productname,
                 repo_url=d.git.url if d.git else None,

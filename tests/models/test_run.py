@@ -224,9 +224,14 @@ def test_register_deliverables_in_run_state() -> None:
                       <format html="0" pdf="0"/>
                     </dc>
                   </deliverable>
-                  <deliverable xml:id="d-prebuilt" type="prebuilt">
+                  <deliverable xml:id="d-prebuilt-1" type="prebuilt">
                     <prebuilt>
-                      <url format="html" href="https://example.com"/>
+                      <url format="html" href="https://example.com/1"/>
+                    </prebuilt>
+                  </deliverable>
+                  <deliverable xml:id="d-prebuilt-2" type="prebuilt">
+                    <prebuilt>
+                      <url format="html" href="https://example.com/2"/>
                     </prebuilt>
                   </deliverable>
                 </locale>
@@ -246,9 +251,9 @@ def test_register_deliverables_in_run_state() -> None:
     )
 
     _register_deliverables_in_run_state(deliverables, state)
-    assert state.total_count == 3
+    assert state.total_count == 4
     assert state.unstarted_count == 1
-    assert state.skipped_count == 2
+    assert state.skipped_count == 3
 
 
 @pytest.mark.asyncio
@@ -352,6 +357,8 @@ async def test_worktree_failures_update_run_state_formats(tmp_path: Path) -> Non
         lang="en-us",
         dcfile="DC-sles",
         productname="SLES",
+        deliverableid="d-sles",
+        target_id="d-sles",
     )
     mock_d.format = {"html": True, "pdf": True}
     mock_d.branch = "main"
@@ -413,3 +420,76 @@ async def test_worktree_failures_update_run_state_formats(tmp_path: Path) -> Non
     assert not ok
     assert state2.failed_count == 1
     assert state2.deliverables[0].stage == "build execution"
+
+
+@pytest.mark.asyncio
+async def test_worktree_failure_preserves_completed_formats(tmp_path: Path) -> None:
+    """Verify unexpected errors fail only unstarted formats without overwriting completed ones."""
+    mock_d = Mock(spec=Deliverable, full_id="sles/15/main/en-us:DC-sles")
+    mock_d.git = Mock(url="https://github.com/SUSE/doc-sles.git")
+    mock_d.xml = Mock(
+        product_id="sles",
+        docset_path="15",
+        lang="en-us",
+        dcfile="DC-sles",
+        productname="SLES",
+        target_id="d-sles",
+        deliverableid="d-sles",
+    )
+    mock_d.format = {"html": True, "pdf": True}
+    mock_d.branch = "main"
+
+    state = BuildRunState(
+        run_id=3,
+        run_id_str="build-3",
+        environment="default-env",
+        role="testing",
+        start_time=datetime.now(UTC),
+    )
+    state.record_deliverable(
+        product="sles",
+        docset="15",
+        lang="en-us",
+        format="html",
+        status=DeliverableStatus.SUCCESS,
+        deliverable_id="d-sles",
+        dcfile="DC-sles",
+    )
+    state.record_deliverable(
+        product="sles",
+        docset="15",
+        lang="en-us",
+        format="pdf",
+        status=DeliverableStatus.UNSTARTED,
+        deliverable_id="d-sles",
+        dcfile="DC-sles",
+    )
+
+    async def partial_boom(d: Deliverable, wt: Path) -> tuple[bool, Deliverable]:
+        raise RuntimeError("pdf crashed")
+
+    ok, _ = await _safe_process_one(
+        mock_d, tmp_path, asyncio.Semaphore(1), partial_boom, run_state=state
+    )
+    assert not ok
+    by_fmt = {r.format: r for r in state.deliverables}
+    assert by_fmt["html"].status == DeliverableStatus.SUCCESS
+    assert by_fmt["pdf"].status == DeliverableStatus.FAILED
+    assert by_fmt["pdf"].stage == "build execution"
+
+
+def test_build_run_state_save_is_atomic(tmp_path: Path) -> None:
+    """Verify atomic save leaves no leftover temp files and preserves valid JSON."""
+    run_dir = tmp_path / "1"
+    state = BuildRunState(
+        run_id=1,
+        run_id_str="build-1",
+        environment="default-env",
+        role="testing",
+        start_time=datetime.now(UTC),
+        run_dir=run_dir,
+    )
+    saved = state.save()
+    assert saved == run_dir / "run_state.json"
+    assert [p.name for p in run_dir.iterdir()] == ["run_state.json"]
+    assert BuildRunState.load(saved).run_id == 1
