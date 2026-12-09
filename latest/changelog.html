@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.32.1.dev14+g1dcd05f8c.d20261209</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.32.1.dev15+gaf0439d52.d20261209</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=48ae1efc"></script>
+    <script src="_static/documentation_options.js?v=2a9c4a9a"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -501,6 +501,7 @@ and configure the SMTP relay in the environment’s <code class="docutils litera
 <li><p>Added <code class="file docutils literal notranslate"><span class="pre">src</span></code> to <code class="docutils literal notranslate"><span class="pre">testpaths</span></code> in <code class="file docutils literal notranslate"><span class="pre">.pytest.ini</span></code>, so pytest also runs the doctests in the source code.
 Fixed seven doctests in <a class="reference internal" href="reference/_autoapi/docbuild/models/doctype/index.html#module-docbuild.models.doctype" title="docbuild.models.doctype"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.models.doctype</span></code></a>, <a class="reference internal" href="reference/_autoapi/docbuild/models/language/index.html#module-docbuild.models.language" title="docbuild.models.language"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.models.language</span></code></a>, <a class="reference internal" href="reference/_autoapi/docbuild/utils/concurrency/index.html#module-docbuild.utils.concurrency" title="docbuild.utils.concurrency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.utils.concurrency</span></code></a>, <a class="reference internal" href="reference/_autoapi/docbuild/utils/decorators/index.html#module-docbuild.utils.decorators" title="docbuild.utils.decorators"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.utils.decorators</span></code></a> and <a class="reference internal" href="reference/_autoapi/docbuild/utils/paths/index.html#module-docbuild.utils.paths" title="docbuild.utils.paths"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.utils.paths</span></code></a> that did not match the current code.
 Added the pytest plugin <code class="file docutils literal notranslate"><span class="pre">tests/doctest_fixtures.py</span></code> with a <code class="docutils literal notranslate"><span class="pre">doctest_namespace</span></code> fixture, so doctests can use <a class="reference external" href="https://docs.python.org/3/library/asyncio.html#module-asyncio" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code></a> without an import line. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/868">GH #868</a>)</p></li>
+<li><p>For <code class="file docutils literal notranslate"><span class="pre">tools/sync-cn2prebuilt.sh</span></code>: Sync HTML files recursively and preserve latest and dev links. Add repeatable <code class="docutils literal notranslate"><span class="pre">--path</span></code> as an alternative to <code class="docutils literal notranslate"><span class="pre">--from-file</span></code>. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/877">GH #877</a>)</p></li>
 <li><p>Create <code class="file docutils literal notranslate"><span class="pre">Dockerfile</span></code> and documentation</p></li>
 </ul>
 </section>
