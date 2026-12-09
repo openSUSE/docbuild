@@ -12,12 +12,12 @@ To set up rootless Docker, follow the procedure:
 
 #. Install the necessary packages:
 
-   * OpenSUSE Leap 16.0 or later:
+   * openSUSE Leap 16.0 or later:
 
      .. code-block:: console
 
-        $ sudo -A zypper install docker docker-rootless-extras shadow
-   
+        $ sudo zypper install docker docker-rootless-extras shadow
+
    * Debian/Ubuntu:
 
      .. code-block:: console
@@ -47,13 +47,13 @@ To set up rootless Docker, follow the procedure:
       $ grep "^$USER:" /etc/subuid /etc/subgid
 
    The user must have at least 65,536 entries in both files.
-   
+
    Only if it does not, add the necessary entries by running the following commands:
 
    .. code-block:: console
 
-      $ sudo usermod --add-subuids 100000-165536 "$USER"
-      $ sudo usermod --add-subgids 100000-165536 "$USER"
+      $ sudo usermod --add-subuids 100000-165535 "$USER"
+      $ sudo usermod --add-subgids 100000-165535 "$USER"
 
 
 #. Set up rootless Docker as your normal user:
