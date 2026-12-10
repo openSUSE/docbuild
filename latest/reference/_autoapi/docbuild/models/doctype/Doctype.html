@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.doctype.Doctype &#8212; Docbuild Documentation 0.32.1.dev15+gaf0439d52.d20261209</title>
+    <title>docbuild.models.doctype.Doctype &#8212; Docbuild Documentation 0.32.1.dev16+gbfb9f98b9.d20261210</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=2a9c4a9a"></script>
+    <script src="../../../../../_static/documentation_options.js?v=ecd2e7ee"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -775,37 +775,117 @@ Default to English (<code class="docutils literal notranslate"><span class="pre"
 <dt class="sig sig-object py" id="docbuild.models.doctype.Doctype.__eq__">
 <span class="sig-name descname"><span class="pre">__eq__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.__eq__" title="Link to this definition">#</a></dt>
 <dd><p>Check equality with another Doctype, ignoring order in docset/langs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>other</strong> – The object to compare with.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if the product, the lifecycle, the docsets and the
+languages are equal. <code class="docutils literal notranslate"><span class="pre">NotImplemented</span></code> if <code class="docutils literal notranslate"><span class="pre">other</span></code> is not a
+<code class="xref py py-class docutils literal notranslate"><span class="pre">Doctype</span></code>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">=</span> <span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/15-SP6,15-SP7&quot;</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">==</span> <span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/15-SP7,15-SP6&quot;</span><span class="p">)</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">==</span> <span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/15-SP6,15-SP7@beta&quot;</span><span class="p">)</span>
+<span class="go">False</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.doctype.Doctype.__lt__">
 <span class="sig-name descname"><span class="pre">__lt__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.__lt__" title="Link to this definition">#</a></dt>
 <dd><p>Check if this Doctype is less than another Doctype.</p>
+<p>The doctypes are compared by product, then lifecycle, then docsets
+and then languages.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>other</strong> – The object to compare with.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if this doctype sorts before <code class="docutils literal notranslate"><span class="pre">other</span></code>.
+<code class="docutils literal notranslate"><span class="pre">NotImplemented</span></code> if <code class="docutils literal notranslate"><span class="pre">other</span></code> is not a <code class="xref py py-class docutils literal notranslate"><span class="pre">Doctype</span></code>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/15-SP6&quot;</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/15-SP7&quot;</span><span class="p">)</span>
+<span class="go">True</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.doctype.Doctype.__str__">
 <span class="sig-name descname"><span class="pre">__str__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.__str__" title="Link to this definition">#</a></dt>
 <dd><p>Implement str(self).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The doctype in the format <code class="docutils literal notranslate"><span class="pre">PRODUCT/DOCSETS&#64;LIFECYCLES/LANGS</span></code>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">str</span><span class="p">(</span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/16.0&quot;</span><span class="p">))</span>
+<span class="go">&#39;sles/16.0@unknown/en-us&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.doctype.Doctype.__repr__">
 <span class="sig-name descname"><span class="pre">__repr__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.__repr__" title="Link to this definition">#</a></dt>
 <dd><p>Implement repr(self).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The class name with the product, the docsets, the lifecycle
+and the languages.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/15-SP6@supported/en-us,de-de&quot;</span><span class="p">)</span>
+<span class="go">Doctype(product=&#39;sles&#39;, docset=[15-SP6], lifecycle=&#39;supported&#39;, langs=[de-de,en-us])</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.doctype.Doctype.__contains__">
 <span class="sig-name descname"><span class="pre">__contains__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#docbuild.models.doctype.Doctype" title="docbuild.models.doctype.Doctype"><span class="pre">Doctype</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.__contains__" title="Link to this definition">#</a></dt>
 <dd><p>Return if bool(other in self).</p>
-<p>Every part of a Doctype is compared element-wise.</p>
+<p>Every part of a Doctype is compared element-wise.
+A <code class="docutils literal notranslate"><span class="pre">*</span></code> for the product, the docsets or the languages of this doctype
+matches every value.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>other</strong> – The doctype to look for.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if every part of <code class="docutils literal notranslate"><span class="pre">other</span></code> is part of this doctype.
+<code class="docutils literal notranslate"><span class="pre">NotImplemented</span></code> if <code class="docutils literal notranslate"><span class="pre">other</span></code> is not a <code class="xref py py-class docutils literal notranslate"><span class="pre">Doctype</span></code>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">wanted</span> <span class="o">=</span> <span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/15-SP6@supported/en-us&quot;</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">wanted</span> <span class="ow">in</span> <span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/*@supported/*&quot;</span><span class="p">)</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">wanted</span> <span class="ow">in</span> <span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sled/*@supported/en-us&quot;</span><span class="p">)</span>
+<span class="go">False</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.doctype.Doctype.__hash__">
 <span class="sig-name descname"><span class="pre">__hash__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.__hash__" title="Link to this definition">#</a></dt>
 <dd><p>Implement hash(self).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The hash of the product, the docsets and the languages.
+The lifecycle is not part of the hash.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">a</span> <span class="o">=</span> <span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/16.0@supported&quot;</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">hash</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">==</span> <span class="nb">hash</span><span class="p">(</span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/16.0@beta&quot;</span><span class="p">))</span>
+<span class="go">True</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -825,24 +905,82 @@ symbolic.</p>
 <span class="go">[&#39;sles/15-SP6/de-de&#39;, &#39;sles/15-SP6/en-us&#39;, &#39;sles/15-SP7/de-de&#39;, &#39;sles/15-SP7/en-us&#39;]</span>
 </pre></div>
 </div>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>portal_root</strong> – The parsed portal config. If it is given, a <code class="docutils literal notranslate"><span class="pre">*</span></code>
+for the product, the docsets or the languages is replaced by the
+values from the portal config.</p>
+</dd>
+<dt class="field-even">Yield<span class="colon">:</span></dt>
+<dd class="field-even"><p>One doctype for each combination, with one product, one
+docset and one language, sorted by product, docset and language.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.doctype.Doctype.coerce_product">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">coerce_product</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="../product/Product.html#docbuild.models.product.Product" title="docbuild.models.product.Product"><span class="pre">docbuild.models.product.Product</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../product/Product.html#docbuild.models.product.Product" title="docbuild.models.product.Product"><span class="pre">docbuild.models.product.Product</span></a></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.coerce_product" title="Link to this definition">#</a></dt>
 <dd><p>Convert a string into a valid Product.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>value</strong> – A product acronym like <code class="docutils literal notranslate"><span class="pre">sles</span></code>, or a
+<a class="reference internal" href="../product/Product.html#docbuild.models.product.Product" title="docbuild.models.product.Product"><code class="xref py py-class docutils literal notranslate"><span class="pre">Product</span></code></a>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The <a class="reference internal" href="../product/Product.html#docbuild.models.product.Product" title="docbuild.models.product.Product"><code class="xref py py-class docutils literal notranslate"><span class="pre">Product</span></code></a>.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the acronym is not a known product.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">coerce_product</span><span class="p">(</span><span class="s2">&quot;sles&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">acronym</span>
+<span class="go">&#39;sles&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">coerce_product</span><span class="p">(</span><span class="s2">&quot;foo&quot;</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="c">...</span>
+<span class="gr">ValueError</span>: <span class="n">&#39;foo&#39; is not a valid Product.</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.doctype.Doctype.coerce_docset">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">coerce_docset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.coerce_docset" title="Link to this definition">#</a></dt>
 <dd><p>Convert a string into a list.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>value</strong> – The docsets as a comma-separated string or a list.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The sorted list of docsets.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">coerce_docset</span><span class="p">(</span><span class="s2">&quot;15-SP7,15-SP6&quot;</span><span class="p">)</span>
+<span class="go">[&#39;15-SP6&#39;, &#39;15-SP7&#39;]</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.doctype.Doctype.coerce_langs">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">coerce_langs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference internal" href="../language/LanguageCode.html#docbuild.models.language.LanguageCode" title="docbuild.models.language.LanguageCode"><span class="pre">docbuild.models.language.LanguageCode</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../language/LanguageCode.html#docbuild.models.language.LanguageCode" title="docbuild.models.language.LanguageCode"><span class="pre">docbuild.models.language.LanguageCode</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.coerce_langs" title="Link to this definition">#</a></dt>
 <dd><p>Convert a comma-separated string or a list of strings into LanguageCode.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>value</strong> – The languages as a comma-separated string, or a list
+of strings and <a class="reference internal" href="../language/LanguageCode.html#docbuild.models.language.LanguageCode" title="docbuild.models.language.LanguageCode"><code class="xref py py-class docutils literal notranslate"><span class="pre">LanguageCode</span></code></a>
+objects.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The sorted list of
+<a class="reference internal" href="../language/LanguageCode.html#docbuild.models.language.LanguageCode" title="docbuild.models.language.LanguageCode"><code class="xref py py-class docutils literal notranslate"><span class="pre">LanguageCode</span></code></a> objects.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">coerce_langs</span><span class="p">(</span><span class="s2">&quot;en-us,de-de&quot;</span><span class="p">)</span>
+<span class="go">[LanguageCode(language=&#39;de-de&#39;), LanguageCode(language=&#39;en-us&#39;)]</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -866,6 +1004,14 @@ symbolic.</p>
 <p>The language segment is optional: <code class="docutils literal notranslate"><span class="pre">sles/16</span></code> and <code class="docutils literal notranslate"><span class="pre">sles/16/</span></code> all select
 English (<code class="docutils literal notranslate"><span class="pre">en-us</span></code>) by default, while <code class="docutils literal notranslate"><span class="pre">sles/16/*</span></code> and <code class="docutils literal notranslate"><span class="pre">sles/16&#64;supported/*</span></code>
 are all equivalent and select <em>all</em> languages.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">str</span><span class="p">(</span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/16.0&quot;</span><span class="p">))</span>
+<span class="go">&#39;sles/16.0@unknown/en-us&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles&quot;</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="c">...</span>
+<span class="gr">ValueError</span>: <span class="n">Invalid doctype string format: &#39;sles&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -883,8 +1029,12 @@ are all equivalent and select <em>all</em> languages.</p>
 </pre></div>
 </div>
 <dl class="field-list simple">
-<dt class="field-odd">Returns<span class="colon">:</span></dt>
-<dd class="field-odd"><p>An XPath expression that can be used to find all
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>absolute</strong> – Not used at the moment. The expression is always
+relative to the root element of the portal config.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>An XPath expression that can be used to find all
 deliverables that match this Doctype.</p>
 </dd>
 </dl>
@@ -895,6 +1045,18 @@ deliverables that match this Doctype.</p>
 <span class="sig-name descname"><span class="pre">product_xpath_segment</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.product_xpath_segment" title="Link to this definition">#</a></dt>
 <dd><p>Return the XPath segment for the product node.</p>
 <p>Example: “product[&#64;xml:id=’sles’]” or “product”</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">product</span></code> with a predicate for the product, or only
+<code class="docutils literal notranslate"><span class="pre">product</span></code> if the product is <code class="docutils literal notranslate"><span class="pre">*</span></code>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/16.0&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">product_xpath_segment</span><span class="p">()</span>
+<span class="go">&quot;product[@xml:id=&#39;sles&#39;]&quot;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;*/16.0&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">product_xpath_segment</span><span class="p">()</span>
+<span class="go">&#39;product&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -902,6 +1064,24 @@ deliverables that match this Doctype.</p>
 <span class="sig-name descname"><span class="pre">docset_xpath_segment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">docset</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.docset_xpath_segment" title="Link to this definition">#</a></dt>
 <dd><p>Return the XPath segment for the docset node.</p>
 <p>Example: “docset[&#64;path=’15-SP6’]” or “docset”</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>docset</strong> – One docset to use instead of the docsets of this
+doctype. <code class="docutils literal notranslate"><span class="pre">*</span></code> gives <code class="docutils literal notranslate"><span class="pre">docset</span></code> without a predicate.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">docset</span></code> with a predicate for the docsets, or only
+<code class="docutils literal notranslate"><span class="pre">docset</span></code> if the docsets contain <code class="docutils literal notranslate"><span class="pre">*</span></code>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/15-SP6,15-SP7&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">docset_xpath_segment</span><span class="p">()</span>
+<span class="go">&quot;docset[@path=&#39;15-SP6&#39; or @path=&#39;15-SP7&#39;]&quot;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/15-SP6&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">docset_xpath_segment</span><span class="p">(</span><span class="s2">&quot;16.0&quot;</span><span class="p">)</span>
+<span class="go">&quot;docset[@path=&#39;16.0&#39;]&quot;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/*&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">docset_xpath_segment</span><span class="p">()</span>
+<span class="go">&#39;docset&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -909,6 +1089,19 @@ deliverables that match this Doctype.</p>
 <span class="sig-name descname"><span class="pre">lifecycle_xpath_segment</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.lifecycle_xpath_segment" title="Link to this definition">#</a></dt>
 <dd><p>Return the XPath segment for the lifecycle node.</p>
 <p>Example: “docset[&#64;lifecycle=’supported’]” or “docset”</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Only the predicate, for example
+<code class="docutils literal notranslate"><span class="pre">[&#64;lifecycle='supported'</span> <span class="pre">or</span> <span class="pre">&#64;lifecycle='beta']</span></code>, without the
+<code class="docutils literal notranslate"><span class="pre">docset</span></code> step. An empty string if the lifecycle is <code class="docutils literal notranslate"><span class="pre">unknown</span></code>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/16.0@supported,beta&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">lifecycle_xpath_segment</span><span class="p">()</span>
+<span class="go">&quot;[@lifecycle=&#39;supported&#39; or @lifecycle=&#39;beta&#39;]&quot;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/16.0&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">lifecycle_xpath_segment</span><span class="p">()</span>
+<span class="go">&#39;&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
@@ -916,6 +1109,19 @@ deliverables that match this Doctype.</p>
 <span class="sig-name descname"><span class="pre">locale_xpath_segment</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.doctype.Doctype.locale_xpath_segment" title="Link to this definition">#</a></dt>
 <dd><p>Return the XPath segment for the language node.</p>
 <p>Example: “resources/locale[&#64;lang=’en-us’]” or “resources/locale”</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The <code class="docutils literal notranslate"><span class="pre">locale</span></code> step with a predicate for the languages,
+without <code class="docutils literal notranslate"><span class="pre">resources/</span></code>. Only <code class="docutils literal notranslate"><span class="pre">locale</span></code> if the languages contain
+<code class="docutils literal notranslate"><span class="pre">*</span></code>, and <code class="docutils literal notranslate"><span class="pre">locale[&#64;lang='en-us']</span></code> if there are no languages.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/16.0/en-us,de-de&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">locale_xpath_segment</span><span class="p">()</span>
+<span class="go">&quot;locale[@lang=&#39;de-de&#39; or @lang=&#39;en-us&#39;]&quot;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Doctype</span><span class="o">.</span><span class="n">from_str</span><span class="p">(</span><span class="s2">&quot;sles/16.0/*&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">locale_xpath_segment</span><span class="p">()</span>
+<span class="go">&#39;locale&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 </dd></dl>

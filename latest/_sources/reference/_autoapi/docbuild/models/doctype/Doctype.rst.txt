@@ -81,11 +81,32 @@ docbuild.models.doctype.Doctype
 
       Check equality with another Doctype, ignoring order in docset/langs.
 
+      :param other: The object to compare with.
+      :return: ``True`` if the product, the lifecycle, the docsets and the
+          languages are equal. ``NotImplemented`` if ``other`` is not a
+          :class:`Doctype`.
+
+      >>> a = Doctype.from_str("sles/15-SP6,15-SP7")
+      >>> a == Doctype.from_str("sles/15-SP7,15-SP6")
+      True
+      >>> a == Doctype.from_str("sles/15-SP6,15-SP7@beta")
+      False
+
 
 
    .. py:method:: __lt__(other: object) -> bool
 
       Check if this Doctype is less than another Doctype.
+
+      The doctypes are compared by product, then lifecycle, then docsets
+      and then languages.
+
+      :param other: The object to compare with.
+      :return: ``True`` if this doctype sorts before ``other``.
+          ``NotImplemented`` if ``other`` is not a :class:`Doctype`.
+
+      >>> Doctype.from_str("sles/15-SP6") < Doctype.from_str("sles/15-SP7")
+      True
 
 
 
@@ -93,11 +114,22 @@ docbuild.models.doctype.Doctype
 
       Implement str(self).
 
+      :return: The doctype in the format ``PRODUCT/DOCSETS@LIFECYCLES/LANGS``.
+
+      >>> str(Doctype.from_str("sles/16.0"))
+      'sles/16.0@unknown/en-us'
+
 
 
    .. py:method:: __repr__() -> str
 
       Implement repr(self).
+
+      :return: The class name with the product, the docsets, the lifecycle
+          and the languages.
+
+      >>> Doctype.from_str("sles/15-SP6@supported/en-us,de-de")
+      Doctype(product='sles', docset=[15-SP6], lifecycle='supported', langs=[de-de,en-us])
 
 
 
@@ -106,12 +138,31 @@ docbuild.models.doctype.Doctype
       Return if bool(other in self).
 
       Every part of a Doctype is compared element-wise.
+      A ``*`` for the product, the docsets or the languages of this doctype
+      matches every value.
+
+      :param other: The doctype to look for.
+      :return: ``True`` if every part of ``other`` is part of this doctype.
+          ``NotImplemented`` if ``other`` is not a :class:`Doctype`.
+
+      >>> wanted = Doctype.from_str("sles/15-SP6@supported/en-us")
+      >>> wanted in Doctype.from_str("sles/*@supported/*")
+      True
+      >>> wanted in Doctype.from_str("sled/*@supported/en-us")
+      False
 
 
 
    .. py:method:: __hash__() -> int
 
       Implement hash(self).
+
+      :return: The hash of the product, the docsets and the languages.
+          The lifecycle is not part of the hash.
+
+      >>> a = Doctype.from_str("sles/16.0@supported")
+      >>> hash(a) == hash(Doctype.from_str("sles/16.0@beta"))
+      True
 
 
 
@@ -133,6 +184,12 @@ docbuild.models.doctype.Doctype
       ... ]
       ['sles/15-SP6/de-de', 'sles/15-SP6/en-us', 'sles/15-SP7/de-de', 'sles/15-SP7/en-us']
 
+      :param portal_root: The parsed portal config. If it is given, a ``*``
+          for the product, the docsets or the languages is replaced by the
+          values from the portal config.
+      :yield: One doctype for each combination, with one product, one
+          docset and one language, sorted by product, docset and language.
+
 
 
    .. py:method:: coerce_product(value: str | docbuild.models.product.Product) -> docbuild.models.product.Product
@@ -140,6 +197,18 @@ docbuild.models.doctype.Doctype
 
 
       Convert a string into a valid Product.
+
+      :param value: A product acronym like ``sles``, or a
+          :class:`~docbuild.models.product.Product`.
+      :return: The :class:`~docbuild.models.product.Product`.
+      :raises ValueError: If the acronym is not a known product.
+
+      >>> Doctype.coerce_product("sles").acronym
+      'sles'
+      >>> Doctype.coerce_product("foo")
+      Traceback (most recent call last):
+      ...
+      ValueError: 'foo' is not a valid Product.
 
 
 
@@ -149,6 +218,12 @@ docbuild.models.doctype.Doctype
 
       Convert a string into a list.
 
+      :param value: The docsets as a comma-separated string or a list.
+      :return: The sorted list of docsets.
+
+      >>> Doctype.coerce_docset("15-SP7,15-SP6")
+      ['15-SP6', '15-SP7']
+
 
 
    .. py:method:: coerce_langs(value: str | list[str | docbuild.models.language.LanguageCode]) -> list[docbuild.models.language.LanguageCode]
@@ -156,6 +231,15 @@ docbuild.models.doctype.Doctype
 
 
       Convert a comma-separated string or a list of strings into LanguageCode.
+
+      :param value: The languages as a comma-separated string, or a list
+          of strings and :class:`~docbuild.models.language.LanguageCode`
+          objects.
+      :return: The sorted list of
+          :class:`~docbuild.models.language.LanguageCode` objects.
+
+      >>> Doctype.coerce_langs("en-us,de-de")
+      [LanguageCode(language='de-de'), LanguageCode(language='en-us')]
 
 
 
@@ -174,6 +258,13 @@ docbuild.models.doctype.Doctype
       English (``en-us``) by default, while ``sles/16/*`` and ``sles/16@supported/*``
       are all equivalent and select *all* languages.
 
+      >>> str(Doctype.from_str("sles/16.0"))
+      'sles/16.0@unknown/en-us'
+      >>> Doctype.from_str("sles")
+      Traceback (most recent call last):
+      ...
+      ValueError: Invalid doctype string format: 'sles'
+
 
 
    .. py:method:: xpath(absolute: bool = False) -> str
@@ -189,6 +280,8 @@ docbuild.models.doctype.Doctype
       >>> result == expected
       True
 
+      :param absolute: Not used at the moment. The expression is always
+          relative to the root element of the portal config.
       :return: An XPath expression that can be used to find all
           deliverables that match this Doctype.
 
@@ -200,6 +293,14 @@ docbuild.models.doctype.Doctype
 
       Example: "product[@xml:id='sles']" or "product"
 
+      :return: ``product`` with a predicate for the product, or only
+          ``product`` if the product is ``*``.
+
+      >>> Doctype.from_str("sles/16.0").product_xpath_segment()
+      "product[@xml:id='sles']"
+      >>> Doctype.from_str("*/16.0").product_xpath_segment()
+      'product'
+
 
 
    .. py:method:: docset_xpath_segment(docset: str | None = None) -> str
@@ -207,6 +308,18 @@ docbuild.models.doctype.Doctype
       Return the XPath segment for the docset node.
 
       Example: "docset[@path='15-SP6']" or "docset"
+
+      :param docset: One docset to use instead of the docsets of this
+          doctype. ``*`` gives ``docset`` without a predicate.
+      :return: ``docset`` with a predicate for the docsets, or only
+          ``docset`` if the docsets contain ``*``.
+
+      >>> Doctype.from_str("sles/15-SP6,15-SP7").docset_xpath_segment()
+      "docset[@path='15-SP6' or @path='15-SP7']"
+      >>> Doctype.from_str("sles/15-SP6").docset_xpath_segment("16.0")
+      "docset[@path='16.0']"
+      >>> Doctype.from_str("sles/*").docset_xpath_segment()
+      'docset'
 
 
 
@@ -216,6 +329,15 @@ docbuild.models.doctype.Doctype
 
       Example: "docset[@lifecycle='supported']" or "docset"
 
+      :return: Only the predicate, for example
+          ``[@lifecycle='supported' or @lifecycle='beta']``, without the
+          ``docset`` step. An empty string if the lifecycle is ``unknown``.
+
+      >>> Doctype.from_str("sles/16.0@supported,beta").lifecycle_xpath_segment()
+      "[@lifecycle='supported' or @lifecycle='beta']"
+      >>> Doctype.from_str("sles/16.0").lifecycle_xpath_segment()
+      ''
+
 
 
    .. py:method:: locale_xpath_segment() -> str
@@ -223,5 +345,14 @@ docbuild.models.doctype.Doctype
       Return the XPath segment for the language node.
 
       Example: "resources/locale[@lang='en-us']" or "resources/locale"
+
+      :return: The ``locale`` step with a predicate for the languages,
+          without ``resources/``. Only ``locale`` if the languages contain
+          ``*``, and ``locale[@lang='en-us']`` if there are no languages.
+
+      >>> Doctype.from_str("sles/16.0/en-us,de-de").locale_xpath_segment()
+      "locale[@lang='de-de' or @lang='en-us']"
+      >>> Doctype.from_str("sles/16.0/*").locale_xpath_segment()
+      'locale'
 
 
