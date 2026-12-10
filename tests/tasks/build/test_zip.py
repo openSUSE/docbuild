@@ -13,7 +13,6 @@ import pytest
 from docbuild.constants import ALL_SUPPORTED_DELIVERABLES
 from docbuild.exceptions import ZipArchiveError
 from docbuild.models.doctype import Doctype
-import docbuild.tasks.build.zip as zip_module
 from docbuild.tasks.build.zip import (
     ZipTarget,
     collect_zip_targets,
@@ -493,7 +492,11 @@ async def test_process(tmp_path: Path, target: ZipTarget) -> None:
     portal.write_text(PORTAL_XML, encoding="utf-8")
 
     zip_paths = await process(
-        portal, tmp_path / "target", TARGET_DIR_DYN, [Doctype.from_str("sles/16.0")]
+        portal,
+        tmp_path / "target",
+        TARGET_DIR_DYN,
+        [Doctype.from_str("sles/16.0")],
+        max_workers=1,
     )
 
     assert zip_paths == [target.zip_path]
@@ -509,7 +512,11 @@ async def test_process_missing_build(tmp_path: Path, target: ZipTarget) -> None:
 
     with pytest.raises(ZipArchiveError, match="Missing build output"):
         await process(
-            portal, tmp_path / "target", TARGET_DIR_DYN, [Doctype.from_str("sles/16.0")]
+            portal,
+            tmp_path / "target",
+            TARGET_DIR_DYN,
+            [Doctype.from_str("sles/16.0")],
+            max_workers=1,
         )
 
     assert not target.zip_path.exists()
@@ -526,7 +533,11 @@ async def test_process_broken_format_link(tmp_path: Path, target: ZipTarget) -> 
 
     with pytest.raises(ZipArchiveError, match="Broken symlink"):
         await process(
-            portal, tmp_path / "target", TARGET_DIR_DYN, [Doctype.from_str("sles/16.0")]
+            portal,
+            tmp_path / "target",
+            TARGET_DIR_DYN,
+            [Doctype.from_str("sles/16.0")],
+            max_workers=1,
         )
 
     assert not target.zip_path.exists()
@@ -544,7 +555,9 @@ async def test_process_external_links_are_opt_in(
     doctypes = [Doctype.from_str("sles/16.0")]
 
     with pytest.raises(ZipArchiveError, match="--follow-external-links"):
-        await process(portal, tmp_path / "target", TARGET_DIR_DYN, doctypes)
+        await process(
+            portal, tmp_path / "target", TARGET_DIR_DYN, doctypes, max_workers=1
+        )
     assert not target.zip_path.exists()
 
     await process(
@@ -553,6 +566,7 @@ async def test_process_external_links_are_opt_in(
         TARGET_DIR_DYN,
         doctypes,
         follow_external_links=True,
+        max_workers=1,
     )
     assert "sles-16.0-en-us/html/style.css" in read_names(target.zip_path)
 
@@ -571,6 +585,7 @@ async def test_process_no_deliverables(tmp_path: Path) -> None:
             tmp_path / "target",
             TARGET_DIR_DYN,
             [Doctype.from_str("sled/16.0/en-us")],
+            max_workers=1,
         )
 
 
@@ -599,31 +614,6 @@ async def test_process_parallel(
     assert read_names(second_target.zip_path) == [
         "sles-15-SP6-en-us/html/admin/index.html",
     ]
-
-
-@pytest.mark.asyncio
-async def test_process_default_workers(
-    tmp_path: Path, target: ZipTarget, second_target: ZipTarget
-) -> None:
-    """Without max_workers, half of the CPUs are used."""
-    portal = tmp_path / "portal.xml"
-    portal.write_text(PORTAL_XML, encoding="utf-8")
-
-    with (
-        patch("docbuild.tasks.build.zip.os.cpu_count", return_value=8),
-        patch(
-            "docbuild.tasks.build.zip.run_parallel", wraps=zip_module.run_parallel
-        ) as spy,
-    ):
-        zip_paths = await process(
-            portal,
-            tmp_path / "target",
-            TARGET_DIR_DYN,
-            [Doctype.from_str("sles/16.0,15-SP6")],
-        )
-
-    assert spy.call_args.args[2] == 4
-    assert zip_paths == sorted([target.zip_path, second_target.zip_path])
 
 
 @pytest.mark.asyncio
@@ -692,5 +682,9 @@ async def test_process_unexpected_error(tmp_path: Path, target: ZipTarget) -> No
         pytest.raises(RuntimeError, match="unexpected"),
     ):
         await process(
-            portal, tmp_path / "target", TARGET_DIR_DYN, [Doctype.from_str("sles/16.0")]
+            portal,
+            tmp_path / "target",
+            TARGET_DIR_DYN,
+            [Doctype.from_str("sles/16.0")],
+            max_workers=1,
         )

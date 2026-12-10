@@ -345,7 +345,8 @@ async def process(
     target_dir_dyn: str,
     doctypes: Iterable[Doctype],
     follow_external_links: bool = False,
-    max_workers: int | None = None,
+    *,
+    max_workers: int,
 ) -> list[Path]:
     """Create the ZIP archives for all given doctypes.
 
@@ -364,8 +365,7 @@ async def process(
     :param follow_external_links: Also follow symlinks that point outside
         ``target_base_dir``.
     :param max_workers: The maximum number of archives that are created
-        at the same time. If it is ``None``, half of the CPUs are used,
-        like the default ``half`` of ``max_workers`` in the app config.
+        at the same time, usually ``max_workers`` from the app config.
     :return: The paths of the new ZIP archives, sorted by path.
     :raises ZipArchiveError: If no deliverable enables a format of
         :data:`ZIP_FORMATS`, if a build is missing, if a link is broken,
@@ -390,9 +390,6 @@ async def process(
             "Missing build output. Build these first:\n"
             + "\n".join(f"  {path}" for path in missing)
         )
-
-    if max_workers is None:
-        max_workers = max(1, (os.cpu_count() or 1) // 2)
 
     created: list[Path] = []
     failed: list[TaskFailedError[ZipTarget]] = []
