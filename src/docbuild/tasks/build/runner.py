@@ -2,6 +2,7 @@
 
 import asyncio
 from contextlib import nullcontext
+from datetime import UTC, datetime
 import logging
 from pathlib import Path
 import shlex
@@ -17,7 +18,9 @@ from ...config.app import normalize_runtime_placeholders
 from ...exceptions import NoDeliverablesError
 from ...models.deliverable import Deliverable
 from ...models.doctype import Doctype
+from ...models.run import BuildRunState, DeliverableStatus
 from ...utils.display import get_live_manager
+from ...utils.git import get_head_commit
 from ...utils.shell import run_command
 from ...utils.sync import RsyncOptions, rsync
 from ..metadata.repos import update_repositories
@@ -81,6 +84,39 @@ async def build_format(
         return False, str(e)
 
 
+def _record_format_outcome(
+    run_state: BuildRunState | None,
+    deliverable: Deliverable,
+    fmt: str,
+    status: DeliverableStatus,
+    *,
+    stage: str,
+    start_time: datetime,
+    commit: str | None = None,
+    error: str | None = None,
+) -> None:
+    """Record a single format outcome in run_state when tracking is active."""
+    if run_state is None:
+        return
+    run_state.record_deliverable(
+        product=deliverable.xml.product_id or "unknown",
+        docset=deliverable.xml.docset_path or "unknown",
+        lang=str(deliverable.xml.lang),
+        format=fmt,
+        status=status,
+        stage=stage,
+        error=error,
+        deliverable_id=deliverable.xml.deliverableid or deliverable.xml.target_id or deliverable.full_id,
+        dcfile=deliverable.xml.dcfile,
+        title=deliverable.xml.productname,
+        repo_url=deliverable.git.url if deliverable.git else None,
+        branch=deliverable.branch,
+        commit=commit,
+        start_time=start_time,
+        end_time=datetime.now(UTC),
+    )
+
+
 async def process_single_deliverable(
     deliverable: Deliverable,
     worktree_dir: Path,
@@ -94,14 +130,17 @@ async def process_single_deliverable(
     llms_result_dir_dyn: str | None = None,
     llms_exclude: list[str] | None = None,
     llms_exclude_extra: list[str] | None = None,
+    run_state: BuildRunState | None = None,
 ) -> tuple[bool, Deliverable]:
     """Build and sync formats for a single deliverable using an existing worktree."""
     safe_id = deliverable.make_safe_name(deliverable.full_id)
     success = True
     cwd = worktree_dir / deliverable.subdir if deliverable.subdir else worktree_dir
+    commit = await get_head_commit(worktree_dir) if run_state is not None else None
 
     for fmt, is_enabled in deliverable.format.items():
         if is_enabled:
+            fmt_start = datetime.now(UTC)
             # Fixed string formatting template (removed double braces)
             tmpl = daps_tmpls.get(fmt, "daps -d {dcfile} --builddir {builddir} {format}")
 
@@ -120,6 +159,16 @@ async def process_single_deliverable(
             if not fmt_success:
                 record_failure(
                     "DAPS build", output, deliverable, fmt, worktree=worktree_dir
+                )
+                _record_format_outcome(
+                    run_state,
+                    deliverable,
+                    fmt,
+                    DeliverableStatus.FAILED,
+                    stage="daps build",
+                    start_time=fmt_start,
+                    commit=commit,
+                    error=output.strip() if output else "DAPS command failed",
                 )
                 success = False
             else:
@@ -153,6 +202,15 @@ async def process_single_deliverable(
                         )
                     if sync_result.returncode == 0:
                         log.info("Successfully synced %s for %s", fmt, deliverable.full_id)
+                        _record_format_outcome(
+                            run_state,
+                            deliverable,
+                            fmt,
+                            DeliverableStatus.SUCCESS,
+                            stage="complete",
+                            start_time=fmt_start,
+                            commit=commit,
+                        )
                     else:
                         log.error(
                             "Failed to sync %s for %s to %s:\n%s",
@@ -168,13 +226,93 @@ async def process_single_deliverable(
                             fmt,
                             worktree=worktree_dir,
                         )
+                        _record_format_outcome(
+                            run_state,
+                            deliverable,
+                            fmt,
+                            DeliverableStatus.FAILED,
+                            stage="rsync",
+                            start_time=fmt_start,
+                            commit=commit,
+                            error=sync_result.stderr.strip() or "rsync failed",
+                        )
                         success = False
                 except Exception as e:
                     record_failure("Sync", e, deliverable, fmt, worktree=worktree_dir)
                     log.error("Exception occurred while syncing %s for %s: %s", fmt, deliverable.full_id, e)
+                    _record_format_outcome(
+                        run_state,
+                        deliverable,
+                        fmt,
+                        DeliverableStatus.FAILED,
+                        stage="rsync",
+                        start_time=fmt_start,
+                        commit=commit,
+                        error=str(e),
+                    )
                     success = False
 
     return success, deliverable
+
+
+def _register_deliverables_in_run_state(
+    deliverables: list[Deliverable],
+    run_state: BuildRunState | None,
+) -> None:
+    """Pre-register discovered deliverables in run_state as SKIPPED or UNSTARTED."""
+    if run_state is None:
+        return
+    for d in deliverables:
+        prod = d.xml.product_id or "unknown"
+        docset = d.xml.docset_path or "unknown"
+        lang = str(d.xml.lang)
+        deliv_id = d.xml.deliverableid or d.xml.target_id or d.full_id
+        try:
+            branch = d.branch
+        except ValueError:
+            branch = None
+        if not d.xml.is_dc:
+            run_state.record_deliverable(
+                product=prod,
+                docset=docset,
+                lang=lang,
+                status=DeliverableStatus.SKIPPED,
+                stage="discovery",
+                deliverable_id=deliv_id,
+                dcfile=d.xml.dcfile,
+                title=d.xml.productname,
+            )
+            continue
+
+        enabled_formats = [fmt for fmt, enabled in d.format.items() if enabled]
+        if not enabled_formats:
+            run_state.record_deliverable(
+                product=prod,
+                docset=docset,
+                lang=lang,
+                status=DeliverableStatus.SKIPPED,
+                stage="format selection",
+                deliverable_id=deliv_id,
+                dcfile=d.xml.dcfile,
+                title=d.xml.productname,
+                repo_url=d.git.url if d.git else None,
+                branch=branch,
+            )
+            continue
+
+        for fmt in enabled_formats:
+            run_state.record_deliverable(
+                product=prod,
+                docset=docset,
+                lang=lang,
+                format=fmt,
+                status=DeliverableStatus.UNSTARTED,
+                deliverable_id=deliv_id,
+                dcfile=d.xml.dcfile,
+                title=d.xml.productname,
+                repo_url=d.git.url if d.git else None,
+                branch=branch,
+            )
 
 
 async def process_doctype(
@@ -196,14 +334,18 @@ async def process_doctype(
     llms_result_dir_dyn: str | None = None,
     llms_exclude: list[str] | None = None,
     llms_exclude_extra: list[str] | None = None,
+    run_state: BuildRunState | None = None,
 ) -> list[Deliverable]:
     """Process a doctype and build its deliverables using grouped aiostream pipelines.
 
     :raises NoDeliverablesError: If the doctype matches no deliverables.
     """
-    deliverables: list[Deliverable] = await asyncio.to_thread(get_deliverable_from_doctype, root, doctype)
+    raw_deliverables: list[Deliverable] = await asyncio.to_thread(
+        lambda: list(get_deliverable_from_doctype(root, doctype))
+    )
+    _register_deliverables_in_run_state(raw_deliverables, run_state)
 
-    deliverables = [deli for deli in deliverables if deli.xml.is_dc]
+    deliverables = [deli for deli in raw_deliverables if deli.xml.is_dc]
     deliverables.sort()
 
     if not deliverables:
@@ -249,6 +391,7 @@ async def process_doctype(
                     llms_result_dir_dyn=llms_result_dir_dyn,
                     llms_exclude=llms_exclude,
                     llms_exclude_extra=llms_exclude_extra,
+                    run_state=run_state,
                 )
                 if item and not success:
                     item.fail()
@@ -259,7 +402,7 @@ async def process_doctype(
                 raise
 
     return await process_with_shared_worktrees(
-        deliverables, repo_dir, tmp_repo_dir, max_workers, semaphore, build_single
+        deliverables, repo_dir, tmp_repo_dir, max_workers, semaphore, build_single, run_state=run_state
     )
 
 
@@ -281,6 +424,7 @@ async def process(
     llms_result_dir_dyn: str | None = None,
     llms_exclude: list[str] | None = None,
     llms_exclude_extra: list[str] | None = None,
+    run_state: BuildRunState | None = None,
 ) -> int:
     """Execute the build task pipeline."""
     root = await parse_portal_config(main_portal_config)
@@ -319,6 +463,7 @@ async def process(
                     llms_result_dir_dyn=llms_result_dir_dyn,
                     llms_exclude=llms_exclude,
                     llms_exclude_extra=llms_exclude_extra,
+                    run_state=run_state,
                 )
             except NoDeliverablesError:
                 unmatched.append(dt)
