@@ -1,10 +1,45 @@
 """DOM manipulation utilities for LLM Markdown conversion."""
 
+from html import escape
 import re
 
 from justhtml.dom import Element, Node, NodeType, Text
 
 GFM_ADMONITION_TYPES = {"note", "tip", "important", "warning", "caution"}
+BLOCK_ELEMENTS = frozenset(
+    {
+        "address",
+        "article",
+        "aside",
+        "blockquote",
+        "div",
+        "dl",
+        "dt",
+        "dd",
+        "fieldset",
+        "figcaption",
+        "figure",
+        "footer",
+        "form",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "header",
+        "hr",
+        "li",
+        "main",
+        "nav",
+        "ol",
+        "p",
+        "pre",
+        "section",
+        "table",
+        "ul",
+    }
+)
 
 
 def get_attrs(node: NodeType) -> dict[str, str]:
@@ -23,9 +58,88 @@ def is_empty_removable(node: NodeType) -> bool:
     """Check if an anchor or list item is empty and should be removed."""
     if not isinstance(node, Node) or node.name.lower() not in {"a", "li"}:
         return False
+    if get_attrs(node).get("id"):
+        return False
     if node.to_text(strip=True):
         return False
     return not (node.query("img") or node.query("table"))
+
+
+def is_empty_anchor(node: Node) -> bool:
+    """Check whether an anchor has no visible text or embedded content."""
+    return (
+        node.name.lower() == "a"
+        and not node.to_text(strip=True)
+        and not node.query("img")
+        and not node.query("table")
+    )
+
+
+def preserve_node_id_anchor(
+    parent: Node,
+    children: list[NodeType],
+    child: Node,
+    target_ids: set[str],
+    placeholders: dict[str, str],
+    counter: int,
+) -> int:
+    """Preserve a referenced ID and remove an otherwise empty anchor."""
+    node_id = get_attrs(child).get("id")
+    if not node_id:
+        return counter
+
+    if node_id in target_ids:
+        key = f"DOCBUILDMDANCHOR{counter}END"
+        counter += 1
+        if child.name.lower() in BLOCK_ELEMENTS:
+            marker = Element("p", {}, "html")
+            marker.append_child(Text(key))
+        else:
+            marker = Text(key)
+        marker.parent = parent
+        children.insert(children.index(child), marker)
+        placeholders[key] = f'<a id="{escape(node_id, quote=True)}"></a>'
+        if child.attrs is not None:
+            child.attrs.pop("id", None)
+
+    if is_empty_anchor(child):
+        children.remove(child)
+        child.parent = None
+
+    return counter
+
+
+def preserve_id_anchors(
+    root: NodeType, target_ids: set[str] | None = None
+) -> dict[str, str]:
+    """Add Markdown placeholders for IDs referenced by generated links."""
+    placeholders: dict[str, str] = {}
+    counter = 0
+    target_ids = target_ids or set()
+
+    def visit(parent: NodeType) -> None:
+        nonlocal counter
+        if not isinstance(parent, Node):
+            return
+        children = getattr(parent, "children", None)
+        if not children:
+            return
+
+        for child in list(children):
+            if not isinstance(child, Node):
+                continue
+
+            if child.name.lower() not in {"html", "head"}:
+                counter = preserve_node_id_anchor(
+                    parent, children, child, target_ids, placeholders, counter
+                )
+                if child.parent is None:
+                    continue
+
+            visit(child)
+
+    visit(root)
+    return placeholders
 
 
 def unwrap_li_paragraphs(node: Node) -> None:
@@ -119,6 +233,14 @@ def convert_docbook_admonition(node: Node) -> None:
         child.parent = node
 
 
+def strip_heading_anchors(heading: Node) -> None:
+    """Remove empty anchor links inside heading elements."""
+    for anchor in list(heading.query("a")):
+        href = get_attrs(anchor).get("href", "").strip()
+        if is_empty_removable(anchor) and (not href or href.startswith("#")):
+            replace_node(anchor, None)
+
+
 def normalize_node(node: NodeType) -> None:
     """Normalize text spacing, headings, list items, and admonitions."""
     if isinstance(node, Text):
@@ -129,7 +251,9 @@ def normalize_node(node: NodeType) -> None:
     tag = node.name.lower()
     classes = get_classes(node)
 
-    if tag == "span" and any(c in {"title-number", "number"} for c in classes):
+    if tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
+        strip_heading_anchors(node)
+    elif tag == "span" and any(c in {"title-number", "number"} for c in classes):
         text = node.to_text(strip=False)
         if text and not text[-1].isspace():
             node.append_child(Text(" "))
@@ -155,4 +279,22 @@ def replace_node(target: NodeType, replacement: NodeType | None) -> None:
         replacement.parent = parent
         children[idx] = replacement
 
+    target.parent = None
+
+
+def unwrap_node(target: NodeType) -> None:
+    """Replace a DOM node with its children."""
+    if not isinstance(target, Node):
+        return
+    parent = target.parent
+    children = getattr(parent, "children", None)
+    if not isinstance(children, list) or target not in children:
+        return
+
+    target_children = target.children or []
+    idx = children.index(target)
+    for child in target_children:
+        child.parent = parent
+    children[idx : idx + 1] = target_children
+    target.children = []
     target.parent = None

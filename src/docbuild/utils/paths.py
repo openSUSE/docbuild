@@ -19,7 +19,7 @@ def calc_max_len(files: tuple[Path | str, ...], last_parts: int = -2) -> int:
 
         >>> files = (Path('/path/to/file1.xml'), Path('/another/path/to/file2.xml'))
         >>> calc_max_len(files)
-        30
+        12
     """
     lengths = []
 

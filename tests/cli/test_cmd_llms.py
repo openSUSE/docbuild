@@ -1,10 +1,13 @@
 """Tests for the retroactive LLMs generation CLI command."""
 
+import json
 import os
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from click.testing import CliRunner
+import pytest
+import yaml
 
 from docbuild.cli.cmd_cli import cli
 
@@ -115,6 +118,283 @@ def test_build_group_help_lists_llms() -> None:
     assert "llms" in result.output
 
 
+def test_llms_with_llms_result_dir_dyn(tmp_path: Path) -> None:
+    """Test retroactive LLMs generation respects paths.llms_result_dir_dyn."""
+    runner = CliRunner()
+    target_dir = tmp_path / "target_base"
+    html_file = (
+        target_dir / "en-us" / "sles" / "16.1" / "html" / "SLES-compose" / "index.html"
+    )
+    html_file.parent.mkdir(parents=True, exist_ok=True)
+    html_file.write_text(
+        """<!DOCTYPE html>
+<html>
+<head>
+    <meta name="generator" content="DAPS 4.0">
+    <title>SLES Compose</title>
+</head>
+<body>
+    <main><h1>SLES Compose</h1><p>Content.</p></main>
+</body>
+</html>""",
+        encoding="utf-8",
+    )
+
+    result = runner.invoke(
+        cli,
+        [
+            "-C",
+            "build.build_llmstxt=true",
+            "-C",
+            f"paths.target.target_base_dir={target_dir}",
+            "-C",
+            "paths.llmstxt_dir=docs",
+            "-C",
+            "paths.llms_result_dir_dyn={{lang}}/{{product}}/{{docset}}/{{deliverable}}",
+            "build",
+            "llms",
+            "--all",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+
+    md_file = (
+        target_dir / "docs" / "en-us" / "sles" / "16.1" / "SLES-compose" / "index.md"
+    )
+    assert md_file.exists()
+    assert not (target_dir / "docs" / "en-us" / "sles" / "16.1" / "html").exists()
+
+    expected_href = "/docs/en-us/sles/16.1/SLES-compose/index.md"
+    assert (
+        f'<link rel="alternate" type="text/markdown" href="{expected_href}">'
+        in html_file.read_text(encoding="utf-8")
+    )
+    assert expected_href in (target_dir / "docs" / "llms.txt").read_text(
+        encoding="utf-8"
+    )
+
+
+@patch("docbuild.cli.cmd_build.cmd_llms.generate_llmstxt", new_callable=AsyncMock)
+def test_llms_invalid_llms_result_dir_dyn_fails_early(
+    mock_generate, tmp_path: Path
+) -> None:
+    """Reject unknown placeholders in paths.llms_result_dir_dyn during config validation."""
+    runner = CliRunner()
+    target_dir = tmp_path / "target_base"
+    target_dir.mkdir()
+
+    result = runner.invoke(
+        cli,
+        [
+            "-C",
+            "build.build_llmstxt=true",
+            "-C",
+            f"paths.target.target_base_dir={target_dir}",
+            "-C",
+            "paths.llms_result_dir_dyn={{lang}}/{{bogus}}",
+            "build",
+            "llms",
+            "--all",
+        ],
+    )
+
+    assert result.exit_code != 0
+    assert "bogus" in result.output
+    mock_generate.assert_not_awaited()
+
+
+def test_llms_with_doctype_and_custom_target_dir_dyn(tmp_path: Path) -> None:
+    """Test 'docbuild build llms <doctype>' with custom target_dir_dyn and llms_result_dir_dyn."""
+    runner = CliRunner()
+    target_dir = tmp_path / "target_base"
+    html_file = (
+        target_dir / "sles" / "16.1" / "en-us" / "html" / "SLES-compose" / "index.html"
+    )
+    html_file.parent.mkdir(parents=True, exist_ok=True)
+    html_file.write_text(
+        """<!DOCTYPE html>
+<html>
+<head>
+    <meta name="generator" content="DAPS 4.0">
+    <title>SLES Compose</title>
+</head>
+<body>
+    <main><h1>SLES Compose</h1><p>Content.</p></main>
+</body>
+</html>""",
+        encoding="utf-8",
+    )
+
+    result = runner.invoke(
+        cli,
+        [
+            "-C",
+            "build.build_llmstxt=true",
+            "-C",
+            f"paths.target.target_base_dir={target_dir}",
+            "-C",
+            "paths.target.target_dir_dyn={{product}}/{{docset}}/{{lang}}",
+            "-C",
+            "paths.llmstxt_dir=docs",
+            "-C",
+            "paths.llms_result_dir_dyn={{lang}}/{{product}}/{{docset}}/{{deliverable}}",
+            "build",
+            "llms",
+            "sles/16.1/en-us",
+        ],
+    )
+
+    assert result.exit_code == 0, result.output
+
+    md_file = (
+        target_dir / "docs" / "en-us" / "sles" / "16.1" / "SLES-compose" / "index.md"
+    )
+    assert md_file.exists()
+    expected_href = "/docs/en-us/sles/16.1/SLES-compose/index.md"
+    assert (
+        f'<link rel="alternate" type="text/markdown" href="{expected_href}">'
+        in html_file.read_text(encoding="utf-8")
+    )
+    assert expected_href in (target_dir / "docs" / "llms.txt").read_text(
+        encoding="utf-8"
+    )
+
+
+def write_llms_html(
+    path: Path,
+    title: str,
+    heading: str,
+) -> None:
+    """Create an HTML document with JSON-LD metadata for LLM tests."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    metadata = json.dumps(
+        {
+            "name": title,
+            "description": "Sample documentation",
+            "dateCreated": "2026-01-01",
+            "dateModified": "2026-01-01",
+            "datePublished": "2026-01-01",
+        }
+    )
+
+    path.write_text(
+        f"""<!DOCTYPE html>
+<html>
+<head>
+    <meta name="generator" content="DAPS 4.0">
+    <title>{title}</title>
+    <script type="application/ld+json">{metadata}</script>
+</head>
+<body>
+    <main>
+        <h1>{heading}</h1>
+        <p>Sample documentation content.</p>
+    </main>
+</body>
+</html>""",
+        encoding="utf-8",
+    )
+
+
+def generate_llms(target_dir: Path) -> None:
+    """Run retroactive LLM generation and verify successful execution."""
+    result = CliRunner().invoke(
+        cli,
+        [
+            "-C",
+            "build.build_llmstxt=true",
+            "-C",
+            f"paths.target.target_base_dir={target_dir}",
+            "-C",
+            "paths.llmstxt_dir=docs",
+            "build",
+            "llms",
+            "--all",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+
+
+@pytest.mark.parametrize(
+    ("source_title", "expected_title"),
+    [
+        ("| SUSE Linux", "Installation Guide"),
+        ("| SUSE Linux Enterprise Server 16.1", "Installation Guide"),
+        ("Installation Guide | SUSE Linux", "Installation Guide | SUSE Linux"),
+        ("Installation Guide", "Installation Guide"),
+    ],
+)
+def test_llms_malformed_json_ld_title(
+    tmp_path: Path,
+    source_title: str,
+    expected_title: str,
+) -> None:
+    """Use fallback titles for malformed metadata and preserve valid titles."""
+    target_dir = tmp_path / "target_base"
+    relative_dir = Path("en-us/sles/16.1/html/SLES-compose")
+
+    write_llms_html(
+        target_dir / relative_dir / "chapter.html",
+        source_title,
+        "Installation Guide",
+    )
+    generate_llms(target_dir)
+
+    md_file = target_dir / "docs" / relative_dir / "chapter.md"
+    assert md_file.exists()
+
+    content = md_file.read_text(encoding="utf-8")
+    frontmatter = yaml.safe_load(content.split("---", 2)[1])
+
+    assert frontmatter["title"] == expected_title
+    assert frontmatter["description"] == "Sample documentation"
+    assert frontmatter["dateCreated"] == "2026-01-01"
+    assert frontmatter["dateModified"] == "2026-01-01"
+    assert frontmatter["datePublished"] == "2026-01-01"
+
+    index_content = (target_dir / "docs/llms.txt").read_text(encoding="utf-8")
+    assert f"[{expected_title}](" in index_content
+
+    if source_title != expected_title:
+        assert f"[{source_title}](" not in index_content
+
+
+def test_llms_default_file_exclusions(tmp_path: Path) -> None:
+    """Exclude revision history and license pages from LLM generation."""
+    target_dir = tmp_path / "target_base"
+    relative_dir = Path("en-us/sles/16.1/html/SLES-compose")
+    html_dir = target_dir / relative_dir
+
+    included_pages = {
+        "index.html": "Installation Guide",
+        "chapter.html": "Configuration Guide",
+    }
+    excluded_pages = {
+        "rh-installation.html": "Revision History: Installation",
+        "rh-configuration.html": "Revision History: Configuration",
+        "doc-gfdl-license.html": "GNU Free Documentation License",
+    }
+
+    for filename, title in (included_pages | excluded_pages).items():
+        write_llms_html(html_dir / filename, title, title)
+
+    generate_llms(target_dir)
+
+    md_dir = target_dir / "docs" / relative_dir
+    index_content = (target_dir / "docs/llms.txt").read_text(encoding="utf-8")
+
+    for filename, title in included_pages.items():
+        md_name = Path(filename).with_suffix(".md").name
+        assert (md_dir / md_name).exists()
+        assert f"[{title}](" in index_content
+
+    for filename in excluded_pages:
+        md_name = Path(filename).with_suffix(".md").name
+        assert not (md_dir / md_name).exists()
+        assert md_name not in index_content
+
+
 def test_llms_preserves_html_symlinks(tmp_path: Path) -> None:
     """Test that symlinks in HTML output are preserved as symlinks in Markdown output."""
     runner = CliRunner()
@@ -136,33 +416,57 @@ def test_llms_preserves_html_symlinks(tmp_path: Path) -> None:
     try:
         symlink_file.symlink_to("article-amd-sev.html")
     except OSError:
-        import pytest
         pytest.skip("Creating symlinks is not supported/permitted on this platform")
 
     result = runner.invoke(
         cli,
         [
-            "-C", "build.build_llmstxt=true",
-            "-C", f"paths.target.target_base_dir={target_dir}",
-            "-C", "paths.llmstxt_dir=docs",
-            "build", "llms", "--all",
+            "-C",
+            "build.build_llmstxt=true",
+            "-C",
+            f"paths.target.target_base_dir={target_dir}",
+            "-C",
+            "paths.llmstxt_dir=docs",
+            "build",
+            "llms",
+            "--all",
         ],
     )
 
     assert result.exit_code == 0
 
     # 1. Target markdown file was generated
-    md_file = target_dir / "docs" / "en-us" / "sles" / "15-SP7" / "html" / "SLES-amd-sev" / "article-amd-sev.md"
+    md_file = (
+        target_dir
+        / "docs"
+        / "en-us"
+        / "sles"
+        / "15-SP7"
+        / "html"
+        / "SLES-amd-sev"
+        / "article-amd-sev.md"
+    )
     assert md_file.exists()
     assert "# AMD SEV Article" in md_file.read_text(encoding="utf-8")
 
     # 2. Symlink was preserved in markdown directory pointing to the .md target
-    dest_symlink = target_dir / "docs" / "en-us" / "sles" / "15-SP7" / "html" / "SLES-amd-sev" / "index.html"
+    dest_symlink = (
+        target_dir
+        / "docs"
+        / "en-us"
+        / "sles"
+        / "15-SP7"
+        / "html"
+        / "SLES-amd-sev"
+        / "index.html"
+    )
     assert dest_symlink.is_symlink()
     assert os.readlink(dest_symlink) == "article-amd-sev.md"
 
     # 3. Target HTML file got alternate markdown link
-    assert "/docs/en-us/sles/15-SP7/html/SLES-amd-sev/article-amd-sev.md" in article_file.read_text(encoding="utf-8")
+    assert "/docs/en-us/sles/15-SP7/html/SLES-amd-sev/article-amd-sev.md" in (
+        article_file.read_text(encoding="utf-8")
+    )
 
     # 4. llms.txt has only canonical entry, no duplicate index entry
     llms_txt = (target_dir / "docs" / "llms.txt").read_text(encoding="utf-8")

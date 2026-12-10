@@ -6,6 +6,7 @@ import logging
 from pathlib import Path
 
 from docbuild.models.deliverable import Deliverable
+from docbuild.notifications import record_failure
 from docbuild.utils.display import get_live_manager
 from docbuild.utils.git import ManagedGitRepo
 
@@ -22,11 +23,7 @@ async def update_repositories(
     :return: ``True`` if all repositories updated successfully, ``False`` otherwise.
     """
     log.info("Updating Git repositories...")
-    repo_map = {
-        d.git.url: d.git.name
-        for d in deliverables
-        if d.git is not None
-    }
+    repo_map = {d.git.url: d.git.name for d in deliverables if d.git is not None}
     unique_urls = sorted(set(repo_map.keys()))
 
     if not unique_urls:
@@ -49,21 +46,38 @@ async def update_repositories(
                 if item and not res:
                     item.fail()
                 return bool(res)
-            except Exception:
+            except OSError as exc:
+                log.error("Cannot update %s: %s", repo.slug, exc)
                 if item:
                     item.fail()
-                raise
+                return False
 
     tasks = [
-        asyncio.create_task(clone_one(repo), name=f"update:{repo_map.get(repo.remote_url, repo.slug)}")
+        asyncio.create_task(
+            clone_one(repo), name=f"update:{repo_map.get(repo.remote_url, repo.slug)}"
+        )
         for repo in repos
     ]
     results = await asyncio.gather(*tasks, return_exceptions=True)
 
-    res = True
-    for repo, result in zip(repos, results, strict=False):
-        if isinstance(result, Exception) or not result:
+    failed_urls = {
+        url
+        for url, result in zip(unique_urls, results, strict=True)
+        if result is not True
+    }
+    record_repository_failures(failed_urls, deliverables)
+    for repo, result in zip(repos, results, strict=True):
+        if isinstance(result, BaseException):
+            raise result
+        if not result:
             log.error("Failed to update repository %s", repo.slug)
-            res = False
 
-    return res
+    return not failed_urls
+
+
+def record_repository_failures(urls: set[str], deliverables: list[Deliverable]) -> None:
+    """Attribute failed shared repository updates to their selected deliverables."""
+    if urls:
+        for d in deliverables:
+            if d.git and d.git.url in urls:
+                record_failure("Repository update", f"Could not update {d.git.name}", d)

@@ -2,11 +2,14 @@
 
 from pathlib import Path
 import re
+from types import SimpleNamespace
 
 from justhtml import JustHTML
 from justhtml.dom import Element, Text
+from lxml import etree  # type: ignore
 import pytest
 
+from docbuild.models.deliverable import Deliverable
 from docbuild.tasks.build.llms.cleaners import (
     AntoraHTMLCleaner,
     DocBookHTMLCleaner,
@@ -14,64 +17,71 @@ from docbuild.tasks.build.llms.cleaners import (
 )
 from docbuild.tasks.build.llms.core import (
     clean_and_convert,
+    collect_link_fragments,
     detect_generator,
     get_cleaner,
+    gfm_heading_slug,
     inject_llms_links,
+    is_main_html_doc,
 )
 from docbuild.tasks.build.llms.dom import (
     get_attrs,
     get_classes,
     replace_node,
 )
+from docbuild.tasks.build.llms.generator import (
+    generate_llmstxt,
+    resolve_document_title,
+)
 
 DATA_DIR = Path(__file__).parent / "data"
 
 
 @pytest.mark.parametrize(
-        "generator_meta",
-        ["", '<meta name="generator" content="DAPS 4.0">'],
-        ids=["without-generator", "with-generator"],
+    "generator_meta",
+    ["", '<meta name="generator" content="DAPS 4.0">'],
+    ids=["without-generator", "with-generator"],
 )
 def test_clean_and_convert_daps_page_chrome(generator_meta: str) -> None:
-        """Remove DAPS navigation chrome while preserving document content."""
-        html = f"""<!DOCTYPE html>
-        <html>
-            <head>{generator_meta}<title>Introduction to Valkey</title></head>
-            <body>
-                <div class="bypass-block">
-                    <a href="#_content">Jump to content</a>
-                    <a href="#_bottom-pagination">Jump to page navigation</a>
-                </div>
-                <header id="_mainnav">
-                    <img src="static/images/logo.svg" alt="Logo">
-                </header>
-                <div class="crumbs">
-                    <a class="crumb" href="index.html">Introduction to Valkey</a>
-                </div>
-                <main id="_content">
-                    <nav id="_side-toc-overall" class="side-toc">
-                        <div class="side-title">Introduction to Valkey</div>
-                    </nav>
-                    <article class="documentation">
-                        <h1>Introduction to Valkey</h1>
-                        <p>Install and configure Valkey.</p>
-                        <img src="images/valkey.png" alt="Valkey architecture">
-                    </article>
-                </main>
-                <footer>Site footer</footer>
-            </body>
-        </html>"""
+    """Remove DAPS navigation chrome while preserving document content."""
+    html = f"""<!DOCTYPE html>
+    <html>
+        <head>{generator_meta}<title>Introduction to Valkey</title></head>
+        <body>
+            <div class="bypass-block">
+                <a href="#_content">Jump to content</a>
+                <a href="#_bottom-pagination">Jump to page navigation</a>
+            </div>
+            <header id="_mainnav">
+                <img src="static/images/logo.svg" alt="Logo">
+            </header>
+            <div class="crumbs">
+                <a class="crumb" href="index.html">Introduction to Valkey</a>
+            </div>
+            <main id="_content">
+                <nav id="_side-toc-overall" class="side-toc">
+                    <div class="side-title">Introduction to Valkey</div>
+                </nav>
+                <article class="documentation">
+                    <h1>Introduction to Valkey</h1>
+                    <p>Install and configure Valkey.</p>
+                    <img src="images/valkey.png" alt="Valkey architecture">
+                </article>
+            </main>
+            <footer>Site footer</footer>
+        </body>
+    </html>"""
 
-        assert isinstance(get_cleaner(JustHTML(html, sanitize=False)), DocBookHTMLCleaner)
-        md = clean_and_convert(html)
+    assert isinstance(get_cleaner(JustHTML(html, sanitize=False)), DocBookHTMLCleaner)
+    md = clean_and_convert(html)
 
-        assert md.lstrip().startswith("# Introduction to Valkey")
-        assert md.count("Introduction to Valkey") == 1
-        assert "Install and configure Valkey." in md
-        assert "![Valkey architecture](images/valkey.png)" in md
-        assert "Jump to" not in md
-        assert "static/images/logo.svg" not in md
-        assert "Site footer" not in md
+    assert md.lstrip().startswith("# Introduction to Valkey")
+    assert md.count("Introduction to Valkey") == 1
+    assert "Install and configure Valkey." in md
+    assert "![Valkey architecture](images/valkey.png)" in md
+    assert "Jump to" not in md
+    assert "static/images/logo.svg" not in md
+    assert "Site footer" not in md
 
 
 def test_clean_and_convert_daps_article() -> None:
@@ -283,3 +293,451 @@ def test_clean_and_convert_full_flow() -> None:
     assert "Title" in md
     assert "Body paragraph." in md
     assert "Toolbar" not in md
+
+
+def test_clean_and_convert_rewrites_html_links_and_preserves_ids(
+    tmp_path: Path,
+) -> None:
+    """Rewrite generated targets and preserve fragment anchors in Markdown."""
+    html_dir = tmp_path / "html"
+    source_html = html_dir / "guide" / "index.html"
+    generated_target = html_dir / "reference" / "example.html"
+    html = """<html><body id="body-id">
+<p><a href="../reference/example.html?view=full#example-id">Example</a></p>
+<p><a href="../ignored/rh-notes.html#license">Release notes</a></p>
+<p><a href="./index.html#body-id">Same page</a></p>
+<p><a href="https://docs.example.test/other.html#topic">External</a></p>
+<p><a href="#body-id">Whole document</a></p>
+<section id="section-id"><h2>Section</h2></section>
+<div id="example-id"><h2>Example target</h2></div>
+<a id="empty-target"></a>
+</body></html>"""
+
+    md = clean_and_convert(
+        html,
+        source_html=source_html,
+        anchor_ids={"body-id", "example-id", "section-id", "empty-target"},
+        generated_markdown_paths={
+            generated_target.resolve(): Path(
+                "en-us/sles/16.0/llms/reference/example.md"
+            ),
+            source_html.resolve(): Path(
+                "en-us/sles/16.0/llms/guide/index.md"
+            ),
+        },
+    )
+
+    assert "[Example](../reference/example.md?view=full#example-id)" in md
+    assert "Release notes" in md
+    assert "rh-notes.html" not in md
+    assert "[Same page](#body-id)" in md
+    assert "[External](https://docs.example.test/other.html#topic)" in md
+    assert "[Whole document](#body-id)" in md
+    assert '<a id="body-id"></a>' in md
+    assert '<a id="section-id"></a>' in md
+    assert '<a id="example-id"></a>' in md
+    assert '<a id="empty-target"></a>' in md
+
+
+def test_clean_and_convert_keeps_block_anchor_separate() -> None:
+    """Keep anchors before block elements from joining Markdown syntax."""
+    html = """<html><body>
+<section id="section-id"><h2>Section</h2></section>
+<div class="table" id="table-id"><table><tr><th>A</th></tr></table></div>
+<dl><dt id="term-id">Server</dt><dd>Host</dd></dl>
+</body></html>"""
+
+    md = clean_and_convert(
+        html,
+        anchor_ids={"section-id", "table-id", "term-id"},
+    )
+
+    assert '<a id="section-id"></a>\n\n## Section' in md
+    assert '<a id="table-id"></a>\n\n| A |' in md
+    assert '<a id="term-id"></a>\n\nServer' in md
+
+
+def test_collect_link_fragments_ignores_cleaned_navigation(tmp_path: Path) -> None:
+    """Do not collect fragments that survive only in removed navigation."""
+    source_html = tmp_path / "index.html"
+    target_html = tmp_path / "guide.html"
+    source_html.write_text(
+        """<html><head><meta name="generator" content="DAPS 4.0"></head>
+<body><main id="_content"><nav><a href="guide.html#nav-target">Nav</a></nav>
+<article class="documentation"><section class="article"><a href="guide.html#real-target">Real</a></section></article></main>
+<aside><a href="guide.html#aside-target">Aside</a></aside></body></html>""",
+        encoding="utf-8",
+    )
+    target_html.write_text("<html><body><h2>Guide</h2></body></html>", encoding="utf-8")
+    generated_paths = {
+        source_html.resolve(): source_html.with_suffix(".md"),
+        target_html.resolve(): target_html.with_suffix(".md"),
+    }
+
+    fragments = collect_link_fragments(
+        [source_html],
+        generated_paths,
+        main_files={"index.html"},
+    )
+
+    assert fragments == {target_html.resolve(): {"real-target"}}
+
+
+def test_gfm_heading_slug_preserves_consecutive_spaces() -> None:
+    """Preserve repeated whitespace as repeated hyphens in GFM slugs."""
+    assert gfm_heading_slug("Source: Login & Setup") == "source-login--setup"
+
+
+def test_main_page_keeps_in_article_toc_and_strips_sidebars() -> None:
+    """Keep main-page TOC links for routing while stripping navigation sidebars."""
+    html = """<!DOCTYPE html>
+    <html>
+        <head><meta name="generator" content="DAPS 4.0"><title>Deployment Guide</title></head>
+        <body>
+            <main id="_content">
+                <nav id="_side-toc-overall" class="side-toc">
+                    <div class="toc"><ul><li><a href="preface-deployment.html">Sidebar Preface</a></li></ul></div>
+                </nav>
+                <article class="documentation">
+                    <section class="book" id="book-deployment">
+                        <h1>Deployment Guide</h1>
+                        <div class="toc">
+                            <ul>
+                                <li><a href="cha-planning.html">1 Planning</a></li>
+                                <li><a href="cha-install.html">9 Installation steps</a></li>
+                            </ul>
+                        </div>
+                    </section>
+                </article>
+                <aside id="_side-toc-page" class="side-toc">
+                    <div class="toc"><ul><li><a href="#top">On this page</a></li></ul></div>
+                </aside>
+            </main>
+        </body>
+    </html>"""
+
+    main_md = clean_and_convert(html, keep_toc=True)
+    assert "[1 Planning](cha-planning.html)" in main_md
+    assert "[9 Installation steps](cha-install.html)" in main_md
+    assert "Sidebar Preface" not in main_md
+    assert "On this page" not in main_md
+
+    subpage_md = clean_and_convert(html, keep_toc=False)
+    assert "[1 Planning](cha-planning.html)" not in subpage_md
+    assert "[9 Installation steps](cha-install.html)" not in subpage_md
+
+
+def test_is_main_html_doc_distinguishes_book_and_part_pages() -> None:
+    """Detect book/set/article root pages as main while excluding part/chapter pages."""
+    book_doc = JustHTML(
+        """<!DOCTYPE html>
+        <html>
+            <head><meta name="generator" content="DAPS 4.0"></head>
+            <body><main id="_content"><article class="documentation"><section class="book"></section></article></main></body>
+        </html>""",
+        sanitize=False,
+    )
+    part_doc = JustHTML(
+        """<!DOCTYPE html>
+        <html>
+            <head><meta name="generator" content="DAPS 4.0"></head>
+            <body><main id="_content"><article class="documentation"><div class="part"></div></article></main></body>
+        </html>""",
+        sanitize=False,
+    )
+
+    assert is_main_html_doc(book_doc) is True
+    assert is_main_html_doc(part_doc) is False
+
+
+def test_antora_main_page_keeps_body_toc_and_strips_sidebar() -> None:
+    """Keep Antora in-body TOC on home pages while stripping aside.toc.sidebar."""
+    html = """<!DOCTYPE html>
+    <html>
+        <head><meta name="generator" content="Antora 3.2.2"><meta name="page-role" content="home"></head>
+        <body>
+            <aside class="toc sidebar"><div class="toc-menu"><a href="#nav-only">Sidebar TOC</a></div></aside>
+            <article class="doc">
+                <h1>Overview</h1>
+                <div id="toc" class="toc"><a href="#getting-started">Getting Started</a></div>
+                <h2 id="getting-started">Getting Started</h2>
+            </article>
+        </body>
+    </html>"""
+
+    doc = JustHTML(html, sanitize=False)
+    assert is_main_html_doc(doc) is True
+
+    md = clean_and_convert(html, keep_toc=True)
+    assert "[Getting Started](#getting-started)" in md
+    assert "Sidebar TOC" not in md
+
+
+@pytest.mark.asyncio
+async def test_generate_llmstxt_preserves_toc_on_index_and_subdeliverables(
+    tmp_path: Path,
+) -> None:
+    """Preserve TOCs on index.html and subdeliverable entry files, not part pages."""
+    xml_root = etree.fromstring(
+        """
+        <portal schemaversion="7.0">
+          <product xml:id="sles">
+            <name>SLES</name>
+            <docset xml:id="sles-15-sp7" path="15-SP7">
+              <version>15 SP7</version>
+              <resources>
+                <locale lang="en-us">
+                  <branch>main</branch>
+                  <deliverable xml:id="sles-all">
+                    <dc file="DC-SLES-all">
+                      <format html="1"/>
+                      <subdeliverable>book-deployment</subdeliverable>
+                    </dc>
+                  </deliverable>
+                </locale>
+              </resources>
+            </docset>
+          </product>
+        </portal>
+        """
+    )
+    deliv_node = xml_root.xpath("//deliverable[@xml:id='sles-all']")[0]
+    deliverable = Deliverable(_node=deliv_node)
+    deliverable._meta = SimpleNamespace(rootid=None)  # type: ignore[assignment]
+
+    html_dir = tmp_path / "en-us/sles/15-SP7/html/SLES-all"
+    html_dir.mkdir(parents=True)
+
+    page_tmpl = """<!DOCTYPE html>
+    <html>
+      <head><meta name="generator" content="DAPS 4.0"></head>
+      <body>
+        <main id="_content">
+          <article class="documentation">
+            <{container}>
+              <h1>{title}</h1>
+              <div class="toc"><ul><li><a href="{target}">{link_label}</a></li></ul></div>
+            </{container}>
+          </article>
+        </main>
+      </body>
+    </html>"""
+
+    (html_dir / "index.html").write_text(
+        page_tmpl.format(
+            container="section class='set'",
+            title="SLES Docs",
+            target="book-deployment.html",
+            link_label="Deployment Guide",
+        ),
+        encoding="utf-8",
+    )
+    (html_dir / "book-deployment.html").write_text(
+        page_tmpl.format(
+            container="section class='book'",
+            title="Deployment Guide",
+            target="cha-install.html",
+            link_label="Installation steps",
+        ),
+        encoding="utf-8",
+    )
+    (html_dir / "part-prep.html").write_text(
+        page_tmpl.format(
+            container="div class='part'",
+            title="Part I",
+            target="cha-planning.html",
+            link_label="Planning",
+        ),
+        encoding="utf-8",
+    )
+
+    llms_rel = "docs"
+    await generate_llmstxt(
+        deliverable=deliverable,
+        target_base_dir=tmp_path,
+        build_llmstxt=True,
+        llmstxt_dir=llms_rel,
+        only_md=True,
+        html_dir=html_dir,
+    )
+
+    md_base = tmp_path / llms_rel / "en-us/sles/15-SP7/html/SLES-all"
+    assert "[Deployment Guide](book-deployment.md)" in (
+        md_base / "index.md"
+    ).read_text(encoding="utf-8")
+    assert "Installation steps" in (md_base / "book-deployment.md").read_text(
+        encoding="utf-8"
+    )
+    assert "cha-install.html" not in (md_base / "book-deployment.md").read_text(
+        encoding="utf-8"
+    )
+    assert "[Planning](cha-planning.md)" not in (md_base / "part-prep.md").read_text(encoding="utf-8")
+    assert "[Planning](cha-planning.html)" not in (md_base / "part-prep.md").read_text(encoding="utf-8")
+
+
+def test_category_titles_across_languages_and_fallbacks() -> None:
+    """Resolve category IDs across two languages in succession with fallback titles."""
+    xml_root = etree.fromstring(
+        """
+        <portal schemaversion="7.0">
+          <categories>
+            <category lang="en-us">
+              <language xml:id="cat.cloudnative.rancher"><title>Rancher</title></language>
+              <language xml:id="cat.cloudnative.ops"><title>Operations</title></language>
+            </category>
+            <category lang="de-de">
+              <language id="cat.cloudnative.rancher"><title>Rancher (DE)</title></language>
+            </category>
+          </categories>
+          <product xml:id="cloudnative">
+            <name>Cloud Native</name>
+            <docset xml:id="rancher-ai-1-1-0" path="rancher-ai/1.1.0">
+              <version>1.1.0</version>
+              <resources>
+                <locale lang="en-us">
+                  <branch>main</branch>
+                  <deliverable xml:id="rancher-ai" category="cat.cloudnative.rancher cat.cloudnative.ops cat.unknown">
+                    <dc file="rancher-ai"><format html="1"/></dc>
+                  </deliverable>
+                </locale>
+              </resources>
+            </docset>
+          </product>
+        </portal>
+        """
+    )
+    deliv_node = xml_root.xpath("//deliverable[@xml:id='rancher-ai']")[0]
+    deliverable = Deliverable(_node=deliv_node)
+
+    en_titles = deliverable.xml.category_titles(lang="en-us")
+    de_titles = deliverable.xml.category_titles(lang="de-de")
+
+    assert en_titles == ["Rancher", "Operations"]
+    assert de_titles == ["Rancher (DE)", "Operations"]
+
+
+def test_clean_and_convert_heading_anchors_and_list_spacing() -> None:
+    """Strip empty heading anchors, keep linked heading images, and preserve fenced code."""
+    html = """<!DOCTYPE html>
+    <html lang="en">
+      <head><meta name="generator" content="Antora 3.2.2"><title>Architecture</title></head>
+      <body>
+        <article class="doc">
+          <h2 id="_components"><a class="anchor" href="#_components"></a>Components</h2>
+          <h2><a href="#link"><img src="img/badge.png" alt="Badge"></a>Linked Icon Heading</h2>
+          <ul>
+            <li>
+              <p><strong>LLM (Reasoning Engine)</strong>:</p>
+              <div class="ulist">
+                <ul>
+                  <li>Interprets natural language inputs.</li>
+                  <li>Synthesizes tool outputs.</li>
+                </ul>
+              </div>
+            </li>
+          </ul>
+          <div class="listingblock">
+            <div class="content">
+              <pre class="highlight"><code class="language-text">- first
+
+- second</code></pre>
+            </div>
+          </div>
+        </article>
+      </body>
+    </html>"""
+
+    md = clean_and_convert(html)
+
+    assert "## Components" in md
+    assert "[](#_components)" not in md
+    assert "![Badge](img/badge.png)" in md
+    assert "Linked Icon Heading" in md
+    assert "- **LLM (Reasoning Engine)**:\n  - Interprets natural language inputs." in md
+    assert "- first\n\n- second" in md
+
+
+@pytest.mark.parametrize(
+    ("title", "html_content", "expected"),
+    [
+        (
+            None,
+            "<main><h1>Installation Guide</h1></main>",
+            "Static Title",
+        ),
+        (
+            "",
+            "<main><h1>Installation Guide</h1></main>",
+            "Static Title",
+        ),
+        (
+            "| SUSE Linux",
+            "<main><h1>Installation Guide</h1></main>",
+            "Installation Guide",
+        ),
+        (
+            "| SUSE Linux",
+            "<h1>Installation Guide</h1>",
+            "Installation Guide",
+        ),
+        (
+            "| SUSE Linux",
+            "<main><p>Documentation content</p></main>",
+            "Static Title",
+        ),
+        (
+            "| SUSE Linux",
+            "<main><h1>   </h1></main>",
+            "Static Title",
+        ),
+        (
+            "| SUSE Linux",
+            "<main><h1>| Invalid Heading</h1></main>",
+            "Static Title",
+        ),
+        (
+            "Installation Guide | SUSE Linux",
+            "<main><h1>Different Heading</h1></main>",
+            "Installation Guide | SUSE Linux",
+        ),
+        (
+            "Installation Guide",
+            "<main><h1>Different Heading</h1></main>",
+            "Installation Guide",
+        ),
+    ],
+    ids=[
+        "missing-title",
+        "empty-title",
+        "malformed-title-main-heading",
+        "malformed-title-standalone-heading",
+        "missing-heading",
+        "empty-heading",
+        "invalid-heading",
+        "valid-title-with-suffix",
+        "valid-standalone-title",
+    ],
+)
+def test_resolve_document_title(
+    title: str | None,
+    html_content: str,
+    expected: str,
+) -> None:
+    """Resolve malformed titles and preserve existing fallback behavior."""
+    assert resolve_document_title(
+        html_content,
+        title,
+        "Static Title",
+    ) == expected
+
+
+def test_resolve_document_title_whitespace_only() -> None:
+    """Fall back to the static title for whitespace-only metadata."""
+    assert (
+        resolve_document_title(
+            "<main><h1>Installation Guide</h1></main>",
+            "   ",
+            "Static Title",
+        )
+        == "Static Title"
+    )

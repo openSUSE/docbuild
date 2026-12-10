@@ -1,6 +1,7 @@
 """Unit tests for docbuild.utils.sync."""
 
 import asyncio
+from dataclasses import replace
 from pathlib import Path
 from subprocess import CompletedProcess
 from unittest.mock import AsyncMock, patch
@@ -175,7 +176,7 @@ async def test_rsync_custom_exclusions(mock_run_command: AsyncMock) -> None:
     ],
 )
 async def test_rsync_default_exclusions_transfer(tmp_path, options, excluded):
-    """Real transfers omit temporary/VCS files while preserving deliverables."""
+    """Omit hidden directories and temporary/VCS files, preserving deliverables."""
     source = tmp_path / "source"
     target = tmp_path / "target"
     unwanted = [
@@ -183,6 +184,10 @@ async def test_rsync_default_exclusions_transfer(tmp_path, options, excluded):
         "nested/.svn/entries",
         ".hg/store",
         ".bzr/branch",
+        "html/.assembly/data",
+        "html/.images/data",
+        "pdf/.profiled/data",
+        "pdf/.tmp/data",
         "chapter~",
         "chapter.old",
         "chapter.bak",
@@ -190,6 +195,7 @@ async def test_rsync_default_exclusions_transfer(tmp_path, options, excluded):
         "chapter.orig",
         "chapter.rej",
         "chapter.html.new",
+        "log/make_html.log",
     ]
     wanted = ["index.html", "book.pdf", ".gitignore", "nested/chapter.html"]
     for name in [*unwanted, *wanted]:
@@ -534,3 +540,17 @@ async def test_rsync_run_command_errors_propagate(
     mock_run_command.side_effect = error
     with pytest.raises(type(error)):
         await rsync("source_dir", "target_dir")
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        RsyncOptions(archive=False, recursive=True),
+        RsyncOptions(recursive=True, files_from="list.txt"),
+    ],
+    ids=["without_archive", "with_files_from"],
+)
+def test_rsync_options_recursive(options: RsyncOptions) -> None:
+    """Pass -r exactly once, also after the extra arguments are replaced."""
+    changed = replace(options, extra_args=["--bwlimit=1000"])
+    assert changed.to_args().count("-r") == 1

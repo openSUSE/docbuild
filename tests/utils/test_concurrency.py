@@ -142,6 +142,36 @@ async def test_process_unordered_kwargs():
     assert set(int_results) == {3, 6, 9}
 
 
+@pytest.mark.parametrize("limit", (1, 2))
+async def test_run_parallel_more_items_than_queue(limit: int):
+    """Test that all items are processed when the input queue gets full."""
+
+    async def double(n: int) -> int:
+        await asyncio.sleep(0)
+        return n * 2
+
+    try:
+        async with asyncio.timeout(2):
+            results = [r async for r in run_parallel(range(20), double, limit=limit)]
+    except TimeoutError:
+        pytest.fail("Test timed out - run_parallel hangs with a full input queue")
+
+    assert sorted(results) == [n * 2 for n in range(20)]
+
+
+async def test_run_parallel_worker_args():
+    """Test that positional worker arguments are passed after the item."""
+
+    async def scale(n: int, factor: int, offset: int = 0) -> int:
+        return n * factor + offset
+
+    results = [r async for r in run_parallel([1, 2], scale, 2, 10)]
+    assert sorted(results) == [10, 20]
+
+    results = [r async for r in run_parallel([1, 2], scale, 2, 10, offset=1)]
+    assert sorted(results) == [11, 21]
+
+
 async def test_finally_calls_cancel_on_early_exit():
     """Verify that if the caller stops iterating, the runner task is cancelled."""
     worker_started = asyncio.Event()
@@ -183,39 +213,112 @@ async def test_finally_calls_cancel_on_early_exit():
 
 
 async def test_producer_queue_full_sentinel():
-    """Test that if the input queue is full, the producer's finally block doesn't deadlock trying to put sentinels."""
+    """Test that the producer waits for a free place for every sentinel."""
     limit = 2
     input_queue = asyncio.Queue(maxsize=1)
-    await producer([], input_queue, num_workers=limit)
-    assert input_queue.full()
-    assert input_queue.get_nowait() is SENTINEL
+    task = asyncio.create_task(producer([], input_queue, num_workers=limit))
+    async with asyncio.timeout(2):
+        assert await input_queue.get() is SENTINEL
+        assert await input_queue.get() is SENTINEL
+        await task
+    assert input_queue.empty()
 
 
 async def test_run_all_exception_coverage():
-    """Test that if a worker raises an exception, run_all handles it without deadlocking on a full result_queue."""
+    """Test that run_all waits for a free place on a full result queue.
+
+    A failed item and the sentinel must not be dropped.
+    """
     input_queue = asyncio.Queue()
-    # Force result_queue to be full so put_nowait(SENTINEL) hits the 'except' block
     result_queue = asyncio.Queue(maxsize=1)
     result_queue.put_nowait("Blocker")
 
     async def broken_worker(_):
-        # We need a small yield here to ensure the TaskGroup starts the worker
-        # before the exception is raised.
         await asyncio.sleep(0)
         raise RuntimeError("Simulated crash")
 
-    # If the library is fixed, this finishes instantly.
-    # If not fixed, it hangs here.
+    task = asyncio.create_task(
+        run_all([1], broken_worker, input_queue, result_queue, limit=1)
+    )
+    # Let the worker fail while the result queue is still full
+    await asyncio.sleep(0.05)
     try:
         async with asyncio.timeout(2):
-            with suppress(Exception):
-                await run_all([1], broken_worker, input_queue, result_queue, limit=1)
+            assert await result_queue.get() == "Blocker"
+            failure = await result_queue.get()
+            assert await result_queue.get() is SENTINEL
+            await task
     except TimeoutError:
-        pytest.fail("Deadlock in run_all: finally block hung on a full result_queue")
+        pytest.fail("Deadlock in run_all: a result or the sentinel was lost")
 
-    # Verify we didn't hang and the queue is still full
+    assert isinstance(failure, TaskFailedError)
+    assert failure.item == 1
+    assert isinstance(failure.original_exception, RuntimeError)
+
+
+async def test_run_all_no_sentinel_after_cancel():
+    """Test that a cancelled run_all does not wait on a full result queue."""
+    input_queue = asyncio.Queue()
+    result_queue = asyncio.Queue(maxsize=1)
+
+    async def identity(n: int) -> int:
+        return n
+
+    task = asyncio.create_task(
+        run_all(range(10), identity, input_queue, result_queue, limit=1)
+    )
+    # Let the worker fill the result queue, nobody reads it
+    await asyncio.sleep(0.05)
     assert result_queue.full()
-    assert result_queue.get_nowait() == "Blocker"
+
+    task.cancel()
+    try:
+        async with asyncio.timeout(2):
+            with suppress(asyncio.CancelledError):
+                await task
+    except TimeoutError:
+        pytest.fail("run_all hangs after a cancel with a full result queue")
+
+
+async def test_run_parallel_result_queue_backpressure():
+    """Test that a slow consumer stops the workers early."""
+    calls = 0
+
+    async def count(n: int) -> int:
+        nonlocal calls
+        calls += 1
+        return n
+
+    gen = cast(AsyncGenerator, run_parallel(range(100), count, limit=1))
+    await anext(gen)
+    await asyncio.sleep(0.05)
+    # The result queue holds 5 items, plus one in the worker
+    assert calls < 10
+
+    async with asyncio.timeout(2):
+        await gen.aclose()
+
+
+async def test_run_parallel_input_error_propagates():
+    """Test that an error in the input is raised after the results."""
+
+    def items():
+        yield 1
+        yield 2
+        raise ValueError("bad input")
+
+    async def identity(n: int) -> int:
+        return n
+
+    results = []
+    with pytest.raises(ExceptionGroup) as exc_info:
+        async with asyncio.timeout(2):
+            async for result in run_parallel(items(), identity, limit=1):
+                results.append(result)
+
+    assert exc_info.group_contains(ValueError, match="bad input")
+    # The workers can be cancelled before they get all items
+    assert set(results) <= {1, 2}
 
 
 async def test_run_parallel_cleanup_coverage():

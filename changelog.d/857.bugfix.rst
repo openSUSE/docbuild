@@ -1,0 +1,1 @@
+Fix malformed JSON-LD titles in generated LLM documentation by falling back to a valid HTML heading or the static deliverable title. Exclude Revision History pages matching :file:`rh-*.html` by default while preserving existing file exclusions.
