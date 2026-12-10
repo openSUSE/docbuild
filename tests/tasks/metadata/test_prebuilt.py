@@ -139,6 +139,31 @@ def test_extract_prebuilt_metadata_success(tmp_path: Path, mock_deliverable: Del
     assert result["products"][0]["versions"] == ["v2.16"]
 
 
+def test_extract_prebuilt_warns_about_unordered_dates(
+    tmp_path: Path, mock_deliverable: Deliverable, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Report date ordering errors while keeping usable prebuilt metadata."""
+    html_file = tmp_path / "admission-controller/latest/en/index.html"
+    html_file.parent.mkdir(parents=True)
+    payload = {
+        "headline": "Rancher guide",
+        "dateCreated": "2026-01-02",
+        "dateModified": "2026-01-01",
+    }
+    html_file.write_text(
+        f'<script type="application/ld+json">{json.dumps(payload)}</script>',
+        encoding="utf-8",
+    )
+
+    with caplog.at_level("WARNING", logger="docbuild.tasks.metadata.prebuilt"):
+        result = extract_prebuilt_metadata(mock_deliverable, tmp_path)
+
+    assert result["docs"][0]["title"] == "Rancher guide"
+    assert result["docs"][0]["dateModified"] == "2026-01-01"
+    assert str(html_file) in caplog.text
+    assert "dateCreated must be on or before dateModified" in caplog.text
+
+
 @pytest.mark.parametrize(
     ("invalid_field", "invalid_value"),
     [

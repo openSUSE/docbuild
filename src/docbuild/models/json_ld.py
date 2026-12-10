@@ -63,19 +63,46 @@
 """
 
 from datetime import datetime
-from typing import Annotated, Any
+from itertools import pairwise
+import re
+from typing import Annotated, Any, Self
 
 from pydantic import (
+    AfterValidator,
+    AnyUrl,
     BaseModel,
     ConfigDict,
     Field,
     StringConstraints,
     field_validator,
+    model_validator,
 )
+
+
+# -- Validation functions
+def validate_calendar_date(value: str) -> str:
+    """Validate that the given string is a valid ISO 8601 calendar date."""
+    datetime.fromisoformat(value)
+    return value
+
 
 NonEmptyString = Annotated[
     str,
     StringConstraints(strict=True, strip_whitespace=True, min_length=1),
+]
+NonEmptyURL = AnyUrl
+JsonLDContext = NonEmptyString | dict[str, Any] | list[NonEmptyString | dict[str, Any]]
+JsonLDType = NonEmptyString | list[NonEmptyString]
+JsonLDDate = Annotated[
+    NonEmptyString,
+    StringConstraints(
+        pattern=(
+            r"^[0-9]{4}-[0-9]{2}-[0-9]{2}"
+            r"(?:T(?:[01][0-9]|2[0-3]):[0-5][0-9](?::[0-5][0-9])?"
+            r"(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])?)?$"
+        )
+    ),
+    AfterValidator(validate_calendar_date),
 ]
 
 
@@ -87,7 +114,7 @@ class JsonLDImage(BaseModel):
     type: NonEmptyString | list[NonEmptyString] | None = Field(
         default=None, alias="@type", description="Schema.org image type"
     )
-    url: NonEmptyString | None = Field(default=None, description="Image URL")
+    url: NonEmptyURL | None = Field(default=None, description="Image URL")
 
 
 class JsonLDEntity(BaseModel):
@@ -99,7 +126,7 @@ class JsonLDEntity(BaseModel):
         default=None, alias="@type", description="Schema.org entity type"
     )
     name: NonEmptyString | None = Field(default=None, description="Entity name")
-    url: NonEmptyString | None = Field(default=None, description="Entity URL")
+    url: NonEmptyURL | None = Field(default=None, description="Entity URL")
     logo: JsonLDImage | None = Field(default=None, description="Organization logo")
     software_version: NonEmptyString | None = Field(
         default=None, alias="softwareVersion", description="Software version"
@@ -120,56 +147,84 @@ class JsonLD(BaseModel):
 
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
-    context: NonEmptyString | dict[str, Any] | list[NonEmptyString | dict[str, Any]] | None = Field(
-        default=None, alias="@context", description="JSON-LD context"
+    context: JsonLDContext | None = Field(
+        default=None, alias="@context", title="Context",
+        description="Context defining the metadata vocabulary.",
     )
-    type: NonEmptyString | list[NonEmptyString] | None = Field(
-        default=None, alias="@type", description="Schema.org article type"
+    type: JsonLDType | None = Field(
+        default=None, alias="@type", title="Type",
+        description="Schema.org type or types of the article.",
     )
-    image: NonEmptyString | JsonLDImage | list[NonEmptyString | JsonLDImage] | None = Field(
-        default=None, description="Article image"
+    image: NonEmptyURL | JsonLDImage | list[NonEmptyURL | JsonLDImage] | None = Field(
+        default=None, title="Image", description="Image or images representing the article."
     )
-    name: NonEmptyString | None = Field(default=None, description="Article title")
+    name: NonEmptyString | None = Field(
+        default=None, title="Name", description="Full name of the article."
+    )
     is_part_of: JsonLDEntity | None = Field(
-        default=None, alias="isPartOf", description="Containing publication"
+        default=None, alias="isPartOf", title="Part Of",
+        description="Publication or series containing the article.",
     )
     in_language: NonEmptyString | None = Field(
-        default=None, alias="inLanguage", description="Article language"
+        default=None, alias="inLanguage", title="Language",
+        description="Language of the article.",
     )
-    headline: NonEmptyString | None = Field(default=None, description="Article headline")
+    headline: NonEmptyString | None = Field(
+        default=None, title="Headline", description="Headline of the article."
+    )
     description: NonEmptyString | None = Field(
-        default=None, description="Article summary"
+        default=None, title="Description", description="Brief summary of the article."
     )
     author: JsonLDEntity | list[JsonLDEntity] | None = Field(
-        default=None, description="Article authors"
+        default=None, title="Authors", description="People or organizations who authored the article."
     )
     date_created: NonEmptyString | None = Field(
-        default=None, alias="dateCreated", description="ISO 8601 creation date"
+        default=None, alias="dateCreated", title="Creation Date",
+        description="ISO 8601 date or datetime when the article was created.",
     )
     date_modified: NonEmptyString | None = Field(
-        default=None, alias="dateModified", description="ISO 8601 modification date"
+        default=None, alias="dateModified", title="Modification Date",
+        description="ISO 8601 date or datetime when the article was modified.",
     )
     date_published: NonEmptyString | None = Field(
-        default=None, alias="datePublished", description="ISO 8601 publication date"
+        default=None, alias="datePublished", title="Publication Date",
+        description="ISO 8601 date or datetime when the article was published.",
+    )
+    article_section: NonEmptyString | list[NonEmptyString] | None = Field(
+        default=None, alias="articleSection", title="Article Sections",
+        description="Sections to which the article belongs.",
     )
     about: JsonLDEntity | list[JsonLDEntity] | None = Field(
-        default=None, description="Article topics"
+        default=None, title="Topics", description="Topics the article is about."
     )
     mentions: JsonLDEntity | list[JsonLDEntity] | None = Field(
-        default=None, description="Mentioned entities"
+        default=None, title="Mentions", description="Entities mentioned in the article."
     )
-    same_as: NonEmptyString | list[NonEmptyString] | None = Field(
-        default=None, alias="sameAs", description="Related entity URLs"
+    same_as: NonEmptyURL | list[NonEmptyURL] | None = Field(
+        default=None, alias="sameAs", title="Same As",
+        description="URLs identifying the same article or entity.",
     )
-    publisher: JsonLDEntity | None = Field(default=None, description="Article publisher")
+    publisher: JsonLDEntity | None = Field(
+        default=None, title="Publisher",
+        description="Person or organization publishing the article.",
+    )
 
-    @field_validator("date_created", "date_modified", "date_published")
-    @classmethod
-    def validate_date(cls, value: str | None) -> str | None:
-        """Validate that date fields use ISO 8601 date or datetime format."""
-        if value is not None:
-            datetime.fromisoformat(value)
-        return value
+    @model_validator(mode="after")
+    def validate_date_order(self) -> Self:
+        """Check the calendar dates of the supplied metadata in order."""
+        dates = [
+            (name, datetime.fromisoformat(value).date())
+            for name, value in (
+                ("dateCreated", self.date_created),
+                ("dateModified", self.date_modified),
+                ("datePublished", self.date_published),
+            )
+            if value is not None
+        ]
+        for (earlier_name, earlier_date), (later_name, later_date) in pairwise(dates):
+            if earlier_date > later_date:
+                raise ValueError(f"{earlier_name} must be on or before {later_name}")
+        return self
 
 
 def unknown_json_ld_fields(
