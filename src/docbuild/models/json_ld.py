@@ -1,5 +1,27 @@
 """Pydantic model for validating JSON-LD metadata embedded in HTML.
 
+By default, validation accepts partial metadata. Set ``strict=True`` to
+require core fields and reject unknown properties:
+
+.. code-block:: pycon
+
+    >>> from docbuild.models.json_ld import JsonLD
+    >>> partial = JsonLD.validate_metadata({"name": "Article"})
+    >>> partial.name
+    'Article'
+    >>> complete = JsonLD.validate_metadata(
+    ...     {
+    ...         "name": "Article",
+    ...         "headline": "Article headline",
+    ...         "description": "Article summary",
+    ...         "inLanguage": "en",
+    ...         "dateModified": "2026-12-10",
+    ...     },
+    ...     strict=True,
+    ... )
+    >>> complete.date_modified
+    '2026-12-10'
+
 .. code-block:: jsonc
 
    {
@@ -64,7 +86,6 @@
 
 from datetime import datetime
 from itertools import pairwise
-import re
 from typing import Annotated, Any, Self
 
 from pydantic import (
@@ -74,7 +95,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
-    field_validator,
+    ValidationInfo,
     model_validator,
 )
 
@@ -178,15 +199,15 @@ class JsonLD(BaseModel):
     author: JsonLDEntity | list[JsonLDEntity] | None = Field(
         default=None, title="Authors", description="People or organizations who authored the article."
     )
-    date_created: NonEmptyString | None = Field(
+    date_created: JsonLDDate | None = Field(
         default=None, alias="dateCreated", title="Creation Date",
         description="ISO 8601 date or datetime when the article was created.",
     )
-    date_modified: NonEmptyString | None = Field(
+    date_modified: JsonLDDate | None = Field(
         default=None, alias="dateModified", title="Modification Date",
         description="ISO 8601 date or datetime when the article was modified.",
     )
-    date_published: NonEmptyString | None = Field(
+    date_published: JsonLDDate | None = Field(
         default=None, alias="datePublished", title="Publication Date",
         description="ISO 8601 date or datetime when the article was published.",
     )
@@ -208,6 +229,42 @@ class JsonLD(BaseModel):
         default=None, title="Publisher",
         description="Person or organization publishing the article.",
     )
+
+    @classmethod
+    def validate_metadata(cls, data: object, *, strict: bool = False) -> Self:
+        """Validate metadata with optional required-field and extension checks.
+
+        :param data: JSON-LD metadata to validate.
+        :param strict: Require core fields and reject unknown properties.
+        :returns: The validated JSON-LD model.
+        :raises pydantic.ValidationError: If the metadata is invalid.
+        """
+        if isinstance(data, cls):
+            data = data.model_dump(by_alias=True, exclude_unset=True)
+        return cls.model_validate(
+            data,
+            context={"strict": strict},
+            extra="forbid" if strict else None,
+        )
+
+    @model_validator(mode="after")
+    def validate_required_fields(self, info: ValidationInfo) -> Self:
+        """Require the core metadata fields in strict mode."""
+        if isinstance(info.context, dict) and info.context.get("strict"):
+            missing = [
+                name
+                for name, value in (
+                    ("name", self.name),
+                    ("headline", self.headline),
+                    ("description", self.description),
+                    ("inLanguage", self.in_language),
+                    ("dateModified", self.date_modified),
+                )
+                if value is None
+            ]
+            if missing:
+                raise ValueError(f"Missing required JSON-LD fields: {', '.join(missing)}")
+        return self
 
     @model_validator(mode="after")
     def validate_date_order(self) -> Self:

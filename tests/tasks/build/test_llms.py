@@ -43,6 +43,119 @@ from docbuild.tasks.build.llms.generator import (
 DATA_DIR = Path(__file__).parent / "data"
 
 
+@pytest.fixture
+def strict_json_ld_data() -> dict[str, object]:
+    """Return the minimum complete metadata for strict validation."""
+    return {
+        "name": "Article",
+        "headline": "Article headline",
+        "description": "Article summary",
+        "inLanguage": "en",
+        "dateModified": "2026-12-10",
+    }
+
+
+def test_json_ld_strict_accepts_required_fields(
+    strict_json_ld_data: dict[str, object],
+) -> None:
+    """Accept only the five required fields without requiring other metadata."""
+    metadata = JsonLD.validate_metadata(strict_json_ld_data, strict=True)
+
+    assert metadata.model_dump(by_alias=True, exclude_none=True) == strict_json_ld_data
+
+
+@pytest.mark.parametrize("field", ["name", "headline", "description", "inLanguage", "dateModified"])
+@pytest.mark.parametrize("use_null", [False, True], ids=["missing", "null"])
+def test_json_ld_strict_requires_fields(
+    strict_json_ld_data: dict[str, object], field: str, use_null: bool,
+) -> None:
+    """Report each required field when it is absent or null."""
+    if use_null:
+        strict_json_ld_data[field] = None
+    else:
+        del strict_json_ld_data[field]
+
+    with pytest.raises(ValidationError, match=field):
+        JsonLD.validate_metadata(strict_json_ld_data, strict=True)
+
+
+def test_json_ld_strict_reports_all_missing_fields() -> None:
+    """Identify all missing fields when strict input is empty."""
+    with pytest.raises(ValidationError) as error:
+        JsonLD.validate_metadata({}, strict=True)
+
+    for field in ("name", "headline", "description", "inLanguage", "dateModified"):
+        assert field in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "extension",
+    [
+        {"customProperty": "extra"},
+        {"author": {"name": "Team", "customProperty": "extra"}},
+        {"publisher": {"logo": {"url": "https://example.com/logo", "urll": "typo"}}},
+    ],
+    ids=["top-level", "nested", "nested-image"],
+)
+def test_json_ld_profiles_handle_extensions(
+    strict_json_ld_data: dict[str, object], extension: dict[str, object],
+) -> None:
+    """Allow extensions in relaxed mode and reject them in strict mode."""
+    data = strict_json_ld_data | extension
+
+    assert JsonLD.validate_metadata(data).model_dump(
+        by_alias=True, exclude_none=True, mode="json"
+    ).items() >= extension.items()
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        JsonLD.validate_metadata(data, strict=True)
+
+
+def test_json_ld_relaxed_allows_partial_metadata() -> None:
+    """The default profile permits missing core fields and extensions."""
+    metadata = JsonLD.validate_metadata({"name": "Article", "customProperty": "extra"})
+
+    assert metadata.name == "Article"
+    assert metadata.model_extra == {"customProperty": "extra"}
+
+
+def test_json_ld_strict_revalidates_existing_model(
+    strict_json_ld_data: dict[str, object],
+) -> None:
+    """Strict validation checks nested extensions in existing model instances."""
+    strict_json_ld_data["author"] = {"name": "Team", "customProperty": "extra"}
+    existing = JsonLD.validate_metadata(strict_json_ld_data)
+
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        JsonLD.validate_metadata(existing, strict=True)
+
+    assert isinstance(existing.author, JsonLDEntity)
+    assert existing.author.model_extra == {"customProperty": "extra"}
+
+
+def test_json_ld_strict_accepts_existing_valid_model(
+    strict_json_ld_data: dict[str, object],
+) -> None:
+    """Strict validation accepts an existing model containing typed URLs."""
+    strict_json_ld_data["author"] = {"url": "https://example.com/team"}
+    existing = JsonLD.validate_metadata(strict_json_ld_data)
+
+    metadata = JsonLD.validate_metadata(existing, strict=True)
+
+    assert isinstance(metadata.author, JsonLDEntity)
+    assert str(metadata.author.url) == "https://example.com/team"
+
+
+@pytest.mark.parametrize("strict", [False, True], ids=["relaxed", "strict"])
+def test_json_ld_profiles_validate_present_fields(
+    strict_json_ld_data: dict[str, object], strict: bool,
+) -> None:
+    """Both profiles validate dates when a date is present."""
+    strict_json_ld_data["dateModified"] = "20261210"
+
+    with pytest.raises(ValidationError):
+        JsonLD.validate_metadata(strict_json_ld_data, strict=strict)
+
+
 def test_json_ld_url_fields_are_optional() -> None:
     """Allow URL fields to be absent or null."""
     assert JsonLDEntity().url is None
