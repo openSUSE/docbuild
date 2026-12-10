@@ -66,6 +66,8 @@ def zip_cmd(
     if all_docs:
         doctypes = (Doctype.from_str(ALL_SUPPORTED_DELIVERABLES),)
 
+    assert context.appconfig is not None, "Application configuration is missing."
+
     unmatched = asyncio.run(
         find_unmatched_doctypes(env.paths.main_portal_config, doctypes)
     )
@@ -81,6 +83,7 @@ def zip_cmd(
                 target_dir_dyn=env.paths.target.target_dir_dyn,
                 doctypes=doctypes,
                 follow_external_links=follow_external_links,
+                max_workers=context.appconfig.max_workers,
             )
         )
     except ZipArchiveError as err:

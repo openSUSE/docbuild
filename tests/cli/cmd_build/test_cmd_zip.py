@@ -120,3 +120,18 @@ def test_zip_follow_external_links(args: list[str], expected: bool) -> None:
 
     assert result.exit_code == 0, result.output
     assert mock_process.call_args.kwargs["follow_external_links"] is expected
+
+
+def test_zip_max_workers() -> None:
+    """The number of workers comes from the app config."""
+    with patch(
+        "docbuild.cli.cmd_build.cmd_zip.process",
+        new_callable=AsyncMock,
+        return_value=[],
+    ) as mock_process:
+        result = CliRunner().invoke(
+            cli, ["--workers", "3", "build", "zip", "sles/16.0/en-us"]
+        )
+
+    assert result.exit_code == 0, result.output
+    assert mock_process.call_args.kwargs["max_workers"] == 3
