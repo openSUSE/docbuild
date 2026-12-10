@@ -1,0 +1,37 @@
+docbuild.utils.run_id
+=====================
+
+.. py:module:: docbuild.utils.run_id
+
+.. autoapi-nested-parse::
+
+   Monotonic build run ID generation and directory provisioning.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.utils.run_id.get_next_run_id
+
+
+Module Contents
+---------------
+
+.. py:function:: get_next_run_id(base_dir: pathlib.Path | None = None, env_name: str = DEFAULT_ENV_NAME) -> tuple[int, pathlib.Path]
+
+   Allocate the next monotonic build run ID and provision its state directory.
+
+   Build run directories follow the structure:
+       ``~/.local/state/docbuild/<ENV_NAME>/<NUMBER>``
+
+   The allocation is atomic: filesystem directory creation guarantees mutual exclusion
+   and prevents duplicate run IDs across concurrent processes.
+
+   :param base_dir: Base state directory (defaults to :data:`~docbuild.constants.STATE_HOME`).
+   :param env_name: Environment name (defaults to :data:`~docbuild.constants.DEFAULT_ENV_NAME`).
+   :return: A tuple of ``(allocated_run_id, allocated_run_dir)``.
+
+

@@ -16,11 +16,17 @@ Functions
 
 .. autoapisummary::
 
+   docbuild.cli.cmd_build.cmd_run.finalize_run_state
    docbuild.cli.cmd_build.cmd_run.run
 
 
 Module Contents
 ---------------
+
+.. py:function:: finalize_run_state(run_state: docbuild.models.run.BuildRunState, exit_code: int) -> None
+
+   Set the final outcome and persist a completed build run.
+
 
 .. py:function:: run(ctx: click.Context, doctypes: tuple[docbuild.models.doctype.Doctype, ...], skip_repo_update: bool, skip_metadata: bool, sitemap: bool, live: bool) -> None
 

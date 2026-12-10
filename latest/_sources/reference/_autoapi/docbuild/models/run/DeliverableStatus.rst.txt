@@ -1,0 +1,13 @@
+docbuild.models.run.DeliverableStatus
+=====================================
+
+.. py:class:: docbuild.models.run.DeliverableStatus
+
+   Bases: :py:obj:`enum.StrEnum`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.run.DeliverableStatus
+      :parts: 1
+
+
+   Execution status for a single deliverable.
+

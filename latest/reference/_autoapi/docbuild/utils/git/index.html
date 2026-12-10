@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.utils.git &#8212; Docbuild Documentation 0.32.1.dev17+gd2beb2b04.d20261210</title>
+    <title>docbuild.utils.git &#8212; Docbuild Documentation 0.32.1.dev18+g82c563b7b.d20261210</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=e71fa465"></script>
+    <script src="../../../../../_static/documentation_options.js?v=96f085e3"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -575,6 +575,13 @@
 <li class="toctree-l4"><a class="reference internal" href="../../models/repo/Repo.html">docbuild.models.repo.Repo</a></li>
 </ul>
 </details></li>
+<li class="toctree-l3 has-children"><a class="reference internal" href="../../models/run/index.html">docbuild.models.run</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../models/run/DeliverableStatus.html">docbuild.models.run.DeliverableStatus</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../models/run/RunOutcome.html">docbuild.models.run.RunOutcome</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../models/run/DeliverableResult.html">docbuild.models.run.DeliverableResult</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../models/run/BuildRunState.html">docbuild.models.run.BuildRunState</a></li>
+</ul>
+</details></li>
 </ul>
 </details></li>
 <li class="toctree-l2 has-children"><a class="reference internal" href="../../notifications/index.html">docbuild.notifications</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -624,6 +631,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../pidlock/PidFileLock.html">docbuild.utils.pidlock.PidFileLock</a></li>
 </ul>
 </details></li>
+<li class="toctree-l3"><a class="reference internal" href="../run_id/index.html">docbuild.utils.run_id</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shell/index.html">docbuild.utils.shell</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../sync/index.html">docbuild.utils.sync</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l4"><a class="reference internal" href="../sync/RsyncOptions.html">docbuild.utils.sync.RsyncOptions</a></li>
@@ -720,6 +728,26 @@
 </table>
 </div>
 </section>
+<section id="functions">
+<h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.utils.git.get_head_commit" title="docbuild.utils.git.get_head_commit"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_head_commit</span></code></a>(repo_dir[, gitconfig]) → str | None</p></td>
+<td><p>Return the checked-out HEAD commit hash for a Git directory, or None on error.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="module-contents">
+<h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="docbuild.utils.git.get_head_commit">
+<span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">docbuild.utils.git.</span></span><span class="sig-name descname"><span class="pre">get_head_commit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">repo_dir</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">gitconfig</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#docbuild.utils.git.get_head_commit" title="Link to this definition">#</a></dt>
+<dd><p>Return the checked-out HEAD commit hash for a Git directory, or None on error.</p>
+</dd></dl>
+
+</section>
 </section>
 
 
@@ -770,6 +798,11 @@
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.git.get_head_commit"><code class="docutils literal notranslate"><span class="pre">get_head_commit()</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 

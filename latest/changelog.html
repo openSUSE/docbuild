@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.32.1.dev17+gd2beb2b04.d20261210</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.32.1.dev18+g82c563b7b.d20261210</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=e71fa465"></script>
+    <script src="_static/documentation_options.js?v=96f085e3"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -492,6 +492,7 @@ An error from the input iterator is now raised instead of ending the iteration a
 <li><p>Added optional build failure emails for product maintainers and a run-wide
 digest for administrators. Enable notifications with <code class="docutils literal notranslate"><span class="pre">general.enable_mail</span></code>
 and configure the SMTP relay in the environment’s <code class="docutils literal notranslate"><span class="pre">[mail]</span></code> section. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/749">GH #749</a>)</p></li>
+<li><p>Add monotonic build run ID numbering and structured outcome tracking models for deliverable results. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/767">GH #767</a>)</p></li>
 <li><p>Generated Markdown now links to generated Markdown pages instead of their HTML counterparts, preserving fragment targets. Links to excluded or omitted HTML pages are converted to readable plain text. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/808">GH #808</a>)</p></li>
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">paths.llms_result_dir_dyn</span></code> to customize the Markdown output subdirectory using <code class="docutils literal notranslate"><span class="pre">{{lang}}</span></code>, <code class="docutils literal notranslate"><span class="pre">{{product}}</span></code>, <code class="docutils literal notranslate"><span class="pre">{{docset}}</span></code>, and <code class="docutils literal notranslate"><span class="pre">{{deliverable}}</span></code> placeholders with early config validation. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/819">GH #819</a>)</p></li>
 <li><p><strong class="command">docbuild build zip</strong> now creates several ZIP archives at the same time, up to <code class="docutils literal notranslate"><span class="pre">max_workers</span></code> from the app config.
