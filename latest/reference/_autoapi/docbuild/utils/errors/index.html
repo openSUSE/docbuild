@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.utils.errors &#8212; Docbuild Documentation 0.32.1.dev19+gb30c06eae.d20261211</title>
+    <title>docbuild.utils.errors &#8212; Docbuild Documentation 0.32.1.dev20+gb5852aced.d20261211</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=fa147e26"></script>
+    <script src="../../../../../_static/documentation_options.js?v=a228aef6"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -725,6 +725,9 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#docbuild.utils.errors.format_toml_error" title="docbuild.utils.errors.format_toml_error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_toml_error</span></code></a>(error, config_file[, console]) → None</p></td>
 <td><p>Format TOML syntax errors using Rich.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.utils.errors.format_xml_syntax_error" title="docbuild.utils.errors.format_xml_syntax_error"><code class="xref py py-obj docutils literal notranslate"><span class="pre">format_xml_syntax_error</span></code></a>(error[, config_file, console]) → None</p></td>
+<td><p>Format XML syntax errors using Rich.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -757,6 +760,21 @@
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>error</strong> – The caught TOMLDecodeError object.</p></li>
 <li><p><strong>config_file</strong> – The name/path of the config file with the syntax error.</p></li>
+<li><p><strong>console</strong> – Optional Rich console object.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="docbuild.utils.errors.format_xml_syntax_error">
+<span class="sig-prename descclassname"><span class="pre">docbuild.utils.errors.</span></span><span class="sig-name descname"><span class="pre">format_xml_syntax_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">error</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">lxml.etree.XMLSyntaxError</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_file</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">console</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">rich.console.Console</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#docbuild.utils.errors.format_xml_syntax_error" title="Link to this definition">#</a></dt>
+<dd><p>Format XML syntax errors using Rich.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>error</strong> – The caught lxml XMLSyntaxError object.</p></li>
+<li><p><strong>config_file</strong> – Fallback config file path when <code class="docutils literal notranslate"><span class="pre">error.filename</span></code> is unset.</p></li>
 <li><p><strong>console</strong> – Optional Rich console object.</p></li>
 </ul>
 </dd>
@@ -817,6 +835,7 @@
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.errors.format_pydantic_error"><code class="docutils literal notranslate"><span class="pre">format_pydantic_error()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.errors.format_toml_error"><code class="docutils literal notranslate"><span class="pre">format_toml_error()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.errors.format_xml_syntax_error"><code class="docutils literal notranslate"><span class="pre">format_xml_syntax_error()</span></code></a></li>
 </ul>
 </li>
 </ul>

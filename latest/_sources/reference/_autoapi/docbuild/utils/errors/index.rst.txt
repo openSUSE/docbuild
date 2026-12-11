@@ -16,6 +16,7 @@ Functions
 
    docbuild.utils.errors.format_pydantic_error
    docbuild.utils.errors.format_toml_error
+   docbuild.utils.errors.format_xml_syntax_error
 
 
 Module Contents
@@ -38,6 +39,15 @@ Module Contents
 
    :param error: The caught TOMLDecodeError object.
    :param config_file: The name/path of the config file with the syntax error.
+   :param console: Optional Rich console object.
+
+
+.. py:function:: format_xml_syntax_error(error: lxml.etree.XMLSyntaxError, config_file: pathlib.Path | str | None = None, console: rich.console.Console | None = None) -> None
+
+   Format XML syntax errors using Rich.
+
+   :param error: The caught lxml XMLSyntaxError object.
+   :param config_file: Fallback config file path when ``error.filename`` is unset.
    :param console: Optional Rich console object.
 
 

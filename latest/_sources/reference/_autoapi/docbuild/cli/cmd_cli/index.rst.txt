@@ -36,6 +36,7 @@ Functions
    docbuild.cli.cmd_cli.apply_override
    docbuild.cli.cmd_cli.load_env_config
    docbuild.cli.cmd_cli.setup_logging_from_context
+   docbuild.cli.cmd_cli.docbuild
    docbuild.cli.cmd_cli.cli
 
 
@@ -166,7 +167,7 @@ Module Contents
    Extract logging configuration from context and set it up.
 
 
-.. py:function:: cli(ctx: click.Context, verbose: int, dry_run: bool, debug: bool, app_config: pathlib.Path, env_config: pathlib.Path, max_workers: str | None, env_overrides: tuple[str, ...], app_overrides: tuple[str, ...], **kwargs: dict) -> None
+.. py:function:: docbuild(ctx: click.Context, verbose: int, dry_run: bool, debug: bool, app_config: pathlib.Path, env_config: pathlib.Path, max_workers: str | None, env_overrides: tuple[str, ...], app_overrides: tuple[str, ...], **kwargs: dict) -> None
 
    Acts as a main entry point for CLI tool.
 
@@ -182,5 +183,10 @@ Module Contents
    :param env_overrides: A tuple of key-value strings to override env config.
    :param app_overrides: A tuple of key-value strings to override app config.
    :param kwargs: Additional keyword arguments.
+
+
+.. py:function:: cli() -> None
+
+   Run the docbuild CLI and format uncaught XML syntax errors.
 
 
