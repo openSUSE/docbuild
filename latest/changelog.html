@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.32.1.dev18+g82c563b7b.d20261210</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.32.1.dev19+gb30c06eae.d20261211</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=96f085e3"></script>
+    <script src="_static/documentation_options.js?v=fa147e26"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -467,6 +467,7 @@ and adheres to <a class="reference external" href="https://semver.org/spec/v2.0.
 <section id="bug-fixes">
 <h3>Bug Fixes<a class="headerlink" href="#bug-fixes" title="Link to this heading">#</a></h3>
 <ul class="simple">
+<li><p>Preserve symbolic links when generating Markdown for AI tools from HTML builds. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/795">GH #795</a>)</p></li>
 <li><p>Fix malformed JSON-LD titles in generated LLM documentation by falling back to a valid HTML heading or the static deliverable title. Exclude Revision History pages matching <code class="file docutils literal notranslate"><span class="pre">rh-*.html</span></code> by default while preserving existing file exclusions. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/857">GH #857</a>)</p></li>
 <li><p>Configured a deterministic Git identity to avoid slow hostname lookups when
 creating temporary worktrees (affected test file <code class="file docutils literal notranslate"><span class="pre">tests/test_notification.py</span></code>). This reduces the time spent on the test suite from 1min -&gt; ~25s. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/863">GH #863</a>)</p></li>
