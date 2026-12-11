@@ -15,10 +15,12 @@ import asyncio
 import logging
 
 import click
+from lxml import etree
 
 from ...cli.context import DocBuildContext
 from ...constants import GITLOGGER_NAME
 from ...tasks.repo import clone_repositories
+from ...utils.errors import format_xml_syntax_error
 
 log = logging.getLogger(__name__)
 
@@ -74,6 +76,10 @@ def clone(ctx: click.Context, repos: tuple[str, ...], all_repos: bool) -> None:
             clone_repositories(main_portal_config, repo_dir, repos), name="repo-clone"
         )
 
-    result = asyncio.run(main())
+    try:
+        result = asyncio.run(main())
+    except etree.XMLSyntaxError as err:
+        format_xml_syntax_error(err, main_portal_config)
+        ctx.exit(1)
     log.info(f"Clone process completed with exit code: {result}")
     ctx.exit(result)

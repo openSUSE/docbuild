@@ -9,6 +9,7 @@ import math
 from pathlib import Path
 
 import click
+from lxml import etree
 
 from ...models.doctype import Doctype
 from ...models.run import BuildRunState, RunOutcome
@@ -18,6 +19,7 @@ from ...tasks.metadata.runner import process as metadata_process
 from ...tasks.portal import find_unmatched_doctypes, report_unmatched_doctypes
 from ...utils.contextmgr import make_timer
 from ...utils.display import ACTIVE_LIVE_MANAGER, LiveProgressManager
+from ...utils.errors import format_xml_syntax_error
 from ...utils.run_id import get_next_run_id
 from ..callback import validate_doctypes
 from ..completion import complete_doctypes
@@ -250,6 +252,11 @@ def run(  # noqa: C901
             with notifications, manager_ctx as mgr:
                 try:
                     result = asyncio.run(main())
+                except etree.XMLSyntaxError as err:
+                    if mgr and hasattr(mgr, "stop"):
+                        mgr.stop()
+                    format_xml_syntax_error(err, main_portal_config)
+                    result = 1
                 except (KeyboardInterrupt, asyncio.CancelledError):
                     if mgr and hasattr(mgr, "stop"):
                         mgr.stop()

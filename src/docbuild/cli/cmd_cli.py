@@ -9,6 +9,7 @@ import tomllib
 from typing import Any, cast
 
 import click
+from lxml import etree
 from pydantic import BaseModel, ValidationError
 from rich.errors import StyleSyntaxError
 from rich.theme import Theme
@@ -28,7 +29,11 @@ from ..constants import (
 from ..logging import setup_logging
 from ..models.config.app import AppConfig
 from ..models.config.env import EnvConfig
-from ..utils.errors import format_pydantic_error, format_toml_error
+from ..utils.errors import (
+    format_pydantic_error,
+    format_toml_error,
+    format_xml_syntax_error,
+)
 from ..utils.pidlock import LockAcquisitionError, PidFileLock
 from .cmd_build import build
 from .cmd_c14n import c14n
@@ -383,6 +388,16 @@ def setup_logging_from_context(
     )
 
 
+
+
+def _load_portal_config(context: DocBuildContext) -> None:
+    """Initialize PortalConfig on context when portal.xml exists."""
+    paths = getattr(context.envconfig, "paths", None)
+    portal_xml = getattr(paths, "portal_xml", None)
+    if portal_xml and portal_xml.exists():
+        context.portalconfig = PortalConfig(source=portal_xml)
+
+
 class BannerGroup(click.Group):
     """Custom Click Group that displays a banner before help messages."""
 
@@ -593,15 +608,17 @@ def cli(
             context, verbose, file_logging=command in FILE_LOGGING_COMMANDS
         )
 
-        # Initialize the Portal configuration if the XML file exists
-        if (
-            context.envconfig
-            and hasattr(context.envconfig, "paths")
-            and hasattr(context.envconfig.paths, "portal_xml")
-            and context.envconfig.paths.portal_xml.exists()
-        ):
-            context.portalconfig = PortalConfig(source=context.envconfig.paths.portal_xml)
+        _load_portal_config(context)
 
+    except etree.XMLSyntaxError as e:
+        fallback_portal = (
+            getattr(context.envconfig.paths, "portal_xml", None)
+            or getattr(context.envconfig.paths, "main_portal_config", None)
+            if context.envconfig and hasattr(context.envconfig, "paths")
+            else None
+        )
+        format_xml_syntax_error(e, fallback_portal, console=CONSOLE)
+        ctx.exit(1)
     except (ValueError, ValidationError, tomllib.TOMLDecodeError) as e:
         files = (
             context.appconfigfiles

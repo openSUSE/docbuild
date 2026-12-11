@@ -115,3 +115,35 @@ def test_format_toml_error_smoke(capsys):
     assert "Syntax error in config file 'env.devel.toml'" in captured.err
     assert "Invalid value" in captured.err
     assert "Booleans must be lowercase" in captured.err
+
+
+def test_format_xml_syntax_error_with_include_file(tmp_path, capsys):
+    """Verify XML syntax errors display the offending file, line, and column."""
+    from lxml import etree
+
+    from docbuild.config.xml.xinclude import parse_xml_with_xinclude_base
+    from docbuild.utils.errors import format_xml_syntax_error
+
+    broken_include = tmp_path / "3.7.xml"
+    broken_include.write_text(
+        '<product xml:id="suse-edge">\n  <broken tag>\n</product>\n',
+        encoding="utf-8",
+    )
+    root_portal = tmp_path / "portal.xml"
+    root_portal.write_text(
+        '<portal xmlns:xi="http://www.w3.org/2001/XInclude">\n'
+        '  <xi:include href="3.7.xml"/>\n'
+        "</portal>\n",
+        encoding="utf-8",
+    )
+
+    try:
+        parse_xml_with_xinclude_base(root_portal)
+    except etree.XMLSyntaxError as err:
+        format_xml_syntax_error(err, root_portal)
+
+    captured = capsys.readouterr()
+    assert "XML syntax error in config file" in captured.err
+    assert str(broken_include.resolve()) in captured.err
+    assert "line 2" in captured.err
+    assert "Please verify that the XML file is well-formed." in captured.err
