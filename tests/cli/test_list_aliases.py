@@ -104,7 +104,7 @@ def test_config_alias_validation(runner, monkeypatch, name, validate):
     monkeypatch.setattr(cmd_cli, "load_app_config", app_loader)
     monkeypatch.setattr(cmd_cli, "load_env_config", env_loader)
     monkeypatch.setattr(cmd_cli, "setup_logging_from_context", MagicMock())
-    result = runner.invoke(cmd_cli.cli, args, obj=context)
+    result = runner.invoke(cmd_cli.docbuild, args, obj=context)
     assert result.exit_code == 0, result.output
     assert app_loader.call_args.args[-1] is (not validate)
     assert env_loader.call_args.args[-1] is (not validate)
@@ -128,7 +128,7 @@ def test_config_alias_invalid_configuration(
     if validate:
         args.append("--validate")
     monkeypatch.setattr(sys, "argv", ["docbuild", *args])
-    result = runner.invoke(cmd_cli.cli, args)
+    result = runner.invoke(cmd_cli.docbuild, args)
     assert result.exit_code == (1 if validate else 0), result.output
     if validate:
         assert "Validation error in config file 'defaults':" in result.output
@@ -163,7 +163,7 @@ def test_config_alias_valid_configuration(
     args = ["config", name, "--app", "--flat"]
     if validate:
         args.append("--validate")
-    result = runner.invoke(cmd_cli.cli, args)
+    result = runner.invoke(cmd_cli.docbuild, args)
     assert result.exit_code == 0, result.output
     assert "app.max_workers" in result.output
 
@@ -184,7 +184,7 @@ def test_config_validate_alias_option_value(
     (tmp_path / value).write_text(content)
     args = [option, value, "config", "validate"]
     monkeypatch.setattr(sys, "argv", ["docbuild", *args])
-    result = runner.invoke(cmd_cli.cli, args)
+    result = runner.invoke(cmd_cli.docbuild, args)
     assert result.exit_code == 1, result.output
     if option == "--app-config":
         assert "Input should be 1" in result.output

@@ -5,7 +5,6 @@ from dataclasses import replace
 from pathlib import Path
 
 import click
-from lxml import etree
 
 from ...models.doctype import Doctype
 from ...tasks.publish import (
@@ -13,7 +12,6 @@ from ...tasks.publish import (
     publish_deliverables,
     stage_server_root_files,
 )
-from ...utils.errors import format_xml_syntax_error
 from ...utils.sync import RsyncOptions
 from ...utils.sysdeps import requires_system_tools
 from ..callback import validate_doctypes
@@ -120,20 +118,16 @@ def run(
 
     # 2. Collect files to sync
     portal_config = envconfig.paths.main_portal_config
-    try:
-        paths_to_sync = asyncio.run(
-            collect_publish_paths(
-                portal_config=portal_config,
-                doctypes=doctypes,
-                target_base_dir=target_base_dir,
-                target_dir_dyn=target_dir_dyn,
-                include_server_files=with_server_files,
-                server_rootfiles_dir=server_rootfiles_dir,
-            )
+    paths_to_sync = asyncio.run(
+        collect_publish_paths(
+            portal_config=portal_config,
+            doctypes=doctypes,
+            target_base_dir=target_base_dir,
+            target_dir_dyn=target_dir_dyn,
+            include_server_files=with_server_files,
+            server_rootfiles_dir=server_rootfiles_dir,
         )
-    except etree.XMLSyntaxError as err:
-        format_xml_syntax_error(err, portal_config)
-        raise click.exceptions.Exit(1) from err
+    )
 
     if not paths_to_sync:
         console.print("[warning]No deliverables or files found to publish.[/]")

@@ -10,7 +10,7 @@ from lxml import etree  # type: ignore
 import pytest
 
 from docbuild.cli import completion
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 from docbuild.cli.completion import (
     collect_docsets,
     complete_doctypes,

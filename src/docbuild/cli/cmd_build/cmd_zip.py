@@ -4,14 +4,12 @@ import asyncio
 from pathlib import Path
 
 import click
-from lxml import etree
 
 from ...constants import ALL_SUPPORTED_DELIVERABLES
 from ...exceptions import ZipArchiveError
 from ...models.doctype import Doctype
 from ...tasks.build.zip import process
 from ...tasks.portal import find_unmatched_doctypes, report_unmatched_doctypes
-from ...utils.errors import format_xml_syntax_error
 from ..callback import validate_doctypes
 from ..completion import complete_doctypes
 from ..console import console, console_err
@@ -70,13 +68,9 @@ def zip_cmd(
 
     assert context.appconfig is not None, "Application configuration is missing."
 
-    try:
-        unmatched = asyncio.run(
-            find_unmatched_doctypes(env.paths.main_portal_config, doctypes)
-        )
-    except etree.XMLSyntaxError as err:
-        format_xml_syntax_error(err, env.paths.main_portal_config)
-        ctx.exit(1)
+    unmatched = asyncio.run(
+        find_unmatched_doctypes(env.paths.main_portal_config, doctypes)
+    )
     if unmatched:
         report_unmatched_doctypes(unmatched)
         ctx.exit(1)

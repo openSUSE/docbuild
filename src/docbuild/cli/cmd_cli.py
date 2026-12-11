@@ -17,7 +17,6 @@ from rich.traceback import install as install_traceback
 
 from ..__about__ import __version__
 from ..config.load import handle_config
-from ..config.xml.portal import PortalConfig
 from ..constants import (
     APP_CONFIG_BASENAMES,
     APP_NAME,
@@ -390,14 +389,6 @@ def setup_logging_from_context(
 
 
 
-def _load_portal_config(context: DocBuildContext) -> None:
-    """Initialize PortalConfig on context when portal.xml exists."""
-    paths = getattr(context.envconfig, "paths", None)
-    portal_xml = getattr(paths, "portal_xml", None)
-    if portal_xml and portal_xml.exists():
-        context.portalconfig = PortalConfig(source=portal_xml)
-
-
 class BannerGroup(click.Group):
     """Custom Click Group that displays a banner before help messages."""
 
@@ -516,7 +507,7 @@ class BannerGroup(click.Group):
     ),
 )
 @click.pass_context
-def cli(
+def docbuild(
     ctx: click.Context,
     verbose: int,
     dry_run: bool,
@@ -608,17 +599,6 @@ def cli(
             context, verbose, file_logging=command in FILE_LOGGING_COMMANDS
         )
 
-        _load_portal_config(context)
-
-    except etree.XMLSyntaxError as e:
-        fallback_portal = (
-            getattr(context.envconfig.paths, "portal_xml", None)
-            or getattr(context.envconfig.paths, "main_portal_config", None)
-            if context.envconfig and hasattr(context.envconfig, "paths")
-            else None
-        )
-        format_xml_syntax_error(e, fallback_portal, console=CONSOLE)
-        ctx.exit(1)
     except (ValueError, ValidationError, tomllib.TOMLDecodeError) as e:
         files = (
             context.appconfigfiles
@@ -648,14 +628,23 @@ def cli(
 
 
 # Add subcommands
-cli.add_command(build)
-cli.add_command(c14n)
-cli.add_command(cache)
-cli.add_command(config)
-cli.add_command(cmd_check)
-cli.add_command(doctor)
-cli.add_command(help_topics)
-cli.add_command(repo)
-cli.add_command(metadata)
-cli.add_command(portal)
-cli.add_command(publish)
+docbuild.add_command(build)
+docbuild.add_command(c14n)
+docbuild.add_command(cache)
+docbuild.add_command(config)
+docbuild.add_command(cmd_check)
+docbuild.add_command(doctor)
+docbuild.add_command(help_topics)
+docbuild.add_command(repo)
+docbuild.add_command(metadata)
+docbuild.add_command(portal)
+docbuild.add_command(publish)
+
+
+def cli() -> None:
+    """Run the docbuild CLI and format uncaught XML syntax errors."""
+    try:
+        docbuild()
+    except etree.XMLSyntaxError as exc:
+        format_xml_syntax_error(exc, console=CONSOLE)
+        raise SystemExit(1) from exc

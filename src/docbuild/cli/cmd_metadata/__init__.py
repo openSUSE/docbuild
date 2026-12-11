@@ -5,13 +5,11 @@ import math
 from pathlib import Path
 
 import click
-from lxml import etree
 
 from ...models.doctype import Doctype
 from ...tasks.metadata.runner import process
 from ...utils.contextmgr import make_timer
 from ...utils.display import LiveProgressManager
-from ...utils.errors import format_xml_syntax_error
 from ..callback import validate_doctypes
 from ..completion import complete_doctypes
 from ..console import console as stdout, console_err
@@ -119,9 +117,6 @@ def run_cmd(
 
             with LiveProgressManager(console=stdout, disable=not live):
                 result = asyncio.run(main())
-    except etree.XMLSyntaxError as err:
-        format_xml_syntax_error(err, main_portal_config)
-        result = 1
     finally:
         if t and not math.isnan(t.elapsed):
             stdout.print(f"Elapsed time {t.elapsed:0.2f}s")

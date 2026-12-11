@@ -2,7 +2,7 @@
 
 from click.testing import CliRunner
 
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 
 
 def test_build_dir_prints_target_base_dir(runner: CliRunner) -> None:

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from click.testing import CliRunner
 
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 from docbuild.cli.cmd_publish import cmd_run
 from docbuild.cli.cmd_publish.cmd_run import run
 from docbuild.cli.context import DocBuildContext

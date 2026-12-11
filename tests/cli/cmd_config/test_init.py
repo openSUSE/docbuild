@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from docbuild.cli import cmd_cli
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 
 
 @patch.object(cmd_cli, "load_app_config")

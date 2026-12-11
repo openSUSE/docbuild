@@ -3,12 +3,10 @@ from pathlib import Path
 import sys
 
 import click
-from lxml import etree
 from rich.tree import Tree
 
 from ...models.doctype import Doctype
 from ...tasks.check import check_repository_files
-from ...utils.errors import format_xml_syntax_error
 from ..callback import validate_doctypes
 from ..completion import complete_doctypes
 from ..console import console
@@ -80,11 +78,7 @@ def check_files(  # noqa: C901
             name="check-files",
         )
 
-    try:
-        results = asyncio.run(main())
-    except etree.XMLSyntaxError as err:
-        format_xml_syntax_error(err, main_portal_config)
-        sys.exit(1)
+    results = asyncio.run(main())
 
     total_found = 0
     total_skipped = 0

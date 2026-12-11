@@ -8,7 +8,7 @@ import pytest
 
 from docbuild.cli.cmd_build import build, cmd_run
 from docbuild.cli.cmd_build.cmd_run import run
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 from docbuild.cli.context import DocBuildContext
 from docbuild.models.config.env import EnvConfig
 from docbuild.models.doctype import Doctype
@@ -137,36 +137,3 @@ def test_run_unmatched_doctype_aborts_early():
     metadata.assert_not_awaited()
     process.assert_not_awaited()
     generate.assert_not_awaited()
-
-
-def test_build_run_malformed_portal_xml_shows_rich_error(tmp_path: Path) -> None:
-    """Ensure XML syntax errors in portal config print a Rich error without a traceback."""
-    broken_include = tmp_path / "3.7.xml"
-    broken_include.write_text(
-        '<product xml:id="suse-edge">\n  <123invalid/>\n</product>\n',
-        encoding="utf-8",
-    )
-    portal_xml = tmp_path / "portal.xml"
-    portal_xml.write_text(
-        '<portal xmlns:xi="http://www.w3.org/2001/XInclude">\n'
-        '  <xi:include href="3.7.xml"/>\n'
-        "</portal>\n",
-        encoding="utf-8",
-    )
-
-    runner = CliRunner()
-    result = runner.invoke(
-        cli,
-        [
-            "-C",
-            f"paths.main_portal_config={portal_xml}",
-            "build",
-            "run",
-            "suse-edge/3.7/en-us",
-        ],
-    )
-
-    assert result.exit_code == 1
-    assert "Traceback (most recent call last)" not in result.output
-    assert "XML syntax error in config file" in result.output
-    assert str(broken_include.resolve()) in result.output
