@@ -184,4 +184,4 @@ def format_xml_syntax_error(
     else:
         con.print(f"    [error]{detail}[/]", soft_wrap=True)
     con.print()
-    con.print("    [muted]Please verify that the XML file is well-formed.[/]")
+    con.print("    [muted]Verify that the XML file is valid. See https://opensuse.github.io/docbuild/latest/user/portal-config/index.html for details.[/]")
