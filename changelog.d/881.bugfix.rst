@@ -1,0 +1,1 @@
+Catch XML syntax errors when loading Portal configuration files and display a formatted Rich error message instead of a traceback.

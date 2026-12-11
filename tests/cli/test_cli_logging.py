@@ -40,7 +40,7 @@ def test_cli_selects_file_logging(runner, monkeypatch, tmp_path, args, file_logg
     logging_setup = Mock(side_effect=Exit())
     monkeypatch.setattr(cmd_cli, "setup_logging", logging_setup)
 
-    result = runner.invoke(cmd_cli.cli, ["-v", *args], obj=context)
+    result = runner.invoke(cmd_cli.docbuild, ["-v", *args], obj=context)
 
     assert result.exit_code == 0, result.output
     logging_setup.assert_called_once_with(

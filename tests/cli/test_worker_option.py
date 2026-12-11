@@ -1,6 +1,6 @@
 from click.testing import CliRunner
 
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 
 
 def test_workers_option_integration():

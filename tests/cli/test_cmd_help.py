@@ -2,7 +2,7 @@
 
 import pytest
 
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 
 
 @pytest.mark.parametrize(

@@ -258,7 +258,7 @@ def test_sitemap_resolves_target_config(tmp_path, monkeypatch, override):
         ) as generate,
     ):
         result = CliRunner().invoke(
-            cmd_cli.cli, [*args, "build", "sitemap"], obj=context
+            cmd_cli.docbuild, [*args, "build", "sitemap"], obj=context
         )
     assert result.exit_code == 0, result.output
     assert context.envconfigfiles == (env_file,)

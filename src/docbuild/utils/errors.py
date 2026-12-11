@@ -1,10 +1,13 @@
 """Utilities for handling and formatting application errors."""
 
 
+from pathlib import Path
 import tomllib
 
+from lxml import etree
 from pydantic import BaseModel, ValidationError
 from rich.console import Console
+from rich.markup import escape
 from rich.text import Text
 
 from ..cli.console import console_err
@@ -142,3 +145,43 @@ def format_toml_error(
     con.print()
     con.print("    [muted]Please verify that the file is a valid TOML file.[/]")
     con.print("    [muted]Note: Booleans must be lowercase (true/false) in TOML.[/]")
+
+
+def format_xml_syntax_error(
+    error: etree.XMLSyntaxError,
+    config_file: Path | str | None = None,
+    console: Console | None = None,
+) -> None:
+    """Format XML syntax errors using Rich.
+
+    :param error: The caught lxml XMLSyntaxError object.
+    :param config_file: Fallback config file path when ``error.filename`` is unset.
+    :param console: Optional Rich console object.
+    """
+    con = console or console_err
+    target_file = str(error.filename or config_file or "portal.xml")
+
+    header = Text.assemble(
+        ("XML syntax error ", "error"),
+        ("in config file ", "white"),
+        (f"'{target_file}'", "bold cyan"),
+        (":", "white"),
+    )
+    con.print(header, soft_wrap=True)
+
+    detail = escape(str(error.msg or error))
+    location_parts: list[str] = []
+    if error.lineno is not None and f"line {error.lineno}" not in detail:
+        location_parts.append(f"line {error.lineno}")
+    if error.offset is not None and f"column {error.offset}" not in detail:
+        location_parts.append(f"column {error.offset}")
+
+    if location_parts:
+        con.print(
+            f"    [error]{detail}[/] [muted]({', '.join(location_parts)})[/]",
+            soft_wrap=True,
+        )
+    else:
+        con.print(f"    [error]{detail}[/]", soft_wrap=True)
+    con.print()
+    con.print("    [muted]Verify that the XML file is valid. See https://opensuse.github.io/docbuild/latest/user/portal-config/index.html for details.[/]")

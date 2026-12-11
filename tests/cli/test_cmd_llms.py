@@ -9,7 +9,7 @@ from click.testing import CliRunner
 import pytest
 import yaml
 
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 
 
 def test_llms_disabled() -> None:

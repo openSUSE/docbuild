@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 from click.testing import CliRunner
 import pytest
 
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 from docbuild.constants import ALL_SUPPORTED_DELIVERABLES
 from docbuild.exceptions import ZipArchiveError
 from docbuild.models.doctype import Doctype
