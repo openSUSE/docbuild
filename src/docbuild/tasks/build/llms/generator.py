@@ -4,6 +4,7 @@ from collections.abc import Sequence
 import fnmatch
 import json
 import logging
+import os
 from pathlib import Path
 
 from aiostream import pipe, stream
@@ -370,52 +371,48 @@ def is_main_html_file(
     return is_main_html_doc(doc)
 
 
-async def process_single_html_file(
+def preserve_symlink(
     html_file: Path,
-    html_dir: Path,
     llms_dest: Path,
-    llms_route_prefix: str,
-    deliverable_route: str,
-    static_title: str,
-    categories: list[str] | None = None,
-    only_md: bool = False,
-    deliverable: Deliverable | None = None,
-    llms_result_dir_dyn: str | None = None,
-    target_dir_dyn: str | None = None,
-    catalog: ProductCatalog | None = None,
-    main_files: set[str] | None = None,
-    anchor_ids: set[str] | None = None,
-    generated_markdown_paths: dict[Path, Path] | None = None,
-    heading_fragments: dict[Path, dict[str, str]] | None = None,
-) -> str | None:
-    """Process an HTML file to generate Markdown and update HTML with link tags."""
-    if not html_file.exists():
-        return None
-
-    # Determine exact path inside the deliverable (e.g. index.html or folder/page.html)
-    try:
-        local_rel_path = html_file.relative_to(html_dir)
-    except ValueError:
-        local_rel_path = Path(html_file.name)
-
-    # Reconstruct the absolute correct logical path (e.g. en-us/sles/16.1/html/DELIV/index.md)
-    full_rel_path = Path(deliverable_route) / local_rel_path
-    output_rel_path = resolve_llms_output_rel_path(
-        full_rel_path,
-        local_rel_path,
-        deliverable,
-        llms_result_dir_dyn,
-        target_dir_dyn=target_dir_dyn,
+    output_rel_path: Path,
+) -> None:
+    """Preserve an HTML symlink as a Markdown symlink in the destination."""
+    raw_target = Path(os.readlink(html_file))
+    md_target = (
+        raw_target.with_suffix(".md")
+        if raw_target.suffix.lower() in {".html", ".htm"}
+        else raw_target
     )
 
-    md_file = llms_dest / output_rel_path.with_suffix(".md")
-    md_file.parent.mkdir(parents=True, exist_ok=True)
+    dest_link = llms_dest / output_rel_path
+    dest_link.parent.mkdir(parents=True, exist_ok=True)
 
-    html_content = html_file.read_text(encoding="utf-8")
+    # Clean up existing destination link and any leftover .md file from prior runs
+    stale_md = llms_dest / output_rel_path.with_suffix(".md")
+    for path_to_clean in {dest_link, stale_md}:
+        if path_to_clean.is_symlink() or path_to_clean.exists():
+            path_to_clean.unlink()
+
+    try:
+        dest_link.symlink_to(md_target)
+        log.debug("Preserved symlink %s -> %s", dest_link, md_target)
+    except OSError as e:
+        log.warning("Failed to create symlink %s -> %s: %s", dest_link, md_target, e)
+
+
+def build_frontmatter(
+    html_file: Path,
+    html_content: str,
+    full_rel_path: Path,
+    static_title: str,
+    categories: list[str] | None = None,
+    catalog: ProductCatalog | None = None,
+) -> dict[str, object]:
+    """Build YAML frontmatter metadata for a generated Markdown document."""
     meta_description = extract_meta_description(html_content)
     ld_data = extract_json_ld(html_content, html_file, meta_description)
 
-    frontmatter = {
+    frontmatter: dict[str, object] = {
         "title": static_title,
         "description": meta_description,
     }
@@ -444,6 +441,65 @@ async def process_single_html_file(
         ):
             if value:
                 frontmatter[key] = value
+
+    return frontmatter
+
+
+async def process_single_html_file(
+    html_file: Path,
+    html_dir: Path,
+    llms_dest: Path,
+    llms_route_prefix: str,
+    deliverable_route: str,
+    static_title: str,
+    categories: list[str] | None = None,
+    only_md: bool = False,
+    deliverable: Deliverable | None = None,
+    llms_result_dir_dyn: str | None = None,
+    target_dir_dyn: str | None = None,
+    catalog: ProductCatalog | None = None,
+    main_files: set[str] | None = None,
+    anchor_ids: set[str] | None = None,
+    generated_markdown_paths: dict[Path, Path] | None = None,
+    heading_fragments: dict[Path, dict[str, str]] | None = None,
+) -> str | None:
+    """Process an HTML file to generate Markdown and update HTML with link tags."""
+    if not (html_file.exists() or html_file.is_symlink()):
+        return None
+
+    # Determine exact path inside the deliverable (e.g. index.html or folder/page.html)
+    try:
+        local_rel_path = html_file.relative_to(html_dir)
+    except ValueError:
+        local_rel_path = Path(html_file.name)
+
+    # Reconstruct the absolute correct logical path (e.g. en-us/sles/16.1/html/DELIV/index.md)
+    full_rel_path = Path(deliverable_route) / local_rel_path
+    output_rel_path = resolve_llms_output_rel_path(
+        full_rel_path,
+        local_rel_path,
+        deliverable,
+        llms_result_dir_dyn,
+        target_dir_dyn=target_dir_dyn,
+    )
+
+    # Preserve symlinks without re-parsing HTML content or overwriting target files
+    if html_file.is_symlink():
+        preserve_symlink(html_file, llms_dest, output_rel_path)
+        return None
+
+    md_file = llms_dest / output_rel_path.with_suffix(".md")
+    md_file.parent.mkdir(parents=True, exist_ok=True)
+
+    html_content = html_file.read_text(encoding="utf-8")
+    frontmatter = build_frontmatter(
+        html_file,
+        html_content,
+        full_rel_path,
+        static_title,
+        categories=categories,
+        catalog=catalog,
+    )
 
     yaml_block = yaml.safe_dump(
         frontmatter, default_flow_style=False, sort_keys=False, allow_unicode=True, width=float("inf")
@@ -574,16 +630,22 @@ async def generate_llmstxt(
 
         html_files = []
         for file in scan_dir.rglob("*"):
-            if not file.is_file() or file.suffix.lower() not in {".html", ".htm"}:
+            if not (file.is_file() or file.is_symlink()) or file.suffix.lower() not in {
+                ".html",
+                ".htm",
+            }:
                 continue
             if any(fnmatch.fnmatch(file.name, p) for p in exclude_patterns):
                 log.debug("Skipping ignored file during LLM generation: %s", file)
                 continue
             html_files.append(file)
 
-        main_files = resolve_main_html_files(deliverable, html_files=html_files)
+        regular_html_files = [file for file in html_files if not file.is_symlink()]
+        main_files = resolve_main_html_files(
+            deliverable, html_files=regular_html_files
+        )
         generated_markdown_paths = resolve_generated_markdown_paths(
-            html_files,
+            regular_html_files,
             scan_dir,
             deliverable_route,
             deliverable,
@@ -591,10 +653,10 @@ async def generate_llmstxt(
             target_dir_dyn,
         )
         referenced_fragments = collect_link_fragments(
-            html_files, generated_markdown_paths, main_files=main_files
+            regular_html_files, generated_markdown_paths, main_files=main_files
         )
         heading_fragments, anchor_ids = collect_fragment_targets(
-            html_files, referenced_fragments, main_files=main_files
+            regular_html_files, referenced_fragments, main_files=main_files
         )
 
         async def process_file(html_file: Path) -> str | None:
