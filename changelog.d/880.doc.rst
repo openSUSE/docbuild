@@ -1,1 +1,0 @@
-Improved the docstrings of the doctype model in :mod:`docbuild.models.doctype` (related to :gh:`327`).

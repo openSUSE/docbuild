@@ -1,2 +1,0 @@
-Configured a deterministic Git identity to avoid slow hostname lookups when
-creating temporary worktrees (affected test file :file:`tests/test_notification.py`). This reduces the time spent on the test suite from 1min -> ~25s.
