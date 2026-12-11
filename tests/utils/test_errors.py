@@ -146,4 +146,9 @@ def test_format_xml_syntax_error_with_include_file(tmp_path, capsys):
     assert "XML syntax error in config file" in captured.err
     assert str(broken_include.resolve()) in captured.err
     assert "line 2" in captured.err
-    assert "Please verify that the XML file is well-formed." in captured.err
+    normalized_err = " ".join(captured.err.split())
+    assert (
+        "Verify that the XML file is valid. See "
+        "https://opensuse.github.io/docbuild/latest/user/portal-config/index.html "
+        "for details."
+    ) in normalized_err
