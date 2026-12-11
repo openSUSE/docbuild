@@ -257,3 +257,23 @@ class ManagedGitRepo:
                 branch, self.slug, e
             )
             return []
+
+
+async def get_head_commit(
+    repo_dir: Path,
+    gitconfig: Path | None = None,
+) -> str | None:
+    """Return the checked-out HEAD commit hash for a Git directory, or None on error."""
+    if not repo_dir.is_dir():
+        return None
+    try:
+        proc = await execute_git_command(
+            "rev-parse",
+            "HEAD",
+            cwd=repo_dir,
+            gitconfig=gitconfig,
+        )
+        return proc.stdout.strip() or None
+    except Exception as exc:
+        log.debug("Could not resolve HEAD commit in %s: %s", repo_dir, exc)
+        return None

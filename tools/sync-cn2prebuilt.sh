@@ -4,13 +4,14 @@
 # Script Overview & Execution Steps:
 # 1. Resolve the script's working directory dynamically without subshells.
 # 2. Initialize default configuration variables (destination, config dir, etc.).
-# 3. Parse command-line arguments (-h, --from-file, --dest, --config-dir).
+# 3. Parse command-line arguments (-h, --from-file, --path, --dest, --config-dir).
 # 4. Determine the file list source:
 #    a. If a static file is provided via --from-file, validate and use it.
-#    b. If not, parse Cloudnative XML configs using xmlstarlet, strip any
+#    b. If paths are provided via --path, save them to a temporary file.
+#    c. If not, parse Cloudnative XML configs using xmlstarlet, strip any
 #       empty lines with sed, and save the paths to a temporary file.
 # 5. Ensure the local destination directory exists (creates it if missing).
-# 6. Execute rsync to securely pull the exact file list from the remote server.
+# 6. Execute rsync to securely pull HTML files and latest/dev links.
 # ==============================================================================
 #
 # 1. Resolve default script directory
@@ -22,6 +23,7 @@ fi
 # 2. Define default configuration variables
 LOCAL_DEST_DIR="prebuilt"
 FILE_LIST=""
+DIRECT_PATHS=()
 CONFIG_DIR="${HOME}/.config/docbuild/config.d/cloudnative"
 REMOTE_BASE_DIR="/data/docserv2/external-builds/external-tree/en-us/"
 REMOTE_HOST="docserv"
@@ -31,12 +33,14 @@ REMOTE_HOST="docserv"
 show_help() {
     cat <<EOF
 Usage: ${0##*/} [OPTIONS]
-Synchronize specific files from the remote documentation server using rsync.
+Synchronize HTML files and latest/dev links from the remote documentation server using rsync.
 
 Options:
   -h, --help               Display this help message and exit.
       --from-file FILE     Specify a custom file containing the list of files to sync.
-                           (Overrides dynamic XML config extraction)
+                           (Overrides XML extraction; mutually exclusive with --path)
+      --path PATH          Sync a path relative to the remote base; repeat as needed.
+                           (Overrides XML extraction; mutually exclusive with --from-file)
       --dest DIR           Specify the local destination directory.
                            (Default: ${LOCAL_DEST_DIR@Q})
       --config-dir DIR     Directory containing Cloudnative XML config files.
@@ -44,6 +48,7 @@ Options:
 
 Example:
   ${0##*/} --config-dir /alternate/config/path --dest custom_build_dir
+  ${0##*/} --path /cloudnative/rancher-ai/ --path /cloudnative/other/
 EOF
 }
 
@@ -60,6 +65,15 @@ while [[ $# -gt 0 ]]; do
                 shift 2
             else
                 echo "Error: --from-file requires a valid file path as an argument." >&2
+                exit 1
+            fi
+            ;;
+        --path)
+            if [[ -n "$2" && "$2" != -* && "$2" != *$'\n'* && "$2" != *$'\r'* ]]; then
+                DIRECT_PATHS+=("$2")
+                shift 2
+            else
+                echo "Error: --path requires a valid path without newlines." >&2
                 exit 1
             fi
             ;;
@@ -89,6 +103,11 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
+if [[ -n "$FILE_LIST" && ${#DIRECT_PATHS[@]} -gt 0 ]]; then
+    echo "Error: --from-file and --path are mutually exclusive." >&2
+    exit 1
+fi
+
 # 5. Determine Sync Source (File vs. Config Extraction)
 SYNC_LIST=""
 TMP_FILE_LIST=""
@@ -101,6 +120,15 @@ if [[ -n "$FILE_LIST" ]]; then
     fi
     SYNC_LIST="$FILE_LIST"
     echo "Using static file list: $SYNC_LIST"
+elif [[ ${#DIRECT_PATHS[@]} -gt 0 ]]; then
+    TMP_FILE_LIST=$(mktemp) || { echo "Error: Failed to create temporary file list." >&2; exit 1; }
+    trap 'rm -f "$TMP_FILE_LIST" "$RSYNC_ERR_LOG"' EXIT
+    if ! printf '%s\n' "${DIRECT_PATHS[@]}" > "$TMP_FILE_LIST"; then
+        echo "Error: Failed to write temporary file list." >&2
+        exit 1
+    fi
+    SYNC_LIST="$TMP_FILE_LIST"
+    echo "Using paths provided on the command line."
 else
     # User did not provide a static file, extract dynamically from XML
     if ! command -v xmlstarlet &> /dev/null; then
@@ -143,7 +171,8 @@ mkdir -p "$LOCAL_DEST_DIR" || { echo "Error: Failed to create destination direct
 RSYNC_ERR_LOG=$(mktemp /tmp/rsync_errors.XXXXXX)
 
 echo "Starting synchronization..."
-rsync -avzL --files-from="$SYNC_LIST" "${REMOTE_HOST}:${REMOTE_BASE_DIR}" "$LOCAL_DEST_DIR" 2> "$RSYNC_ERR_LOG" || true
+rsync -avzr --include='*/' --include='*.html' --include='latest' --include='dev' --exclude='*' \
+    --files-from="$SYNC_LIST" "${REMOTE_HOST}:${REMOTE_BASE_DIR}" "$LOCAL_DEST_DIR" 2> "$RSYNC_ERR_LOG" || true
 
 # Check if the log file has contents (meaning errors occurred)
 if [ -s "$RSYNC_ERR_LOG" ]; then

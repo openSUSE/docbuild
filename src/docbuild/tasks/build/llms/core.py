@@ -1,18 +1,26 @@
 """Core orchestration for HTML to Markdown conversion."""
 
 from html import escape
+from pathlib import Path
+import posixpath
 import re
 from typing import Final
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 from justhtml import JustHTML
-from justhtml.dom import Element
+from justhtml.dom import Element, Node, NodeType
 
 from docbuild.tasks.build.llms.cleaners import (
     AntoraHTMLCleaner,
     DocBookHTMLCleaner,
     HTMLCleaner,
 )
-from docbuild.tasks.build.llms.dom import get_attrs, replace_node
+from docbuild.tasks.build.llms.dom import (
+    get_attrs,
+    preserve_id_anchors,
+    replace_node,
+    unwrap_node,
+)
 from docbuild.tasks.build.llms.markdown import replace_tables_and_images
 
 DOCBOOK_MAIN_SELECTORS: Final[str] = ", ".join(
@@ -86,6 +94,206 @@ def get_cleaner(doc: JustHTML, *, keep_toc: bool = False) -> HTMLCleaner:
             return HTMLCleaner(None, None, None)
 
 
+def rewrite_html_links(
+    root: NodeType,
+    source_html: Path,
+    generated_markdown_paths: dict[Path, Path] | None = None,
+    heading_fragments: dict[Path, dict[str, str]] | None = None,
+) -> None:
+    """Rewrite generated HTML links and unwrap omitted page links."""
+    if not isinstance(root, Node):
+        return
+
+    markdown_paths = generated_markdown_paths or {}
+    source_path = source_html.resolve()
+    source_md_path = markdown_paths.get(source_path)
+    if source_md_path is None:
+        return
+
+    for link in root.query("a"):
+        attrs = get_attrs(link)
+        href = attrs.get("href", "")
+        parsed = urlsplit(href)
+        if (
+            not href
+            or parsed.scheme
+            or parsed.netloc
+            or parsed.path.startswith("/")
+            or (
+                parsed.path
+                and Path(parsed.path.lower()).suffix not in {".html", ".htm"}
+            )
+        ):
+            continue
+
+        target_path = (
+            (source_path.parent / unquote(parsed.path)).resolve()
+            if parsed.path
+            else source_path
+        )
+        target_md_path = markdown_paths.get(target_path)
+        if target_md_path is None:
+            unwrap_node(link)
+            continue
+
+        fragment = unquote(parsed.fragment)
+        if fragment and heading_fragments is not None:
+            fragment = heading_fragments.get(target_path, {}).get(fragment, fragment)
+
+        if target_path == source_path:
+            rewritten_href = urlunsplit(("", "", "", parsed.query, fragment))
+        else:
+            relative_md_path = posixpath.relpath(
+                target_md_path.as_posix(), start=source_md_path.parent.as_posix()
+            )
+            rewritten_href = urlunsplit(
+                (
+                    "",
+                    "",
+                    quote(relative_md_path, safe="/-._~"),
+                    parsed.query,
+                    fragment,
+                )
+            )
+
+        if isinstance(link, Node) and link.attrs is not None:
+            link.attrs["href"] = rewritten_href
+
+
+def collect_link_fragments(
+    html_files: list[Path],
+    generated_markdown_paths: dict[Path, Path],
+    main_files: set[str] | None = None,
+) -> dict[Path, set[str]]:
+    """Collect fragments referenced by relative links to generated HTML pages."""
+    fragments: dict[Path, set[str]] = {}
+
+    for source_html in html_files:
+        source_path = source_html.resolve()
+        doc = JustHTML(source_html.read_text(encoding="utf-8"), sanitize=False)
+        keep_toc = (
+            source_html.name == "index.html"
+            or (main_files is not None and source_html.name in main_files)
+            or is_main_html_doc(doc)
+        )
+        get_cleaner(doc, keep_toc=keep_toc).clean(doc.root)
+        for link in doc.query("a"):
+            href = get_attrs(link).get("href", "")
+            parsed = urlsplit(href)
+            if (
+                not parsed.fragment
+                or parsed.scheme
+                or parsed.netloc
+                or parsed.path.startswith("/")
+                or (
+                    parsed.path
+                    and Path(parsed.path.lower()).suffix not in {".html", ".htm"}
+                )
+            ):
+                continue
+
+            target_path = (
+                (source_path.parent / unquote(parsed.path)).resolve()
+                if parsed.path
+                else source_path
+            )
+            if target_path not in generated_markdown_paths:
+                continue
+            fragments.setdefault(target_path, set()).add(unquote(parsed.fragment))
+
+    return fragments
+
+
+def gfm_heading_slug(text: str) -> str:
+    """Return the GFM-style slug for a rendered heading."""
+    filtered = "".join(
+        char
+        for char in text.strip().lower()
+        if char.isalnum() or char in {"-", "_"} or char.isspace()
+    )
+    return re.sub(r"\s", "-", filtered)
+
+
+def collect_heading_slugs(root: NodeType) -> dict[int, str]:
+    """Collect unique GFM slugs for rendered heading nodes."""
+    if not isinstance(root, Node):
+        return {}
+
+    heading_slugs: dict[int, str] = {}
+    slug_counts: dict[str, int] = {}
+    for heading in root.query("h1, h2, h3, h4, h5, h6"):
+        base_slug = gfm_heading_slug(heading.to_text(strip=True))
+        duplicate_index = slug_counts.get(base_slug, 0)
+        slug_counts[base_slug] = duplicate_index + 1
+        heading_slugs[id(heading)] = (
+            base_slug if duplicate_index == 0 else f"{base_slug}-{duplicate_index}"
+        )
+    return heading_slugs
+
+
+def classify_fragment_nodes(
+    root: NodeType, referenced: set[str], heading_slugs: dict[int, str]
+) -> tuple[dict[str, str], set[str]]:
+    """Classify referenced IDs as heading fragments or explicit anchors."""
+    if not isinstance(root, Node):
+        return {}, set()
+
+    heading_fragments: dict[str, str] = {}
+    anchor_ids: set[str] = set()
+    for node in root.query("[id]"):
+        if not isinstance(node, Node):
+            continue
+        node_id = get_attrs(node).get("id", "")
+        if node_id not in referenced:
+            continue
+
+        heading_slug = heading_slugs.get(id(node))
+        if heading_slug is None and node.name.lower() == "section":
+            heading = node.query_one("h1, h2, h3, h4, h5, h6")
+            if heading is not None:
+                heading_slug = heading_slugs.get(id(heading))
+
+        if heading_slug is None:
+            anchor_ids.add(node_id)
+        else:
+            heading_fragments[node_id] = heading_slug
+    return heading_fragments, anchor_ids
+
+
+def collect_fragment_targets(
+    html_files: list[Path],
+    referenced_fragments: dict[Path, set[str]],
+    main_files: set[str] | None = None,
+) -> tuple[dict[Path, dict[str, str]], dict[Path, set[str]]]:
+    """Classify referenced IDs as GFM heading slugs or explicit anchors."""
+    heading_fragments: dict[Path, dict[str, str]] = {}
+    anchor_ids: dict[Path, set[str]] = {}
+
+    for html_file in html_files:
+        source_path = html_file.resolve()
+        referenced = referenced_fragments.get(source_path)
+        if not referenced:
+            continue
+
+        doc = JustHTML(html_file.read_text(encoding="utf-8"), sanitize=False)
+        keep_toc = (
+            html_file.name == "index.html"
+            or (main_files is not None and html_file.name in main_files)
+            or is_main_html_doc(doc)
+        )
+        get_cleaner(doc, keep_toc=keep_toc).clean(doc.root)
+        file_heading_fragments, file_anchor_ids = classify_fragment_nodes(
+            doc.root, referenced, collect_heading_slugs(doc.root)
+        )
+
+        if file_heading_fragments:
+            heading_fragments[source_path] = file_heading_fragments
+        if file_anchor_ids:
+            anchor_ids[source_path] = file_anchor_ids
+
+    return heading_fragments, anchor_ids
+
+
 def _normalize_list_spacing(markdown: str) -> str:
     """Normalize list item spacing outside fenced code blocks."""
     parts = _FENCED_CODE_BLOCK_RE.split(markdown)
@@ -105,16 +313,34 @@ def _normalize_list_spacing(markdown: str) -> str:
     return "".join(parts)
 
 
-def clean_and_convert(html_content: str, *, keep_toc: bool = False) -> str:
+def clean_and_convert(
+    html_content: str,
+    *,
+    keep_toc: bool = False,
+    source_html: Path | None = None,
+    anchor_ids: set[str] | None = None,
+    generated_markdown_paths: dict[Path, Path] | None = None,
+    heading_fragments: dict[Path, dict[str, str]] | None = None,
+) -> str:
     """Parse HTML into a DOM tree, clean it, and convert to Markdown."""
     doc = JustHTML(html_content, sanitize=False)
     cleaner = get_cleaner(doc, keep_toc=keep_toc)
 
     # Mutate the DOM tree in place
     cleaner.clean(doc.root)
+    if source_html is not None:
+        rewrite_html_links(
+            doc.root,
+            source_html,
+            generated_markdown_paths,
+            heading_fragments,
+        )
+    anchor_placeholders = preserve_id_anchors(doc.root, anchor_ids)
     placeholders = replace_tables_and_images(doc.root)
 
     md: str = doc.to_markdown()
+    for key, value in anchor_placeholders.items():
+        md = md.replace(key, value)
     for key, val in placeholders.items():
         md = md.replace(key, val)
     md = re.sub(

@@ -4,6 +4,7 @@ from collections.abc import Sequence
 import fnmatch
 import json
 import logging
+import os
 from pathlib import Path
 
 from aiostream import pipe, stream
@@ -21,9 +22,12 @@ from docbuild.models.product import Product, ProductCatalog
 from docbuild.notifications import record_failure
 from docbuild.tasks.build.llms.core import (
     clean_and_convert,
+    collect_fragment_targets,
+    collect_link_fragments,
     inject_llms_links,
     is_main_html_doc,
 )
+from docbuild.tasks.build.llms.dom import get_attrs
 from docbuild.utils.merge import merge_and_deduplicate_lists
 
 log = logging.getLogger(__name__)
@@ -41,7 +45,9 @@ def warn_metadata(msg: str) -> None:
     console_err.print(WARNING.render(console=console_err), rich_escape(msg))
 
 
-def extract_json_ld(html_content: str, html_file: Path) -> JsonLD | None:
+def extract_json_ld(
+    html_content: str, html_file: Path, fallback_description: str = ""
+) -> JsonLD | None:
     """Extract and validate JSON-LD metadata from an HTML document."""
     doc = JustHTML(html_content, sanitize=False)
     ld_script = doc.query_one('script[type="application/ld+json"]')
@@ -71,13 +77,54 @@ def extract_json_ld(html_content: str, html_file: Path) -> JsonLD | None:
         return None
 
     dumped = metadata.model_dump(by_alias=True)
-    missing_fields = [field for field in EXPECTED_LD_FIELDS if not dumped.get(field)]
+    missing_fields = [
+        field
+        for field in EXPECTED_LD_FIELDS
+        if not dumped.get(field)
+        and not (field == "description" and fallback_description)
+    ]
     if missing_fields:
         warn_metadata(
             f"Missing JSON-LD field(s) {', '.join(missing_fields)} in {html_file}"
         )
 
     return metadata
+
+
+def extract_meta_description(html_content: str) -> str:
+    """Return the non-empty HTML meta description, if present."""
+    doc = JustHTML(html_content, sanitize=False)
+    for meta in doc.query("meta"):
+        attrs = get_attrs(meta)
+        if attrs.get("name", "").strip().lower() == "description":
+            description = attrs.get("content", "").strip()
+            if description:
+                return description
+    return ""
+
+
+def resolve_document_title(
+    html_content: str,
+    title: str | None,
+    fallback_title: str,
+) -> str:
+    """Resolve malformed metadata titles while preserving valid titles."""
+    if not title or not title.strip():
+        return fallback_title
+
+    if not title.strip().startswith("|"):
+        return title
+
+    doc = JustHTML(html_content, sanitize=False)
+
+    for selector in ("main h1", "h1"):
+        heading = doc.query_one(selector)
+        if heading is not None:
+            heading_text = heading.to_text(strip=True).strip()
+            if heading_text and not heading_text.startswith("|"):
+                return heading_text
+
+    return fallback_title
 
 
 def resolve_product_name(
@@ -324,6 +371,80 @@ def is_main_html_file(
     return is_main_html_doc(doc)
 
 
+def preserve_symlink(
+    html_file: Path,
+    llms_dest: Path,
+    output_rel_path: Path,
+) -> None:
+    """Preserve an HTML symlink as a Markdown symlink in the destination."""
+    raw_target = Path(os.readlink(html_file))
+    md_target = (
+        raw_target.with_suffix(".md")
+        if raw_target.suffix.lower() in {".html", ".htm"}
+        else raw_target
+    )
+
+    dest_link = llms_dest / output_rel_path
+    dest_link.parent.mkdir(parents=True, exist_ok=True)
+
+    # Clean up existing destination link and any leftover .md file from prior runs
+    stale_md = llms_dest / output_rel_path.with_suffix(".md")
+    for path_to_clean in {dest_link, stale_md}:
+        if path_to_clean.is_symlink() or path_to_clean.exists():
+            path_to_clean.unlink()
+
+    try:
+        dest_link.symlink_to(md_target)
+        log.debug("Preserved symlink %s -> %s", dest_link, md_target)
+    except OSError as e:
+        log.warning("Failed to create symlink %s -> %s: %s", dest_link, md_target, e)
+
+
+def build_frontmatter(
+    html_file: Path,
+    html_content: str,
+    full_rel_path: Path,
+    static_title: str,
+    categories: list[str] | None = None,
+    catalog: ProductCatalog | None = None,
+) -> dict[str, object]:
+    """Build YAML frontmatter metadata for a generated Markdown document."""
+    meta_description = extract_meta_description(html_content)
+    ld_data = extract_json_ld(html_content, html_file, meta_description)
+
+    frontmatter: dict[str, object] = {
+        "title": static_title,
+        "description": meta_description,
+    }
+    if categories:
+        frontmatter["categories"] = categories
+
+    # Dynamically extract product and version from the logical file path
+    # (Format: en-us/sles/16.1/html/...)
+    path_parts = full_rel_path.parts
+    if len(path_parts) > 3 and path_parts[3] == "html":
+        frontmatter["product"] = resolve_product_name(path_parts[1], catalog=catalog)
+        frontmatter["version"] = path_parts[2]
+
+    if ld_data:
+        frontmatter["title"] = resolve_document_title(
+            html_content,
+            ld_data.name,
+            static_title,
+        )
+        if ld_data.description:
+            frontmatter["description"] = ld_data.description
+        for key, value in (
+            ("dateCreated", ld_data.date_created),
+            ("dateModified", ld_data.date_modified),
+            ("datePublished", ld_data.date_published),
+        ):
+            if value:
+                frontmatter[key] = value
+
+    return frontmatter
+
+
 async def process_single_html_file(
     html_file: Path,
     html_dir: Path,
@@ -338,9 +459,12 @@ async def process_single_html_file(
     target_dir_dyn: str | None = None,
     catalog: ProductCatalog | None = None,
     main_files: set[str] | None = None,
+    anchor_ids: set[str] | None = None,
+    generated_markdown_paths: dict[Path, Path] | None = None,
+    heading_fragments: dict[Path, dict[str, str]] | None = None,
 ) -> str | None:
     """Process an HTML file to generate Markdown and update HTML with link tags."""
-    if not html_file.exists():
+    if not (html_file.exists() or html_file.is_symlink()):
         return None
 
     # Determine exact path inside the deliverable (e.g. index.html or folder/page.html)
@@ -359,39 +483,36 @@ async def process_single_html_file(
         target_dir_dyn=target_dir_dyn,
     )
 
+    # Preserve symlinks without re-parsing HTML content or overwriting target files
+    if html_file.is_symlink():
+        preserve_symlink(html_file, llms_dest, output_rel_path)
+        return None
+
     md_file = llms_dest / output_rel_path.with_suffix(".md")
     md_file.parent.mkdir(parents=True, exist_ok=True)
 
     html_content = html_file.read_text(encoding="utf-8")
-    ld_data = extract_json_ld(html_content, html_file)
-
-    frontmatter = {"title": static_title, "description": ""}
-    if categories:
-        frontmatter["categories"] = categories
-
-    # Dynamically extract product and version from the logical file path
-    # (Format: en-us/sles/16.1/html/...)
-    path_parts = full_rel_path.parts
-    if len(path_parts) > 3 and path_parts[3] == "html":
-        frontmatter["product"] = resolve_product_name(path_parts[1], catalog=catalog)
-        frontmatter["version"] = path_parts[2]
-
-    if ld_data:
-        frontmatter["title"] = ld_data.name or frontmatter["title"]
-        frontmatter["description"] = ld_data.description or ""
-        for key, value in (
-            ("dateCreated", ld_data.date_created),
-            ("dateModified", ld_data.date_modified),
-            ("datePublished", ld_data.date_published),
-        ):
-            if value:
-                frontmatter[key] = value
+    frontmatter = build_frontmatter(
+        html_file,
+        html_content,
+        full_rel_path,
+        static_title,
+        categories=categories,
+        catalog=catalog,
+    )
 
     yaml_block = yaml.safe_dump(
         frontmatter, default_flow_style=False, sort_keys=False, allow_unicode=True, width=float("inf")
     )
     keep_toc = is_main_html_file(html_file, html_content, main_files=main_files)
-    md_content = clean_and_convert(html_content, keep_toc=keep_toc)
+    md_content = clean_and_convert(
+        html_content,
+        keep_toc=keep_toc,
+        source_html=html_file,
+        anchor_ids=anchor_ids,
+        generated_markdown_paths=generated_markdown_paths,
+        heading_fragments=heading_fragments,
+    )
     full_md = f"---\n{yaml_block}---\n\n{md_content}"
     md_file.write_text(full_md, encoding="utf-8")
 
@@ -424,12 +545,34 @@ def resolve_scan_dir(
         return fallback_dir
 
 
+def resolve_generated_markdown_paths(
+    html_files: list[Path],
+    scan_dir: Path,
+    deliverable_route: str,
+    deliverable: Deliverable,
+    llms_result_dir_dyn: str | None,
+    target_dir_dyn: str | None,
+) -> dict[Path, Path]:
+    """Map generated HTML files to their resolved Markdown output paths."""
+    markdown_paths = {}
+    for html_file in html_files:
+        local_rel_path = html_file.relative_to(scan_dir)
+        full_rel_path = Path(deliverable_route) / local_rel_path
+        markdown_paths[html_file.resolve()] = resolve_llms_output_rel_path(
+            full_rel_path,
+            local_rel_path,
+            deliverable,
+            llms_result_dir_dyn,
+            target_dir_dyn=target_dir_dyn,
+        ).with_suffix(".md")
+    return markdown_paths
+
+
 async def generate_llmstxt(
     deliverable: Deliverable,
     target_base_dir: Path | str,
     build_llmstxt: bool,
     llmstxt_dir: str | Path,
-    canonical_domain: str = "https://documentation.suse.com",
     llms_exclude: list[str] | None = None,
     llms_exclude_extra: list[str] | None = None,
     only_md: bool = False,
@@ -486,13 +629,35 @@ async def generate_llmstxt(
         exclude_patterns = merge_and_deduplicate_lists(llms_exclude, llms_exclude_extra)
 
         html_files = []
-        for file in scan_dir.rglob("*.html"):
+        for file in scan_dir.rglob("*"):
+            if not (file.is_file() or file.is_symlink()) or file.suffix.lower() not in {
+                ".html",
+                ".htm",
+            }:
+                continue
             if any(fnmatch.fnmatch(file.name, p) for p in exclude_patterns):
                 log.debug("Skipping ignored file during LLM generation: %s", file)
                 continue
             html_files.append(file)
 
-        main_files = resolve_main_html_files(deliverable, html_files=html_files)
+        regular_html_files = [file for file in html_files if not file.is_symlink()]
+        main_files = resolve_main_html_files(
+            deliverable, html_files=regular_html_files
+        )
+        generated_markdown_paths = resolve_generated_markdown_paths(
+            regular_html_files,
+            scan_dir,
+            deliverable_route,
+            deliverable,
+            llms_result_dir_dyn,
+            target_dir_dyn,
+        )
+        referenced_fragments = collect_link_fragments(
+            regular_html_files, generated_markdown_paths, main_files=main_files
+        )
+        heading_fragments, anchor_ids = collect_fragment_targets(
+            regular_html_files, referenced_fragments, main_files=main_files
+        )
 
         async def process_file(html_file: Path) -> str | None:
             return await process_single_html_file(
@@ -509,6 +674,9 @@ async def generate_llmstxt(
                 target_dir_dyn=target_dir_dyn,
                 catalog=catalog,
                 main_files=main_files,
+                anchor_ids=anchor_ids.get(html_file.resolve(), set()),
+                generated_markdown_paths=generated_markdown_paths,
+                heading_fragments=heading_fragments,
             )
 
         pipeline = stream.iterate(html_files) | pipe.map(
@@ -525,6 +693,7 @@ async def generate_llmstxt(
             f.write("\n".join(index_lines) + "\n")
 
         log.info("Successfully generated Markdown for %s", deliverable.full_id)
+        log.info("LLMS Markdown output directory: %s", llms_dest / deliverable_route)
 
     except Exception as e:
         record_failure("llms.txt generation", e, deliverable, "html")

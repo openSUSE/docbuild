@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pytest
 
 from docbuild.cli import cmd_cli
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 from docbuild.cli.cmd_config import init as init_module
 from docbuild.models.config.app import AppConfig
 from docbuild.models.config.env import EnvConfig

@@ -7,7 +7,7 @@ import click
 import pytest
 
 import docbuild.cli.cmd_cli as cli_mod
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 from docbuild.cli.context import DocBuildContext
 from docbuild.models.config.app import AppConfig
 from docbuild.models.config.env import EnvConfig

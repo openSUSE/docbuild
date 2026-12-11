@@ -321,7 +321,9 @@ class DeliverableXMLView:
         resolved: list[str] = []
         seen: set[str] = set()
         for cat_id in ids:
-            final_name = localized.get(cat_id) or fallback.get(cat_id) or cat_id
+            final_name = localized.get(cat_id) or fallback.get(cat_id)
+            if final_name is None:
+                continue
             if final_name not in seen:
                 seen.add(final_name)
                 resolved.append(final_name)

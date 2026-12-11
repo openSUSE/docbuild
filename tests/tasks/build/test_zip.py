@@ -81,6 +81,15 @@ def target(tmp_path: Path) -> ZipTarget:
     return ZipTarget("sles", "16.0", "en-us", target_dir, ("html", "pdf"))
 
 
+@pytest.fixture
+def second_target(tmp_path: Path) -> ZipTarget:
+    """Return a second ZIP target with some built HTML files."""
+    target_dir = tmp_path / "target/en-us/sles/15-SP6"
+    (target_dir / "html/admin").mkdir(parents=True)
+    (target_dir / "html/admin/index.html").write_text("<p>Admin</p>")
+    return ZipTarget("sles", "15-SP6", "en-us", target_dir, ("html",))
+
+
 def read_names(zip_path: Path) -> list[str]:
     """Return the sorted file names inside a ZIP archive."""
     with zipfile.ZipFile(zip_path) as archive:
@@ -483,7 +492,11 @@ async def test_process(tmp_path: Path, target: ZipTarget) -> None:
     portal.write_text(PORTAL_XML, encoding="utf-8")
 
     zip_paths = await process(
-        portal, tmp_path / "target", TARGET_DIR_DYN, [Doctype.from_str("sles/16.0")]
+        portal,
+        tmp_path / "target",
+        TARGET_DIR_DYN,
+        [Doctype.from_str("sles/16.0")],
+        max_workers=1,
     )
 
     assert zip_paths == [target.zip_path]
@@ -499,7 +512,11 @@ async def test_process_missing_build(tmp_path: Path, target: ZipTarget) -> None:
 
     with pytest.raises(ZipArchiveError, match="Missing build output"):
         await process(
-            portal, tmp_path / "target", TARGET_DIR_DYN, [Doctype.from_str("sles/16.0")]
+            portal,
+            tmp_path / "target",
+            TARGET_DIR_DYN,
+            [Doctype.from_str("sles/16.0")],
+            max_workers=1,
         )
 
     assert not target.zip_path.exists()
@@ -516,7 +533,11 @@ async def test_process_broken_format_link(tmp_path: Path, target: ZipTarget) -> 
 
     with pytest.raises(ZipArchiveError, match="Broken symlink"):
         await process(
-            portal, tmp_path / "target", TARGET_DIR_DYN, [Doctype.from_str("sles/16.0")]
+            portal,
+            tmp_path / "target",
+            TARGET_DIR_DYN,
+            [Doctype.from_str("sles/16.0")],
+            max_workers=1,
         )
 
     assert not target.zip_path.exists()
@@ -534,7 +555,9 @@ async def test_process_external_links_are_opt_in(
     doctypes = [Doctype.from_str("sles/16.0")]
 
     with pytest.raises(ZipArchiveError, match="--follow-external-links"):
-        await process(portal, tmp_path / "target", TARGET_DIR_DYN, doctypes)
+        await process(
+            portal, tmp_path / "target", TARGET_DIR_DYN, doctypes, max_workers=1
+        )
     assert not target.zip_path.exists()
 
     await process(
@@ -543,6 +566,7 @@ async def test_process_external_links_are_opt_in(
         TARGET_DIR_DYN,
         doctypes,
         follow_external_links=True,
+        max_workers=1,
     )
     assert "sles-16.0-en-us/html/style.css" in read_names(target.zip_path)
 
@@ -561,4 +585,106 @@ async def test_process_no_deliverables(tmp_path: Path) -> None:
             tmp_path / "target",
             TARGET_DIR_DYN,
             [Doctype.from_str("sled/16.0/en-us")],
+            max_workers=1,
+        )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("max_workers", [1, 2])
+async def test_process_parallel(
+    tmp_path: Path, target: ZipTarget, second_target: ZipTarget, max_workers: int
+) -> None:
+    """All archives are created and returned sorted by path."""
+    portal = tmp_path / "portal.xml"
+    portal.write_text(PORTAL_XML, encoding="utf-8")
+
+    zip_paths = await process(
+        portal,
+        tmp_path / "target",
+        TARGET_DIR_DYN,
+        [Doctype.from_str("sles/16.0,15-SP6")],
+        max_workers=max_workers,
+    )
+
+    assert zip_paths == sorted([target.zip_path, second_target.zip_path])
+    assert read_names(target.zip_path) == [
+        "sles-16.0-en-us/html/admin/index.html",
+        "sles-16.0-en-us/pdf/admin.pdf",
+    ]
+    assert read_names(second_target.zip_path) == [
+        "sles-15-SP6-en-us/html/admin/index.html",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_process_continues_after_error(
+    tmp_path: Path, target: ZipTarget, second_target: ZipTarget
+) -> None:
+    """A failed archive does not stop the other archives."""
+    portal = tmp_path / "portal.xml"
+    portal.write_text(PORTAL_XML, encoding="utf-8")
+    # The archive of 15-SP6 comes first, so it must not stop the one of 16.0
+    broken = second_target.target_dir / "html/broken.html"
+    broken.symlink_to(tmp_path / "missing.html")
+
+    with pytest.raises(ZipArchiveError, match="Broken symlink") as excinfo:
+        await process(
+            portal,
+            tmp_path / "target",
+            TARGET_DIR_DYN,
+            [Doctype.from_str("sles/16.0,15-SP6")],
+            max_workers=2,
+        )
+
+    assert str(broken) in str(excinfo.value)
+    assert not second_target.zip_path.exists()
+    assert target.zip_path.is_file()
+
+
+@pytest.mark.asyncio
+async def test_process_reports_all_errors(
+    tmp_path: Path, target: ZipTarget, second_target: ZipTarget
+) -> None:
+    """All errors are reported together, sorted by the archive path."""
+    portal = tmp_path / "portal.xml"
+    portal.write_text(PORTAL_XML, encoding="utf-8")
+    for zip_target in (target, second_target):
+        (zip_target.target_dir / "html/broken.html").symlink_to(
+            tmp_path / "missing.html"
+        )
+
+    with pytest.raises(ZipArchiveError) as excinfo:
+        await process(
+            portal,
+            tmp_path / "target",
+            TARGET_DIR_DYN,
+            [Doctype.from_str("sles/16.0,15-SP6")],
+            max_workers=2,
+        )
+
+    lines = str(excinfo.value).splitlines()
+    assert len(lines) == 2
+    assert str(second_target.target_dir) in lines[0]
+    assert str(target.target_dir) in lines[1]
+
+
+@pytest.mark.asyncio
+async def test_process_unexpected_error(tmp_path: Path, target: ZipTarget) -> None:
+    """An error that is not a ZipArchiveError is raised as it is."""
+    portal = tmp_path / "portal.xml"
+    portal.write_text(PORTAL_XML, encoding="utf-8")
+
+    with (
+        patch(
+            "docbuild.tasks.build.zip.create_zip_archive",
+            side_effect=RuntimeError("unexpected"),
+        ),
+        pytest.raises(RuntimeError, match="unexpected"),
+    ):
+        await process(
+            portal,
+            tmp_path / "target",
+            TARGET_DIR_DYN,
+            [Doctype.from_str("sles/16.0")],
+            max_workers=1,
         )

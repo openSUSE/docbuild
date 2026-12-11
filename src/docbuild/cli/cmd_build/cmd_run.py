@@ -4,23 +4,44 @@ See :ref:`concept-doctype-syntax`
 """
 
 import asyncio
+from datetime import UTC, datetime
 import math
 from pathlib import Path
 
 import click
 
 from ...models.doctype import Doctype
+from ...models.run import BuildRunState, RunOutcome
 from ...notifications import BuildNotifications
 from ...tasks.build.runner import process as build_process
 from ...tasks.metadata.runner import process as metadata_process
 from ...tasks.portal import find_unmatched_doctypes, report_unmatched_doctypes
 from ...utils.contextmgr import make_timer
 from ...utils.display import ACTIVE_LIVE_MANAGER, LiveProgressManager
+from ...utils.run_id import get_next_run_id
 from ..callback import validate_doctypes
 from ..completion import complete_doctypes
 from ..console import console, console_err
 from ..context import DocBuildContext
 from .cmd_sitemap import generate_sitemap_with_progress
+
+CANCELLED_EXIT_CODE = 130
+
+
+def finalize_run_state(run_state: BuildRunState, exit_code: int) -> None:
+    """Set the final outcome and persist a completed build run."""
+    if (
+        run_state.overall_outcome == RunOutcome.CANCELLED
+        or exit_code == CANCELLED_EXIT_CODE
+    ):
+        outcome = RunOutcome.CANCELLED
+    elif exit_code == 0:
+        outcome = RunOutcome.SUCCESS
+    else:
+        outcome = RunOutcome.FAILED
+
+    run_state.finish(outcome=outcome)
+    run_state.save()
 
 
 @click.command(
@@ -107,6 +128,22 @@ def run(  # noqa: C901
     assert context.envconfig is not None
     env = context.envconfig
 
+    role_str = str(
+        env.general.role.value if hasattr(env.general.role, "value") else env.general.role
+    )
+    run_id, run_dir = get_next_run_id(env_name=env.general.name)
+    run_state = BuildRunState(
+        run_id=run_id,
+        run_id_str=f"build-{run_id}",
+        environment=env.general.name,
+        role=role_str,
+        start_time=datetime.now(UTC),
+        run_dir=run_dir,
+    )
+    console.print(
+        f"[header]Build Run ID:[/] [bold cyan]{run_state.run_id_str}[/] [dim]({run_dir})[/]"
+    )
+
     timer = make_timer("build")
     result: int = 1  # Default exit code for interruption or error
 
@@ -191,6 +228,9 @@ def run(  # noqa: C901
             build_llmstxt=env.build.build_llmstxt,
             llmstxt_dir=env.paths.llmstxt_dir,
             llms_result_dir_dyn=env.paths.llms_result_dir_dyn,
+            llms_exclude=env.llms.exclude,
+            llms_exclude_extra=env.llms.exclude_extra,
+            run_state=run_state,
         )
 
     t = None
@@ -214,12 +254,13 @@ def run(  # noqa: C901
                     if mgr and hasattr(mgr, "stop"):
                         mgr.stop()
                     console.print("\n[yellow]Build cancelled by user.[/]")
-                    result = 130
+                    result = CANCELLED_EXIT_CODE
                 notifications.result = result
     except (KeyboardInterrupt, asyncio.CancelledError):
         console.print("\n[yellow]Build cancelled by user.[/]")
-        result = 130
+        result = CANCELLED_EXIT_CODE
     finally:
+        finalize_run_state(run_state, result)
         if t and not math.isnan(t.elapsed):
             console.print(f"Elapsed time {t.elapsed:0.2f}s")
 

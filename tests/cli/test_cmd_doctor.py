@@ -7,7 +7,7 @@ from click.testing import CliRunner
 import pytest
 
 from docbuild.cli import cmd_doctor
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 
 
 @pytest.mark.parametrize(

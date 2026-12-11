@@ -136,9 +136,9 @@ class LanguageCode(BaseModel):
 
         The string '*' matches any language:
 
-        >>> LanguageCode("*").matches("de-de")
+        >>> LanguageCode(language="*").matches("de-de")
         True
-        >>> LanguageCode("de-de").matches("*")
+        >>> LanguageCode(language="de-de").matches("*")
         True
 
         :param other: A :class:`LanguageCode` or a language code string.

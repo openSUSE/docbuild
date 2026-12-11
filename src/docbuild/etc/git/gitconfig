@@ -1,2 +1,9 @@
 [docbuild]
   name = docbuild-project
+
+[color]
+  ui = never
+
+[user]
+  name = docbuild
+  email = docbuild@localhost

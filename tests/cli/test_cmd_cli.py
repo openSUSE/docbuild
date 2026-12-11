@@ -15,7 +15,7 @@ from docbuild.models.config.app import AppConfig
 from docbuild.models.config.env import EnvConfig
 from docbuild.utils.pidlock import LockAcquisitionError
 
-cli = cli_mod.cli
+cli = cli_mod.docbuild
 
 
 @pytest.fixture
@@ -405,3 +405,39 @@ def test_load_env_config_missing_equals_sign_fails(runner, context, fake_handle_
 
     assert result.exit_code != 0
     assert "Invalid format for override" in result.output or "server.host" in result.output
+
+
+def test_cli_catches_xml_syntax_error_and_prints_rich_message(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Top-level cli() catches XMLSyntaxError and prints a Rich message without traceback."""
+    from docbuild.config.xml.xinclude import parse_xml_with_xinclude_base
+
+    broken_include = tmp_path / "3.7.xml"
+    broken_include.write_text(
+        '<product xml:id="suse-edge">\n  <123invalid/>\n</product>\n',
+        encoding="utf-8",
+    )
+    portal_xml = tmp_path / "portal.xml"
+    portal_xml.write_text(
+        '<portal xmlns:xi="http://www.w3.org/2001/XInclude">\n'
+        '  <xi:include href="3.7.xml"/>\n'
+        "</portal>\n",
+        encoding="utf-8",
+    )
+
+    with (
+        patch.object(
+            cli_mod,
+            "docbuild",
+            side_effect=lambda: parse_xml_with_xinclude_base(portal_xml),
+        ),
+        pytest.raises(SystemExit) as exc_info,
+    ):
+        cli_mod.cli()
+
+    assert exc_info.value.code == 1
+    captured = capsys.readouterr()
+    assert "Traceback (most recent call last)" not in captured.err
+    assert "XML syntax error in config file" in captured.err
+    assert str(broken_include.resolve()) in captured.err

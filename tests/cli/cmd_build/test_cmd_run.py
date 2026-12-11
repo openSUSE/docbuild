@@ -8,7 +8,7 @@ import pytest
 
 from docbuild.cli.cmd_build import build, cmd_run
 from docbuild.cli.cmd_build.cmd_run import run
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 from docbuild.cli.context import DocBuildContext
 from docbuild.models.config.env import EnvConfig
 from docbuild.models.doctype import Doctype

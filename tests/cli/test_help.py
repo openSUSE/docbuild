@@ -1,7 +1,7 @@
 import click
 import pytest
 
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 
 
 def collect_command_paths(

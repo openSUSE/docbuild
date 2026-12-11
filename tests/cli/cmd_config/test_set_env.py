@@ -7,7 +7,7 @@ import click
 import pytest
 
 import docbuild.cli.cmd_cli as cmd_cli_module
-from docbuild.cli.cmd_cli import cli, load_env_config, parse_key
+from docbuild.cli.cmd_cli import docbuild as cli, load_env_config, parse_key
 from docbuild.cli.context import DocBuildContext
 
 

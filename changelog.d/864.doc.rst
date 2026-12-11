@@ -1,0 +1,1 @@
+Improved the docstrings of the XInclude helper functions in :mod:`docbuild.config.xml.xinclude` (related to :gh:`327`).

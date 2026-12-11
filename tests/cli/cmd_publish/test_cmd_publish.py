@@ -8,7 +8,7 @@ from click.testing import CliRunner
 import pytest
 from rich.console import Console
 
-from docbuild.cli.cmd_cli import cli
+from docbuild.cli.cmd_cli import docbuild as cli
 from docbuild.cli.cmd_publish import cmd_run
 from docbuild.cli.cmd_publish.cmd_run import run
 from docbuild.cli.context import DocBuildContext
