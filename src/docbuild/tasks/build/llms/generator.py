@@ -400,7 +400,7 @@ def preserve_symlink(
         log.warning("Failed to create symlink %s -> %s: %s", dest_link, md_target, e)
 
 
-def _build_frontmatter(
+def build_frontmatter(
     html_file: Path,
     html_content: str,
     full_rel_path: Path,
@@ -492,7 +492,7 @@ async def process_single_html_file(
     md_file.parent.mkdir(parents=True, exist_ok=True)
 
     html_content = html_file.read_text(encoding="utf-8")
-    frontmatter = _build_frontmatter(
+    frontmatter = build_frontmatter(
         html_file,
         html_content,
         full_rel_path,
