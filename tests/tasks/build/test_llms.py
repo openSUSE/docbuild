@@ -1,5 +1,6 @@
 """Tests for the LLMs integration module."""
 
+import json
 from pathlib import Path
 import re
 from types import SimpleNamespace
@@ -7,9 +8,12 @@ from types import SimpleNamespace
 from justhtml import JustHTML
 from justhtml.dom import Element, Text
 from lxml import etree  # type: ignore
+from pydantic import HttpUrl, ValidationError
 import pytest
+import yaml
 
 from docbuild.models.deliverable import Deliverable
+from docbuild.models.json_ld import JsonLD, JsonLDEntity, JsonLDImage
 from docbuild.tasks.build.llms.cleaners import (
     AntoraHTMLCleaner,
     DocBookHTMLCleaner,
@@ -30,11 +34,615 @@ from docbuild.tasks.build.llms.dom import (
     replace_node,
 )
 from docbuild.tasks.build.llms.generator import (
+    extract_json_ld,
     generate_llmstxt,
+    process_single_html_file,
     resolve_document_title,
 )
 
 DATA_DIR = Path(__file__).parent / "data"
+
+
+@pytest.fixture
+def strict_json_ld_data() -> dict[str, object]:
+    """Return the minimum complete metadata for strict validation."""
+    return {
+        "name": "Article",
+        "headline": "Article headline",
+        "description": "Article summary",
+        "inLanguage": "en",
+        "dateModified": "2026-12-10",
+    }
+
+
+def test_json_ld_strict_accepts_required_fields(
+    strict_json_ld_data: dict[str, object],
+) -> None:
+    """Accept only the five required fields without requiring other metadata."""
+    metadata = JsonLD.validate_metadata(strict_json_ld_data, strict=True)
+
+    assert metadata.model_dump(by_alias=True, exclude_none=True) == {
+        "@context": "https://schema.org",
+        **strict_json_ld_data,
+    }
+
+
+@pytest.mark.parametrize("field", ["name", "headline", "description", "inLanguage", "dateModified"])
+@pytest.mark.parametrize("use_null", [False, True], ids=["missing", "null"])
+def test_json_ld_strict_requires_fields(
+    strict_json_ld_data: dict[str, object], field: str, use_null: bool,
+) -> None:
+    """Report each required field when it is absent or null."""
+    if use_null:
+        strict_json_ld_data[field] = None
+    else:
+        del strict_json_ld_data[field]
+
+    with pytest.raises(ValidationError, match=field):
+        JsonLD.validate_metadata(strict_json_ld_data, strict=True)
+
+
+def test_json_ld_strict_reports_all_missing_fields() -> None:
+    """Identify all missing fields when strict input is empty."""
+    with pytest.raises(ValidationError) as error:
+        JsonLD.validate_metadata({}, strict=True)
+
+    for field in ("name", "headline", "description", "inLanguage", "dateModified"):
+        assert field in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "extension",
+    [
+        {"customProperty": "extra"},
+        {"author": {"name": "Team", "customProperty": "extra"}},
+        {"publisher": {"logo": {"url": "https://example.com/logo", "urll": "typo"}}},
+    ],
+    ids=["top-level", "nested", "nested-image"],
+)
+def test_json_ld_profiles_handle_extensions(
+    strict_json_ld_data: dict[str, object], extension: dict[str, object],
+) -> None:
+    """Allow extensions in relaxed mode and reject them in strict mode."""
+    data = strict_json_ld_data | extension
+
+    assert JsonLD.validate_metadata(data).model_dump(
+        by_alias=True, exclude_none=True, mode="json"
+    ).items() >= extension.items()
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        JsonLD.validate_metadata(data, strict=True)
+
+
+def test_json_ld_relaxed_allows_partial_metadata() -> None:
+    """The default profile permits missing core fields and extensions."""
+    metadata = JsonLD.validate_metadata({"name": "Article", "customProperty": "extra"})
+
+    assert metadata.name == "Article"
+    assert metadata.model_extra == {"customProperty": "extra"}
+
+
+def test_json_ld_strict_revalidates_existing_model(
+    strict_json_ld_data: dict[str, object],
+) -> None:
+    """Strict validation checks nested extensions in existing model instances."""
+    strict_json_ld_data["author"] = {"name": "Team", "customProperty": "extra"}
+    existing = JsonLD.validate_metadata(strict_json_ld_data)
+
+    with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
+        JsonLD.validate_metadata(existing, strict=True)
+
+    assert isinstance(existing.author, JsonLDEntity)
+    assert existing.author.model_extra == {"customProperty": "extra"}
+
+
+def test_json_ld_strict_accepts_existing_valid_model(
+    strict_json_ld_data: dict[str, object],
+) -> None:
+    """Strict validation accepts an existing model containing typed URLs."""
+    strict_json_ld_data["author"] = {"url": "https://example.com/team"}
+    existing = JsonLD.validate_metadata(strict_json_ld_data)
+
+    metadata = JsonLD.validate_metadata(existing, strict=True)
+
+    assert isinstance(metadata.author, JsonLDEntity)
+    assert str(metadata.author.url) == "https://example.com/team"
+
+
+@pytest.mark.parametrize("strict", [False, True], ids=["relaxed", "strict"])
+def test_json_ld_profiles_validate_present_fields(
+    strict_json_ld_data: dict[str, object], strict: bool,
+) -> None:
+    """Both profiles validate dates when a date is present."""
+    strict_json_ld_data["dateModified"] = "20261210"
+
+    with pytest.raises(ValidationError):
+        JsonLD.validate_metadata(strict_json_ld_data, strict=strict)
+
+
+def test_json_ld_url_fields_are_optional() -> None:
+    """Allow URL fields to be absent or null."""
+    assert JsonLDEntity().url is None
+    assert JsonLDImage.model_validate({"url": None}).url is None
+    metadata = JsonLD.model_validate({"image": None, "sameAs": None})
+    assert metadata.image is None
+    assert metadata.same_as is None
+
+
+def test_json_ld_parses_and_serializes_url_fields() -> None:
+    """Validate nested and list URLs as URL objects and serialize to JSON."""
+    data = {
+        "image": ["https://example.com/image.jpg", {"url": "https://example.com/logo"}],
+        "sameAs": ["https://example.com/article", "https://example.org/article"],
+        "author": {"url": "https://example.com/author"},
+        "publisher": {"logo": {"url": "https://example.com/publisher.svg"}},
+    }
+    metadata = JsonLD.model_validate(data)
+
+    assert isinstance(metadata.image, list)
+    assert isinstance(metadata.image[0], HttpUrl)
+    assert isinstance(metadata.image[1], JsonLDImage)
+    assert isinstance(metadata.image[1].url, HttpUrl)
+    assert isinstance(metadata.same_as, list)
+    assert all(isinstance(url, HttpUrl) for url in metadata.same_as)
+    assert isinstance(metadata.author, JsonLDEntity)
+    assert isinstance(metadata.author.url, HttpUrl)
+    assert metadata.model_dump(by_alias=True, exclude_none=True, mode="json") == {
+        "@context": "https://schema.org",
+        **data,
+    }
+
+
+@pytest.mark.parametrize("strict", [False, True], ids=["relaxed", "strict"])
+def test_json_ld_profiles_accept_allowed_url_schemes(
+    strict_json_ld_data: dict[str, object], strict: bool,
+) -> None:
+    """Accept HTTP and HTTPS URLs in both profiles and nested fields."""
+    strict_json_ld_data.update({
+        "image": ["https://example.com/image.jpg", "http://example.com/image.png"],
+        "sameAs": ["https://example.com/article", "http://example.com/article"],
+        "publisher": {"logo": {"url": "http://example.com/logo.svg"}},
+    })
+
+    metadata = JsonLD.validate_metadata(strict_json_ld_data, strict=strict)
+
+    assert metadata.model_dump(
+        by_alias=True, exclude_none=True, mode="json"
+    ) == {"@context": "https://schema.org", **strict_json_ld_data}
+
+
+@pytest.mark.parametrize("strict", [False, True], ids=["relaxed", "strict"])
+def test_json_ld_profiles_reject_unsupported_url_schemes(
+    strict_json_ld_data: dict[str, object], strict: bool,
+) -> None:
+    """Reject unsupported URL schemes in either validation profile."""
+    strict_json_ld_data["publisher"] = {"logo": {"url": "file:///tmp/logo.svg"}}
+
+    with pytest.raises(ValidationError, match="URL scheme should be"):
+        JsonLD.validate_metadata(strict_json_ld_data, strict=strict)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "", "not-a-url", "/relative/path", "https://",
+        "file:///tmp/image.png", "file:relative.txt",
+        "ftp://example.com/file", "httpsplus://example.com",
+    ],
+)
+@pytest.mark.parametrize("field", ["entity", "image-object", "image", "sameAs", "sameAs-list"])
+def test_json_ld_rejects_invalid_urls(field: str, value: str) -> None:
+    """Reject empty, malformed and relative URLs in URL-bearing fields."""
+    with pytest.raises(ValidationError):
+        if field == "entity":
+            JsonLDEntity.model_validate({"url": value})
+        elif field == "image-object":
+            JsonLDImage.model_validate({"url": value})
+        else:
+            key = "sameAs" if field == "sameAs-list" else field
+            JsonLD.model_validate({key: [value] if field == "sameAs-list" else value})
+
+
+def test_json_ld_rejects_overlong_http_url() -> None:
+    """Enforce Pydantic's HTTP URL length limit."""
+    with pytest.raises(ValidationError):
+        JsonLDImage.model_validate({"url": "https://example.com/" + "a" * 2083})
+
+
+def test_json_ld_field_descriptions_and_titles() -> None:
+    """Expose titles and descriptions for all article metadata fields."""
+    schema = JsonLD.model_json_schema()["properties"]
+    titles = {
+        "@context": "Context", "@type": "Type", "image": "Image", "name": "Name",
+        "isPartOf": "Part Of", "inLanguage": "Language", "headline": "Headline",
+        "description": "Description", "author": "Authors", "dateCreated": "Creation Date",
+        "dateModified": "Modification Date", "datePublished": "Publication Date",
+        "articleSection": "Article Sections", "about": "Topics", "mentions": "Mentions",
+        "sameAs": "Same As", "publisher": "Publisher",
+    }
+
+    for field, title in titles.items():
+        assert schema[field]["title"] == title
+        assert schema[field]["description"]
+
+
+@pytest.mark.parametrize("field", ["dateCreated", "dateModified", "datePublished"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        None,
+        "2024-02-29",
+        "2026-12-10T07:44",
+        "2026-12-10T07:44:23",
+        "2026-12-10T07:44Z",
+        "2026-12-10T07:44:23Z",
+        "2026-12-10T07:44+02:00",
+        "2026-12-10T07:44:23-05:30",
+        "2026-12-10T23:59:59+23:59",
+    ],
+)
+def test_json_ld_accepts_supported_dates(field: str, value: str | None) -> None:
+    """Preserve supported optional date and datetime strings."""
+    metadata = JsonLD.model_validate({field: value})
+
+    assert metadata.model_dump(by_alias=True)[field] == value
+
+
+def test_json_ld_dates_are_optional() -> None:
+    """Allow all date fields to be omitted."""
+    metadata = JsonLD()
+
+    assert metadata.date_created is None
+    assert metadata.date_modified is None
+    assert metadata.date_published is None
+
+
+@pytest.mark.parametrize(
+    "dates",
+    [
+        {
+            "dateCreated": "2026-05-07T00:00+02:00",
+            "dateModified": "2026-08-07T00:00+02:00",
+            "datePublished": "2026-12-10T09:22+02:00",
+        },
+        {"dateCreated": "2026-01-01", "datePublished": "2026-01-02"},
+        {"dateModified": "2026-01-01", "datePublished": "2026-01-02"},
+        {
+            "dateCreated": "2026-01-01T23:59-12:00",
+            "dateModified": "2026-01-01T00:00+14:00",
+            "datePublished": "2026-01-01",
+        },
+    ],
+    ids=["example", "without-modified", "without-created", "same-calendar-day"],
+)
+def test_json_ld_accepts_ordered_dates(dates: dict[str, str]) -> None:
+    """Accept ordered or equal calendar dates without changing their values."""
+    metadata = JsonLD.model_validate(dates)
+
+    assert metadata.model_dump(by_alias=True, exclude_none=True) == {
+        "@context": "https://schema.org",
+        **dates,
+    }
+
+
+@pytest.mark.parametrize(
+    ("dates", "message"),
+    [
+        (
+            {"dateCreated": "2026-01-02", "dateModified": "2026-01-01"},
+            "dateCreated must be on or before dateModified",
+        ),
+        (
+            {"dateCreated": "2026-01-02", "datePublished": "2026-01-01"},
+            "dateCreated must be on or before datePublished",
+        ),
+        (
+            {"dateModified": "2026-01-02", "datePublished": "2026-01-01"},
+            "dateModified must be on or before datePublished",
+        ),
+        (
+            {
+                "dateCreated": "2026-01-02T00:01+14:00",
+                "dateModified": "2026-01-01T23:59-12:00",
+            },
+            "dateCreated must be on or before dateModified",
+        ),
+    ],
+    ids=["created-modified", "created-published", "modified-published", "offsets"],
+)
+def test_json_ld_rejects_unordered_dates(
+    dates: dict[str, str], message: str
+) -> None:
+    """Reject dates that violate the order using their stated calendar days."""
+    with pytest.raises(ValidationError, match=message):
+        JsonLD.model_validate(dates)
+
+
+def test_extract_json_ld_warns_about_unordered_dates(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Report date ordering errors with the affected HTML path."""
+    html_file = tmp_path / "article.html"
+    payload = {
+        "dateCreated": "2026-01-02",
+        "dateModified": "2026-01-01",
+    }
+    html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
+
+    with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
+        assert extract_json_ld(html, html_file) is None
+
+    assert str(html_file) in caplog.text
+    assert "dateCreated must be on or before dateModified" in caplog.text
+
+
+@pytest.mark.parametrize("field", ["dateCreated", "dateModified", "datePublished"])
+@pytest.mark.parametrize(
+    "value",
+    [
+        "20261210",
+        "2026-12-10 07:44",
+        "2026-12-10T07:44:23.123Z",
+        "2026-12-10T07:44+0200",
+        "2026-12-10T07:44+02:60",
+        "2026-12-10T07:44+24:00",
+        "2026-12-10Z",
+        "2026-02-29",
+        "2026-12-10T24:00",
+        "2026-12-10T07:60",
+        "2026-12-10T07:44:60",
+    ],
+)
+def test_json_ld_rejects_unsupported_dates(field: str, value: str) -> None:
+    """Reject unsupported shapes and impossible calendar or clock values."""
+    with pytest.raises(ValidationError):
+        JsonLD.model_validate({field: value})
+
+
+def test_extract_json_ld_from_daps_article() -> None:
+    """Extract typed nested metadata from the DAPS article fixture."""
+    html_file = DATA_DIR / "daps_article.html"
+    metadata = extract_json_ld(html_file.read_text(encoding="utf-8"), html_file)
+
+    assert metadata is not None
+    assert metadata.type == ["TechArticle"]
+    assert metadata.name == "Identifying Operating Systems | SUSE Linux"
+    assert isinstance(metadata.author, list)
+    assert isinstance(metadata.author[0], JsonLDEntity)
+    assert metadata.author[0].type == "Corporation"
+    assert metadata.is_part_of is not None
+    assert metadata.is_part_of.name == "Products &amp; Solutions"
+    assert isinstance(metadata.mentions, list)
+    assert metadata.mentions[0].operating_system == "Linux"
+    assert metadata.publisher is not None
+    assert isinstance(metadata.publisher.logo, JsonLDImage)
+    assert metadata.publisher.logo.type == "ImageObject"
+    assert metadata.date_published == "2026-09-17T07:21+02:00"
+
+
+def test_extract_json_ld_from_antora_article() -> None:
+    """Extract typed nested metadata from the Antora article fixture."""
+    html_file = DATA_DIR / "antora_sample.html"
+    metadata = extract_json_ld(html_file.read_text(encoding="utf-8"), html_file)
+
+    assert metadata is not None
+    assert metadata.type == "TechArticle"
+    assert metadata.headline == "Authentication, Permissions and Global Settings"
+    assert isinstance(metadata.author, JsonLDEntity)
+    assert metadata.author.name == "SUSE Product & Solution Documentation Team"
+    assert isinstance(metadata.mentions, list)
+    assert metadata.mentions[0].software_version == "v2.15"
+    assert metadata.mentions[0].application_category == "Cloud Infrastructure"
+    assert metadata.publisher is not None
+    assert isinstance(metadata.publisher.logo, JsonLDImage)
+    assert str(metadata.publisher.logo.url) == "https://www.suse.com/assets/img/suse-white-logo-green.svg"
+
+
+def test_extract_json_ld_with_schema_context_and_image(tmp_path: Path) -> None:
+    """Accept the Schema.org context and structured image objects."""
+    payload = {
+        "@context": "https://schema.org",
+        "image": {"@type": "ImageObject", "url": "https://example.com/image.jpg"},
+    }
+    html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
+
+    metadata = extract_json_ld(html, tmp_path / "article.html")
+
+    assert metadata is not None
+    assert metadata.context == "https://schema.org"
+    assert isinstance(metadata.image, JsonLDImage)
+    assert str(metadata.image.url) == "https://example.com/image.jpg"
+
+
+def test_json_ld_context_defaults_to_schema_org() -> None:
+    """Use the Schema.org context when none is supplied."""
+    metadata = JsonLD.validate_metadata({"name": "Article"})
+
+    assert metadata.context == "https://schema.org"
+    assert metadata.model_dump(by_alias=True)["@context"] == "https://schema.org"
+    assert "@context" not in metadata.model_dump(by_alias=True, exclude_unset=True)
+
+
+@pytest.mark.parametrize("strict", [False, True], ids=["relaxed", "strict"])
+@pytest.mark.parametrize(
+    "context",
+    [{"@vocab": "https://schema.org/"}, "https://example.com/context", None],
+    ids=["inline", "other-url", "null"],
+)
+def test_json_ld_rejects_other_contexts(
+    strict_json_ld_data: dict[str, object], strict: bool, context: object,
+) -> None:
+    """Reject explicit contexts other than the fixed Schema.org value."""
+    strict_json_ld_data["@context"] = context
+
+    with pytest.raises(ValidationError, match="@context"):
+        JsonLD.validate_metadata(strict_json_ld_data, strict=strict)
+
+
+def test_extract_json_ld_warns_about_inline_context(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Warn on an inline context while retaining usable core metadata."""
+    html_file = tmp_path / "article.html"
+    payload = {"@context": {"@vocab": "https://schema.org/"}, "name": "Article"}
+    html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
+
+    with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
+        metadata = extract_json_ld(html, html_file)
+
+    assert metadata is not None
+    assert metadata.name == "Article"
+    assert metadata.context == "https://schema.org"
+    assert str(html_file) in caplog.text
+    assert "@context" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_json_ld_extensions_warn_and_do_not_expand_frontmatter(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Keep extensions while warning about their paths and limiting YAML fields."""
+    html_file = tmp_path / "index.html"
+    payload = {
+        "name": "Article title",
+        "description": "Article description",
+        "dateCreated": "2026-01-02",
+        "dateModified": "2026-02-03",
+        "datePublished": "2026-03-04",
+        "image": "https://example.com/image.jpg",
+        "sameAs": ["https://example.com/article"],
+        "author": {
+            "@type": "Organization", "name": "Docs team",
+            "url": "https://example.com/team",
+        },
+        "mentions": [{"@type": "SoftwareApplication", "name": "Product"}],
+        "publisher": {
+            "@type": "Organization",
+            "name": "Publisher",
+            "logo": {"@type": "ImageObject", "urll": "https://example.com/logo"},
+        },
+        "descripton": "Extension value",
+    }
+    html = (
+        '<html><head><script type="application/ld+json">'
+        f'{json.dumps(payload)}</script></head><body><h1>Article</h1></body></html>'
+    )
+    html_file.write_text(html, encoding="utf-8")
+
+    with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
+        metadata = extract_json_ld(html, html_file)
+        await process_single_html_file(
+            html_file, tmp_path, tmp_path / "docs", "docs", "guides", "Fallback",
+            only_md=True,
+        )
+
+    assert metadata is not None
+    dumped = metadata.model_dump(by_alias=True, exclude_none=True)
+    assert dumped["descripton"] == "Extension value"
+    assert dumped["publisher"]["logo"]["urll"] == "https://example.com/logo"
+    markdown = (tmp_path / "docs/guides/index.md").read_text(encoding="utf-8")
+    frontmatter = yaml.safe_load(markdown.split("---")[1])
+    assert frontmatter == {
+        "title": "Article title",
+        "description": "Article description",
+        "dateCreated": "2026-01-02",
+        "dateModified": "2026-02-03",
+        "datePublished": "2026-03-04",
+    }
+    warnings = [record.getMessage() for record in caplog.records]
+    assert any(str(html_file) in message and "descripton" in message for message in warnings)
+    assert any(
+        str(html_file) in message
+        and all(part in message for part in ("publisher", "logo", "urll"))
+        for message in warnings
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("invalid_field", "invalid_value", "expected_title", "expected_description", "expected_dates"),
+    [
+        ("author", {"@type": "Organization", "name": 42}, "Article title", "Article description", True),
+        ("publisher", {"logo": {"url": 42}}, "Article title", "Article description", True),
+        ("name", 42, "Fallback title", "", False),
+        ("dateModified", "not-a-date", "Fallback title", "", False),
+    ],
+    ids=["invalid-author", "invalid-logo", "invalid-title", "invalid-date"],
+)
+async def test_json_ld_invalid_fields_preserve_or_fallback_frontmatter(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    invalid_field: str,
+    invalid_value: object,
+    expected_title: str,
+    expected_description: str,
+    expected_dates: bool,
+) -> None:
+    """Preserve core values for invalid nested data and retain core fallback."""
+    payload = {
+        "name": "Article title",
+        "description": "Article description",
+        "dateCreated": "2026-01-02",
+        "dateModified": "2026-02-03",
+        "datePublished": "2026-03-04",
+        invalid_field: invalid_value,
+    }
+    html_file = tmp_path / "index.html"
+    html_file.write_text(
+        '<html><head><script type="application/ld+json">'
+        f'{json.dumps(payload)}</script></head><body><h1>Article</h1></body></html>',
+        encoding="utf-8",
+    )
+
+    with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
+        await process_single_html_file(
+            html_file, tmp_path, tmp_path / "docs", "docs", "guides",
+            "Fallback title", only_md=True,
+        )
+
+    assert any(
+        str(html_file) in record.getMessage() and invalid_field in record.getMessage()
+        for record in caplog.records
+    )
+    markdown = (tmp_path / "docs/guides/index.md").read_text(encoding="utf-8")
+    frontmatter = yaml.safe_load(markdown.split("---")[1])
+    assert frontmatter["title"] == expected_title
+    assert frontmatter["description"] == expected_description
+    dates = {key: value for key, value in frontmatter.items() if key.startswith("date")}
+    assert dates == (
+        {
+            "dateCreated": "2026-01-02",
+            "dateModified": "2026-02-03",
+            "datePublished": "2026-03-04",
+        }
+        if expected_dates else {}
+    )
+
+
+def test_json_ld_reports_unknown_fields_with_invalid_values(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Report unknown properties even when other properties are invalid."""
+    html_file = tmp_path / "article.html"
+    payload = {
+        "name": 42,
+        "descripton": "Typo",
+        "publisher": {"logo": {"url": 42, "urll": "Typo"}},
+    }
+    html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
+
+    with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
+        assert extract_json_ld(html, html_file) is None
+
+    assert "descripton" in caplog.text
+    assert "publisher.logo.urll" in caplog.text
+
+
+def test_json_ld_invalid_core_field_name_uses_fallback(tmp_path: Path) -> None:
+    """Treat accepted Python field names like their JSON aliases."""
+    payload = {"name": "Title", "date_modified": "invalid"}
+    html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
+
+    assert extract_json_ld(html, tmp_path / "article.html") is None
 
 
 @pytest.mark.parametrize(

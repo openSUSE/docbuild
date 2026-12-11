@@ -17,7 +17,7 @@ from docbuild.cli.console import console_err
 from docbuild.cli.message import WARNING
 from docbuild.config.app import normalize_runtime_placeholders
 from docbuild.models.deliverable import Deliverable
-from docbuild.models.json_ld import JsonLD
+from docbuild.models.json_ld import JsonLD, unknown_json_ld_fields
 from docbuild.models.product import Product, ProductCatalog
 from docbuild.notifications import record_failure
 from docbuild.tasks.build.llms.core import (
@@ -28,14 +28,14 @@ from docbuild.tasks.build.llms.core import (
     is_main_html_doc,
 )
 from docbuild.tasks.build.llms.dom import get_attrs
+from docbuild.utils.errors import format_pydantic_error
 from docbuild.utils.merge import merge_and_deduplicate_lists
 
 log = logging.getLogger(__name__)
 
 
-EXPECTED_LD_FIELDS = tuple(
-    field.alias or field_name
-    for field_name, field in JsonLD.model_fields.items()
+EXPECTED_LD_FIELDS = (
+    "name", "description", "dateCreated", "dateModified", "datePublished"
 )
 
 
@@ -70,10 +70,32 @@ def extract_json_ld(
         metadata = JsonLD.model_validate(parsed)
     except ValidationError as exc:
         details = "; ".join(
-            f"{'.'.join(str(loc) for loc in err['loc'])}: {err['msg']}"
-            for err in exc.errors()
+            f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
+            for error in exc.errors()
         )
         warn_metadata(f"Invalid JSON-LD fields in {html_file}: {details}")
+        format_pydantic_error(
+            exc, JsonLD, str(html_file), console=console_err,
+            source_type="HTML file", include_indices=True,
+        )
+        core_fields = set(EXPECTED_LD_FIELDS) | {
+            field_name for field_name, field in JsonLD.model_fields.items()
+            if field.alias in EXPECTED_LD_FIELDS
+        }
+        try:
+            metadata = JsonLD.model_validate(
+                {key: value for key, value in parsed.items() if key in core_fields}
+            )
+        except ValidationError:
+            metadata = None
+
+    unknown_fields = unknown_json_ld_fields(parsed)
+    if unknown_fields:
+        warn_metadata(
+            f"Unknown JSON-LD field(s) {', '.join(unknown_fields)} in {html_file}"
+        )
+
+    if metadata is None:
         return None
 
     dumped = metadata.model_dump(by_alias=True)
