@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from justhtml import JustHTML
 from justhtml.dom import Element, Text
 from lxml import etree  # type: ignore
-from pydantic import AnyUrl, ValidationError
+from pydantic import HttpUrl, ValidationError
 import pytest
 import yaml
 
@@ -61,7 +61,10 @@ def test_json_ld_strict_accepts_required_fields(
     """Accept only the five required fields without requiring other metadata."""
     metadata = JsonLD.validate_metadata(strict_json_ld_data, strict=True)
 
-    assert metadata.model_dump(by_alias=True, exclude_none=True) == strict_json_ld_data
+    assert metadata.model_dump(by_alias=True, exclude_none=True) == {
+        "@context": "https://schema.org",
+        **strict_json_ld_data,
+    }
 
 
 @pytest.mark.parametrize("field", ["name", "headline", "description", "inLanguage", "dateModified"])
@@ -176,17 +179,56 @@ def test_json_ld_parses_and_serializes_url_fields() -> None:
     metadata = JsonLD.model_validate(data)
 
     assert isinstance(metadata.image, list)
-    assert isinstance(metadata.image[0], AnyUrl)
+    assert isinstance(metadata.image[0], HttpUrl)
     assert isinstance(metadata.image[1], JsonLDImage)
-    assert isinstance(metadata.image[1].url, AnyUrl)
+    assert isinstance(metadata.image[1].url, HttpUrl)
     assert isinstance(metadata.same_as, list)
-    assert all(isinstance(url, AnyUrl) for url in metadata.same_as)
+    assert all(isinstance(url, HttpUrl) for url in metadata.same_as)
     assert isinstance(metadata.author, JsonLDEntity)
-    assert isinstance(metadata.author.url, AnyUrl)
-    assert metadata.model_dump(by_alias=True, exclude_none=True, mode="json") == data
+    assert isinstance(metadata.author.url, HttpUrl)
+    assert metadata.model_dump(by_alias=True, exclude_none=True, mode="json") == {
+        "@context": "https://schema.org",
+        **data,
+    }
 
 
-@pytest.mark.parametrize("value", ["", "not-a-url", "/relative/path", "https://"])
+@pytest.mark.parametrize("strict", [False, True], ids=["relaxed", "strict"])
+def test_json_ld_profiles_accept_allowed_url_schemes(
+    strict_json_ld_data: dict[str, object], strict: bool,
+) -> None:
+    """Accept HTTP and HTTPS URLs in both profiles and nested fields."""
+    strict_json_ld_data.update({
+        "image": ["https://example.com/image.jpg", "http://example.com/image.png"],
+        "sameAs": ["https://example.com/article", "http://example.com/article"],
+        "publisher": {"logo": {"url": "http://example.com/logo.svg"}},
+    })
+
+    metadata = JsonLD.validate_metadata(strict_json_ld_data, strict=strict)
+
+    assert metadata.model_dump(
+        by_alias=True, exclude_none=True, mode="json"
+    ) == {"@context": "https://schema.org", **strict_json_ld_data}
+
+
+@pytest.mark.parametrize("strict", [False, True], ids=["relaxed", "strict"])
+def test_json_ld_profiles_reject_unsupported_url_schemes(
+    strict_json_ld_data: dict[str, object], strict: bool,
+) -> None:
+    """Reject unsupported URL schemes in either validation profile."""
+    strict_json_ld_data["publisher"] = {"logo": {"url": "file:///tmp/logo.svg"}}
+
+    with pytest.raises(ValidationError, match="URL scheme should be"):
+        JsonLD.validate_metadata(strict_json_ld_data, strict=strict)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "", "not-a-url", "/relative/path", "https://",
+        "file:///tmp/image.png", "file:relative.txt",
+        "ftp://example.com/file", "httpsplus://example.com",
+    ],
+)
 @pytest.mark.parametrize("field", ["entity", "image-object", "image", "sameAs", "sameAs-list"])
 def test_json_ld_rejects_invalid_urls(field: str, value: str) -> None:
     """Reject empty, malformed and relative URLs in URL-bearing fields."""
@@ -198,6 +240,12 @@ def test_json_ld_rejects_invalid_urls(field: str, value: str) -> None:
         else:
             key = "sameAs" if field == "sameAs-list" else field
             JsonLD.model_validate({key: [value] if field == "sameAs-list" else value})
+
+
+def test_json_ld_rejects_overlong_http_url() -> None:
+    """Enforce Pydantic's HTTP URL length limit."""
+    with pytest.raises(ValidationError):
+        JsonLDImage.model_validate({"url": "https://example.com/" + "a" * 2083})
 
 
 def test_json_ld_field_descriptions_and_titles() -> None:
@@ -270,7 +318,10 @@ def test_json_ld_accepts_ordered_dates(dates: dict[str, str]) -> None:
     """Accept ordered or equal calendar dates without changing their values."""
     metadata = JsonLD.model_validate(dates)
 
-    assert metadata.model_dump(by_alias=True, exclude_none=True) == dates
+    assert metadata.model_dump(by_alias=True, exclude_none=True) == {
+        "@context": "https://schema.org",
+        **dates,
+    }
 
 
 @pytest.mark.parametrize(
@@ -386,10 +437,10 @@ def test_extract_json_ld_from_antora_article() -> None:
     assert str(metadata.publisher.logo.url) == "https://www.suse.com/assets/img/suse-white-logo-green.svg"
 
 
-def test_extract_json_ld_with_inline_context_and_image(tmp_path: Path) -> None:
-    """Accept structured JSON-LD contexts and image objects."""
+def test_extract_json_ld_with_schema_context_and_image(tmp_path: Path) -> None:
+    """Accept the Schema.org context and structured image objects."""
     payload = {
-        "@context": {"@vocab": "https://schema.org/"},
+        "@context": "https://schema.org",
         "image": {"@type": "ImageObject", "url": "https://example.com/image.jpg"},
     }
     html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
@@ -397,9 +448,52 @@ def test_extract_json_ld_with_inline_context_and_image(tmp_path: Path) -> None:
     metadata = extract_json_ld(html, tmp_path / "article.html")
 
     assert metadata is not None
-    assert metadata.context == {"@vocab": "https://schema.org/"}
+    assert metadata.context == "https://schema.org"
     assert isinstance(metadata.image, JsonLDImage)
     assert str(metadata.image.url) == "https://example.com/image.jpg"
+
+
+def test_json_ld_context_defaults_to_schema_org() -> None:
+    """Use the Schema.org context when none is supplied."""
+    metadata = JsonLD.validate_metadata({"name": "Article"})
+
+    assert metadata.context == "https://schema.org"
+    assert metadata.model_dump(by_alias=True)["@context"] == "https://schema.org"
+    assert "@context" not in metadata.model_dump(by_alias=True, exclude_unset=True)
+
+
+@pytest.mark.parametrize("strict", [False, True], ids=["relaxed", "strict"])
+@pytest.mark.parametrize(
+    "context",
+    [{"@vocab": "https://schema.org/"}, "https://example.com/context", None],
+    ids=["inline", "other-url", "null"],
+)
+def test_json_ld_rejects_other_contexts(
+    strict_json_ld_data: dict[str, object], strict: bool, context: object,
+) -> None:
+    """Reject explicit contexts other than the fixed Schema.org value."""
+    strict_json_ld_data["@context"] = context
+
+    with pytest.raises(ValidationError, match="@context"):
+        JsonLD.validate_metadata(strict_json_ld_data, strict=strict)
+
+
+def test_extract_json_ld_warns_about_inline_context(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Warn on an inline context while retaining usable core metadata."""
+    html_file = tmp_path / "article.html"
+    payload = {"@context": {"@vocab": "https://schema.org/"}, "name": "Article"}
+    html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
+
+    with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
+        metadata = extract_json_ld(html, html_file)
+
+    assert metadata is not None
+    assert metadata.name == "Article"
+    assert metadata.context == "https://schema.org"
+    assert str(html_file) in caplog.text
+    assert "@context" in caplog.text
 
 
 @pytest.mark.asyncio
