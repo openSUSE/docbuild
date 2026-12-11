@@ -1,0 +1,55 @@
+docbuild.tasks.metadata.deliverables
+====================================
+
+.. py:module:: docbuild.tasks.metadata.deliverables
+
+.. autoapi-nested-parse::
+
+   Deliverable collection helpers for metadata processing.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.tasks.metadata.deliverables.get_deliverable_from_doctype
+   docbuild.tasks.metadata.deliverables.is_default_lang
+   docbuild.tasks.metadata.deliverables.inherit_default_blueprint
+
+
+Module Contents
+---------------
+
+.. py:function:: get_deliverable_from_doctype(root: lxml.etree._ElementTree, doctype: docbuild.models.doctype.Doctype) -> collections.abc.Iterator[docbuild.models.deliverable.Deliverable]
+
+   Get deliverable from doctype.
+
+   Each locale that defines ``<deliverable>`` elements uses its own list. A
+   non-default locale without any inherits the default-language blueprint
+   instead. Inherited entries are added to the locale element in ``root`` as
+   synthetic ``<deliverable>`` nodes, which is a side effect on ``root``.
+
+   :param root: The stitched XML node containing configuration.
+   :param doctype: The Doctype object to process.
+   :return: A list of deliverables for the given doctype.
+
+
+.. py:function:: is_default_lang(language: lxml.etree._Element) -> bool
+
+   Return True if the locale element is for a default language.
+
+
+.. py:function:: inherit_default_blueprint(language: lxml.etree._Element) -> collections.abc.Iterator[docbuild.models.deliverable.Deliverable]
+
+   Create deliverables for ``language`` from the default-language blueprint.
+
+   Each blueprint deliverable becomes a synthetic ``<deliverable>`` with an
+   ``<xref>`` to it, appended to ``language`` so that the docset and product
+   ancestors resolve.
+
+   :param language: The non-default locale element with no deliverables.
+   :return: The synthetic deliverables, or an empty list if there is no blueprint.
+
+
