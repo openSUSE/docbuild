@@ -1,1 +1,0 @@
-Improved the docstrings of :func:`~docbuild.tasks.metadata.prebuilt.extract_prebuilt_metadata` and its helpers in :mod:`docbuild.tasks.metadata.prebuilt` (related to :gh:`327`).

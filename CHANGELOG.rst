@@ -21,6 +21,60 @@ Changes for the upcoming release can be found in the
 
 .. towncrier release notes start
 
+Version 0.33.0
+==============
+
+Bug Fixes
+---------
+
+- Preserve symbolic links when generating Markdown for AI tools from HTML builds. (:gh:`795`)
+- Fix malformed JSON-LD titles in generated LLM documentation by falling back to a valid HTML heading or the static deliverable title. Exclude Revision History pages matching :file:`rh-*.html` by default while preserving existing file exclusions. (:gh:`857`)
+- Configured a deterministic Git identity to avoid slow hostname lookups when
+  creating temporary worktrees (affected test file :file:`tests/test_notification.py`). This reduces the time spent on the test suite from 1min -> ~25s. (:gh:`863`)
+- Fixed :func:`~docbuild.utils.concurrency.run_parallel`, which hung when the input queue was full at the end of the input, for example with five or more items and ``limit=1``.
+  Positional ``worker_args`` are now passed after the item, as documented.
+  The result queue is now bounded like the input queue, and failed items and the end signal are no longer dropped when it is full.
+  An error from the input iterator is now raised instead of ending the iteration as if it was complete. (:gh:`870`)
+- Catch XML syntax errors when loading Portal configuration files and display a formatted Rich error message instead of a traceback. (:gh:`881`)
+
+
+Improved Documentation
+----------------------
+
+- Improved docstrings (related to :gh:`327`):
+
+  - in :mod:`docbuild.tasks.metadata.prebuilt`. (:gh:`860`)
+  - in the XInclude helper functions, :mod:`docbuild.config.xml.xinclude`. (:gh:`864`)
+  - in the live progress display in :mod:`docbuild.utils.display`. (:gh:`872`)
+  - in the doctype model in :mod:`docbuild.models.doctype`. (:gh:`880`)
+
+- Added new section "Preparing Rootless Docker" in the Developer Guide. (:gh:`875`)
+
+
+
+Features
+--------
+
+- Added optional build failure emails for product maintainers and a run-wide
+  digest for administrators. Enable notifications with ``general.enable_mail``
+  and configure the SMTP relay in the environment's ``[mail]`` section. (:gh:`749`)
+- Add monotonic build run ID numbering and structured outcome tracking models for deliverable results. (:gh:`767`)
+- Generated Markdown now links to generated Markdown pages instead of their HTML counterparts, preserving fragment targets. Links to excluded or omitted HTML pages are converted to readable plain text. (:gh:`808`)
+- Added ``paths.llms_result_dir_dyn`` to customize the Markdown output subdirectory using ``{{lang}}``, ``{{product}}``, ``{{docset}}``, and ``{{deliverable}}`` placeholders with early config validation. (:gh:`819`)
+- :command:`docbuild build zip` now creates several ZIP archives at the same time, up to ``max_workers`` from the app config.
+  If an archive fails, the other archives are still created, and all errors are reported at the end. (:gh:`871`)
+
+
+Infrastructure
+--------------
+
+- Added :file:`src` to ``testpaths`` in :file:`.pytest.ini`, so pytest also runs the doctests in the source code.
+  Fixed seven doctests in :mod:`docbuild.models.doctype`, :mod:`docbuild.models.language`, :mod:`docbuild.utils.concurrency`, :mod:`docbuild.utils.decorators` and :mod:`docbuild.utils.paths` that did not match the current code.
+  Added the pytest plugin :file:`tests/doctest_fixtures.py` with a ``doctest_namespace`` fixture, so doctests can use :mod:`asyncio` without an import line. (:gh:`868`)
+- For :file:`tools/sync-cn2prebuilt.sh`: Sync HTML files recursively and preserve latest and dev links. Add repeatable ``--path`` as an alternative to ``--from-file``. (:gh:`877`)
+- Create :file:`Dockerfile` and documentation (:gh:`875`).
+
+
 Version 0.32.0
 ==============
 
@@ -99,7 +153,7 @@ Features
 Infrastructure
 --------------
 
-- Added an Epic issue template with a prefilled ``Epic: `` title, a required goal, and optional success criteria. Related work can be tracked in sub-issues. (:gh:`809`)
+- Added an Epic issue template with a prefilled ``Epic:`` title, a required goal, and optional success criteria. Related work can be tracked in sub-issues. (:gh:`809`)
 - The changelog check now excludes ``changelog.d/README.rst`` from newsfragment filename validation, so updates to the README no longer fail the check. (:gh:`814`)
 - Fixed SLES 16.1 Portal Config file for Quickstart Guide. (:gh:`851`)
 - Restricted macOS CI to Python 3.15 to reduce workload after recent GitHub-hosted runner timeouts. This may mitigate the issue, which appears to be on GitHub's side. (:gh:`852`)
