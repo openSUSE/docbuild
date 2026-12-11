@@ -22,6 +22,10 @@ require core fields and reject unknown properties:
     >>> complete.date_modified
     '2026-12-10'
 
+Fields using ``HttpUrl`` accept the ``http`` and ``https`` schemes;
+``@context`` uses a separate type. Validation does not access the referenced
+resources.
+
 .. code-block:: jsonc
 
    {
@@ -86,14 +90,14 @@ require core fields and reject unknown properties:
 
 from datetime import datetime
 from itertools import pairwise
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 
 from pydantic import (
     AfterValidator,
-    AnyUrl,
     BaseModel,
     ConfigDict,
     Field,
+    HttpUrl,
     StringConstraints,
     ValidationInfo,
     model_validator,
@@ -111,8 +115,6 @@ NonEmptyString = Annotated[
     str,
     StringConstraints(strict=True, strip_whitespace=True, min_length=1),
 ]
-NonEmptyURL = AnyUrl
-JsonLDContext = NonEmptyString | dict[str, Any] | list[NonEmptyString | dict[str, Any]]
 JsonLDType = NonEmptyString | list[NonEmptyString]
 JsonLDDate = Annotated[
     NonEmptyString,
@@ -133,33 +135,66 @@ class JsonLDImage(BaseModel):
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
     type: NonEmptyString | list[NonEmptyString] | None = Field(
-        default=None, alias="@type", description="Schema.org image type"
+        default=None,
+        alias="@type",
+        description="Schema.org image type"
     )
-    url: NonEmptyURL | None = Field(default=None, description="Image URL")
+    url: HttpUrl | None = Field(default=None, description="Image URL")
 
 
-class JsonLDEntity(BaseModel):
-    """Organization, topic, series, or software described in JSON-LD."""
+class JsonLDNamedNode(BaseModel):
+    """Named JSON-LD node with a type, name, and optional URL."""
 
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
     type: NonEmptyString | list[NonEmptyString] | None = Field(
-        default=None, alias="@type", description="Schema.org entity type"
+        default=None,
+        alias="@type",
+        description="Schema.org entity type"
     )
-    name: NonEmptyString | None = Field(default=None, description="Entity name")
-    url: NonEmptyURL | None = Field(default=None, description="Entity URL")
+    name: NonEmptyString | None = Field(
+        default=None,
+        description="Entity name; a human-readable title"
+    )
+    url: HttpUrl | None = Field(default=None, description="Entity URL")
+
+
+class JsonLDWork(JsonLDNamedNode):
+    """Creative work or series related to the article."""
+
+
+class JsonLDAgent(JsonLDNamedNode):
+    """Person or organization responsible for an article."""
+
     logo: JsonLDImage | None = Field(default=None, description="Organization logo")
+
+
+class JsonLDThing(JsonLDNamedNode):
+    """Thing that an article is about or mentions."""
+
+
+class JsonLDSoftwareApplication(JsonLDThing):
+    """Software application described or mentioned in JSON-LD."""
+
     software_version: NonEmptyString | None = Field(
-        default=None, alias="softwareVersion", description="Software version"
+        default=None,
+        alias="softwareVersion",
+        description="Software version"
     )
     application_category: NonEmptyString | None = Field(
-        default=None, alias="applicationCategory", description="Application category"
+        default=None,
+        alias="applicationCategory",
+        description="Application category"
     )
     operating_system: NonEmptyString | None = Field(
-        default=None, alias="operatingSystem", description="Supported operating system"
+        default=None,
+        alias="operatingSystem",
+        description="Supported operating system"
     )
     processor_requirements: NonEmptyString | None = Field(
-        default=None, alias="processorRequirements", description="Supported processors"
+        default=None,
+        alias="processorRequirements",
+        description="Supported processors"
     )
 
 
@@ -168,65 +203,108 @@ class JsonLD(BaseModel):
 
     model_config = ConfigDict(extra="allow", populate_by_name=True)
 
-    context: JsonLDContext | None = Field(
-        default=None, alias="@context", title="Context",
-        description="Context defining the metadata vocabulary.",
+    context: Literal["https://schema.org"] = Field(
+        default = "https://schema.org",
+        alias="@context",
+        title="Context",
+        description="Constant value defining the metadata vocabulary.",
     )
     type: JsonLDType | None = Field(
-        default=None, alias="@type", title="Type",
+        default=None,
+        alias="@type",
+        title="Type",
         description="Schema.org type or types of the article.",
     )
-    image: NonEmptyURL | JsonLDImage | list[NonEmptyURL | JsonLDImage] | None = Field(
-        default=None, title="Image", description="Image or images representing the article."
+    image: HttpUrl | JsonLDImage | list[HttpUrl | JsonLDImage] | None = Field(
+        default=None,
+        title="Image",
+        description="Image or images representing the article."
     )
     name: NonEmptyString | None = Field(
-        default=None, title="Name", description="Full name of the article."
+        default=None,
+        title="Name",
+        description="Full name of the article."
     )
-    is_part_of: JsonLDEntity | None = Field(
-        default=None, alias="isPartOf", title="Part Of",
+    is_part_of: JsonLDWork | None = Field(
+        default=None,
+        alias="isPartOf",
+        title="Part Of",
         description="Publication or series containing the article.",
     )
     in_language: NonEmptyString | None = Field(
-        default=None, alias="inLanguage", title="Language",
+        default=None,
+        alias="inLanguage",
+        title="Language",
         description="Language of the article.",
     )
     headline: NonEmptyString | None = Field(
-        default=None, title="Headline", description="Headline of the article."
+        default=None,
+        title="Headline",
+        description="Headline of the article."
     )
     description: NonEmptyString | None = Field(
-        default=None, title="Description", description="Brief summary of the article."
+        default=None,
+        title="Description",
+        description="Brief summary of the article."
     )
-    author: JsonLDEntity | list[JsonLDEntity] | None = Field(
-        default=None, title="Authors", description="People or organizations who authored the article."
+    author: JsonLDAgent | list[JsonLDAgent] | None = Field(
+        default=None,
+        title="Authors",
+        description="People or organizations who authored the article."
     )
     date_created: JsonLDDate | None = Field(
-        default=None, alias="dateCreated", title="Creation Date",
+        default=None,
+        alias="dateCreated",
+        title="Creation Date",
         description="ISO 8601 date or datetime when the article was created.",
     )
     date_modified: JsonLDDate | None = Field(
-        default=None, alias="dateModified", title="Modification Date",
+        default=None,
+        alias="dateModified",
+        title="Modification Date",
         description="ISO 8601 date or datetime when the article was modified.",
     )
     date_published: JsonLDDate | None = Field(
-        default=None, alias="datePublished", title="Publication Date",
+        default=None,
+        alias="datePublished",
+        title="Publication Date",
         description="ISO 8601 date or datetime when the article was published.",
     )
     article_section: NonEmptyString | list[NonEmptyString] | None = Field(
-        default=None, alias="articleSection", title="Article Sections",
+        default=None,
+        alias="articleSection",
+        title="Article Sections",
         description="Sections to which the article belongs.",
     )
-    about: JsonLDEntity | list[JsonLDEntity] | None = Field(
-        default=None, title="Topics", description="Topics the article is about."
+    about: (
+        JsonLDSoftwareApplication
+        | JsonLDThing
+        | list[JsonLDSoftwareApplication | JsonLDThing]
+        | None
+    ) = Field(
+        default=None,
+        title="Topics",
+        description="Topics the article is about."
     )
-    mentions: JsonLDEntity | list[JsonLDEntity] | None = Field(
-        default=None, title="Mentions", description="Entities mentioned in the article."
+    mentions: (
+        JsonLDSoftwareApplication
+        | JsonLDThing
+        | list[JsonLDSoftwareApplication | JsonLDThing]
+        | None
+    ) = Field(
+        default=None,
+        title="Mentions",
+        description="Entities mentioned in the article."
     )
-    same_as: NonEmptyURL | list[NonEmptyURL] | None = Field(
-        default=None, alias="sameAs", title="Same As",
+    same_as: HttpUrl | list[HttpUrl] | None = Field(
+        default=None,
+        alias="sameAs",
+        title="Same As",
         description="URLs identifying the same article or entity.",
     )
-    publisher: JsonLDEntity | None = Field(
-        default=None, title="Publisher",
+    publisher: JsonLDAgent | None = Field(
+        default=None,
+        title="Publisher",
         description="Person or organization publishing the article.",
     )
 
@@ -295,11 +373,14 @@ def unknown_json_ld_fields(
     }
     nested_fields = {
         JsonLD: {
-            "image": JsonLDImage, "is_part_of": JsonLDEntity, "author": JsonLDEntity,
-            "about": JsonLDEntity, "mentions": JsonLDEntity,
-            "publisher": JsonLDEntity,
+            "image": JsonLDImage,
+            "is_part_of": JsonLDWork,
+            "author": JsonLDAgent,
+            "about": JsonLDSoftwareApplication,
+            "mentions": JsonLDSoftwareApplication,
+            "publisher": JsonLDAgent,
         },
-        JsonLDEntity: {"logo": JsonLDImage},
+        JsonLDAgent: {"logo": JsonLDImage},
     }
     paths = []
     for key, value in data.items():

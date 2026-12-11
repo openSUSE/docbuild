@@ -28,7 +28,12 @@ from typing import Any
 from pydantic import BaseModel, ValidationError
 
 from docbuild.models.deliverable import Deliverable
-from docbuild.models.json_ld import JsonLD, JsonLDEntity, unknown_json_ld_fields
+from docbuild.models.json_ld import (
+    JsonLD,
+    JsonLDSoftwareApplication,
+    JsonLDThing,
+    unknown_json_ld_fields,
+)
 from docbuild.models.language import LanguageCode
 
 log = logging.getLogger(__name__)
@@ -204,12 +209,36 @@ def _prebuilt_projection(data: dict[str, Any]) -> JsonLD:
     for name in names:
         value = data.get(name)
         if isinstance(value, dict):
-            fields[name] = _valid_fields(JsonLDEntity, value, ("name", "software_version"))
+            entity_model = (
+                JsonLDSoftwareApplication
+                if "softwareVersion" in value or "software_version" in value
+                else JsonLDThing
+            )
+            entity_fields = (
+                ("name", "software_version")
+                if entity_model is JsonLDSoftwareApplication
+                else ("name",)
+            )
+            fields[name] = _valid_fields(
+                entity_model, value, entity_fields
+            )
         elif isinstance(value, list):
-            fields[name] = [
-                _valid_fields(JsonLDEntity, item, ("name", "software_version"))
-                for item in value if isinstance(item, dict)
-            ]
+            entities = []
+            for item in value:
+                if not isinstance(item, dict):
+                    continue
+                entity_model = (
+                    JsonLDSoftwareApplication
+                    if "softwareVersion" in item or "software_version" in item
+                    else JsonLDThing
+                )
+                entity_fields = (
+                    ("name", "software_version")
+                    if entity_model is JsonLDSoftwareApplication
+                    else ("name",)
+                )
+                entities.append(_valid_fields(entity_model, item, entity_fields))
+            fields[name] = entities
     return JsonLD.model_validate(fields)
 
 
