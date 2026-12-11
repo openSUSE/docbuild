@@ -14,12 +14,18 @@ Functions
 
 .. autoapisummary::
 
+   docbuild.utils.shell.subprocess_env
    docbuild.utils.shell.run_command
    docbuild.utils.shell.execute_git_command
 
 
 Module Contents
 ---------------
+
+.. py:function:: subprocess_env(env: dict[str, str] | None = None) -> dict[str, str]
+
+   Keep SMTP credentials in the parent process when invoking external tools.
+
 
 .. py:function:: run_command(args: collections.abc.Sequence[str], *, cwd: pathlib.Path | None = None, env: dict[str, str] | None = None) -> subprocess.CompletedProcess
    :async:

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Creating ZIP Archives &#8212; Docbuild Documentation 0.32.0</title>
+    <title>Creating ZIP Archives &#8212; Docbuild Documentation 0.33.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=4440c9c5"></script>
+    <script src="../_static/documentation_options.js?v=3595839c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -52,7 +52,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://opensuse.github.io/docbuild/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.32.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.33.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             false;
         </script>
@@ -65,7 +65,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.32.0" />
+  <meta name="docsearch:version" content="0.33.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -539,14 +539,23 @@ See <a class="reference internal" href="build.html#build-deliverables"><span cla
 </div>
 </div>
 <p>You cannot use doctypes and <code class="docutils literal notranslate"><span class="pre">--all</span></code> together.</p>
+<p>The command creates several archives at the same time.
+The <code class="docutils literal notranslate"><span class="pre">max_workers</span></code> setting of the app config sets the limit.
+You can change it with the global <code class="docutils literal notranslate"><span class="pre">--workers</span></code> option:</p>
+<div class="literal-block-wrapper docutils container" id="id3">
+<div class="code-block-caption"><span class="caption-text">Create up to four ZIP archives at the same time</span><a class="headerlink" href="#id3" title="Link to this code">#</a></div>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>docbuild<span class="w"> </span>--workers<span class="w"> </span><span class="m">4</span><span class="w"> </span>build<span class="w"> </span>zip<span class="w"> </span>--all
+</pre></div>
+</div>
+</div>
 </section>
 <section id="what-the-archive-contains">
 <h2>What the archive contains<a class="headerlink" href="#what-the-archive-contains" title="Link to this heading">#</a></h2>
 <p>Each product, docset and language gets its own archive.
 The archive is stored in the docset directory, for example <code class="file docutils literal notranslate"><span class="pre">en-us/sles/16.0/sles-16.0-en-us.zip</span></code>.
 It contains one root folder with the HTML, single-HTML and PDF output:</p>
-<div class="literal-block-wrapper docutils container" id="id3">
-<div class="code-block-caption"><span class="caption-text">Structure of <code class="file docutils literal notranslate"><span class="pre">sles-16.0-en-us.zip</span></code></span><a class="headerlink" href="#id3" title="Link to this code">#</a></div>
+<div class="literal-block-wrapper docutils container" id="id4">
+<div class="code-block-caption"><span class="caption-text">Structure of <code class="file docutils literal notranslate"><span class="pre">sles-16.0-en-us.zip</span></code></span><a class="headerlink" href="#id4" title="Link to this code">#</a></div>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>sles-16.0-en-us/
 ├── html/
 ├── single-html/
@@ -569,12 +578,16 @@ A broken symlink or a symlink loop stops the command with an error.</p>
 A symlink that points outside also stops the command with an error.
 This way, the archive cannot contain other files of the host by mistake.
 If your build output links to files outside on purpose, add them with <code class="docutils literal notranslate"><span class="pre">--follow-external-links</span></code>:</p>
-<div class="literal-block-wrapper docutils container" id="id4">
-<div class="code-block-caption"><span class="caption-text">Create the ZIP archive and follow symlinks to outside files</span><a class="headerlink" href="#id4" title="Link to this code">#</a></div>
+<div class="literal-block-wrapper docutils container" id="id5">
+<div class="code-block-caption"><span class="caption-text">Create the ZIP archive and follow symlinks to outside files</span><a class="headerlink" href="#id5" title="Link to this code">#</a></div>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>docbuild<span class="w"> </span>build<span class="w"> </span>zip<span class="w"> </span>--follow-external-links<span class="w"> </span>sles/16.0/en-us
 </pre></div>
 </div>
 </div>
+<p>The archives do not depend on each other.
+If one archive fails, for example because of a broken symlink, the command still creates the other archives.
+At the end, it lists all errors and exits with an error.
+An older archive of the failed docset is kept.</p>
 </section>
 </section>
 

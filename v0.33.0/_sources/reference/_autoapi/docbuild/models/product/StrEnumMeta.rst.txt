@@ -1,0 +1,29 @@
+docbuild.models.product.StrEnumMeta
+===================================
+
+.. py:class:: docbuild.models.product.StrEnumMeta
+
+   Bases: :py:obj:`enum.EnumMeta`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.product.StrEnumMeta
+      :parts: 1
+
+
+   Custom metaclass for StrEnum to allow attribute-style access.
+
+
+   .. py:method:: __getitem__(name: str) -> object
+
+      Access enum members using attribute-style names with underscores.
+
+      Dashes in ``name`` are replaced with underscores first, so the
+      acronym can be used as well.
+
+      :param name: The member name or acronym, for example ``sle-ha``.
+      :return: The matching enum member.
+      :raises KeyError: If no member has this name.
+
+      >>> Product["sle-ha"]
+      <Product.sle_ha: 'SUSE Linux Enterprise High Availability'>
+
+

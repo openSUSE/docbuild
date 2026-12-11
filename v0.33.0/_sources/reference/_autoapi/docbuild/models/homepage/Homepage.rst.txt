@@ -1,0 +1,128 @@
+docbuild.models.homepage.Homepage
+=================================
+
+.. py:class:: docbuild.models.homepage.Homepage(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.homepage.Homepage
+      :parts: 1
+
+
+   The root model for homepage.json.
+
+   Create it with :meth:`from_portal` and write it with :meth:`save`.
+   In the JSON output, the fields use camelCase names, for example
+   ``productFamilies`` for :attr:`product_families`.
+
+   >>> homepage = Homepage(spotlight_text="New release")
+   >>> homepage.model_dump(by_alias=True)["spotlightText"]
+   'New release'
+   >>> Homepage(spotlight_text=1)
+   Traceback (most recent call last):
+   ...
+   pydantic_core._pydantic_core.ValidationError: 1 validation error for Homepage
+
+
+   .. py:attribute:: model_config
+
+      Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+
+
+   .. py:attribute:: product_families
+      :type:  list[ProductFamily]
+      :value: None
+
+
+      The product families, in the order of the portal config.
+
+
+
+   .. py:attribute:: products_list
+      :type:  list[ProductItem]
+      :value: None
+
+
+      The products, without the ``sbp``, ``trd`` and ``smart`` products.
+
+
+
+   .. py:attribute:: sbp_category_list
+      :type:  list[CategoryItem]
+      :value: None
+
+
+      The docsets of the ``sbp`` product (SUSE Best Practices).
+
+
+
+   .. py:attribute:: trd_partner_list
+      :type:  list[CategoryItem]
+      :value: None
+
+
+      The docsets of the ``trd`` product (Technical Reference Documentation).
+
+
+
+   .. py:attribute:: smart_doc_category_list
+      :type:  list[CategoryItem]
+      :value: None
+
+
+      The docsets of the ``smart`` product (Smart Docs).
+
+
+
+   .. py:attribute:: spotlight_text
+      :type:  str
+      :value: None
+
+
+      The text of the ``<spotlight>`` element, or an empty string.
+
+
+
+   .. py:attribute:: spotlight_link
+      :type:  str
+      :value: None
+
+
+      The link of the spotlight.
+
+      It is an empty string if the spotlight has no ``linkend`` attribute.
+
+
+
+   .. py:method:: from_portal(portal_config: docbuild.config.xml.portal.PortalConfig) -> Self
+      :classmethod:
+
+
+      Extract homepage data from the PortalConfig.
+
+      :param portal_config: The parsed portal config.
+      :return: A new homepage with all lists and the spotlight filled in.
+
+      >>> from lxml import etree
+      >>> xml = etree.fromstring(
+      ...     '<portal><productfamilies>'
+      ...     '<item xml:id="f.linux">Linux</item>'
+      ...     '</productfamilies></portal>'
+      ... )
+      >>> Homepage.from_portal(PortalConfig(source=xml)).product_families
+      [ProductFamily(name='Linux', rank='1', path='')]
+
+
+
+   .. py:method:: save(filepath: str | pathlib.Path) -> None
+
+      Serialize and save the model to a JSON file.
+
+      The JSON keys use the camelCase names, for example
+      ``productFamilies``. Missing parent directories are created, and an
+      existing file is replaced.
+
+      :param filepath: The path of the JSON file.
+
+

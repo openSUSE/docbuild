@@ -1,0 +1,13 @@
+docbuild.models.run.RunOutcome
+==============================
+
+.. py:class:: docbuild.models.run.RunOutcome
+
+   Bases: :py:obj:`enum.StrEnum`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.run.RunOutcome
+      :parts: 1
+
+
+   Overall outcome of an entire build run.
+

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Building Deliverables &#8212; Docbuild Documentation 0.32.0</title>
+    <title>Building Deliverables &#8212; Docbuild Documentation 0.33.0</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=4440c9c5"></script>
+    <script src="../_static/documentation_options.js?v=3595839c"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -52,7 +52,7 @@
     <script>
         DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://opensuse.github.io/docbuild/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.32.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.33.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             false;
         </script>
@@ -65,7 +65,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.32.0" />
+  <meta name="docsearch:version" content="0.33.0" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -513,6 +513,32 @@
 </div>
 </div>
 <p>The syntax is modeled in the <a class="reference internal" href="../reference/_autoapi/docbuild/models/doctype/Doctype.html#docbuild.models.doctype.Doctype" title="docbuild.models.doctype.Doctype"><code class="xref py py-class docutils literal notranslate"><span class="pre">Doctype</span></code></a> class.</p>
+<section id="build-failure-email">
+<h2>Build failure email<a class="headerlink" href="#build-failure-email" title="Link to this heading">#</a></h2>
+<p>Set the following in your environment TOML to notify product maintainers on a failed
+<strong class="command">docbuild build run</strong>.
+Each product’s <code class="code docutils literal notranslate"><span class="pre">&lt;maintainers&gt;&lt;contact&gt;</span></code> addresses receive one message for that
+product. Administrators receive one digest including failures without a product.</p>
+<div class="highlight-toml notranslate"><div class="highlight"><pre><span></span><span class="k">[general]</span>
+<span class="n">enable_mail</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+
+<span class="k">[mail]</span>
+<span class="n">admin_emails</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;docs-admin@example.org&quot;</span><span class="p">]</span>
+<span class="n">sender</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;docbuild@example.org&quot;</span>
+<span class="n">smtp_host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;smtp.example.org&quot;</span>
+<span class="n">smtp_port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">587</span>
+<span class="n">tls</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;starttls&quot;</span>
+<span class="n">timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span>
+</pre></div>
+</div>
+<p>TLS is required for all notification mail.
+STARTTLS (<code class="code docutils literal notranslate"><span class="pre">starttls</span></code>) commonly uses port 587.
+For implicit TLS, set <code class="code docutils literal notranslate"><span class="pre">tls</span> <span class="pre">=</span> <span class="pre">&quot;implicit&quot;</span></code> and configure the relay port, commonly 465.
+The timeout is in seconds.
+For authenticated delivery, supply both <span class="target" id="index-0"></span><code class="xref std std-envvar docutils literal notranslate"><span class="pre">DOCBUILD_SMTP_USERNAME</span></code> and
+<span class="target" id="index-1"></span><code class="xref std std-envvar docutils literal notranslate"><span class="pre">DOCBUILD_SMTP_PASSWORD</span></code> in the process environment.
+Omit both variables for an unauthenticated relay.</p>
+</section>
 </section>
 
 
@@ -553,6 +579,18 @@
                 <dialog id="pst-secondary-sidebar-modal" tabindex="-1"></dialog>
                 <div id="pst-secondary-sidebar" class="bd-sidebar-secondary bd-toc"><div class="sidebar-secondary-items sidebar-secondary__inner">
 
+
+  <div class="sidebar-secondary-item">
+<div
+    id="pst-page-navigation-heading-2"
+    class="page-toc tocsection onthispage">
+    <i class="fa-solid fa-list"></i> On this page
+  </div>
+  <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
+    <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#build-failure-email">Build failure email</a></li>
+</ul>
+  </nav></div>
 
   <div class="sidebar-secondary-item">
 

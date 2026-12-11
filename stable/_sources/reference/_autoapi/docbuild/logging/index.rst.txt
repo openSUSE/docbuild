@@ -15,6 +15,7 @@ Functions
 .. autoapisummary::
 
    docbuild.logging.safe_emit
+   docbuild.logging.active_log_path
    docbuild.logging.shutdown_logging
    docbuild.logging.register_background_thread
    docbuild.logging.resolve_class
@@ -31,6 +32,11 @@ Module Contents
 
    This happens if a background thread logs after ``sys.stdout`` or
    ``sys.stderr`` is closed.
+
+
+.. py:function:: active_log_path() -> pathlib.Path | None
+
+   Return the current run's file handler destination, when configured.
 
 
 .. py:function:: shutdown_logging() -> None

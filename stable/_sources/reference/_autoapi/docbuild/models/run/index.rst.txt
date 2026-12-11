@@ -1,0 +1,30 @@
+docbuild.models.run
+===================
+
+.. py:module:: docbuild.models.run
+
+.. autoapi-nested-parse::
+
+   Data models for build run state and outcome tracking.
+
+
+
+Classes
+-------
+
+.. toctree::
+   :hidden:
+
+   /reference/_autoapi/docbuild/models/run/DeliverableStatus
+   /reference/_autoapi/docbuild/models/run/RunOutcome
+   /reference/_autoapi/docbuild/models/run/DeliverableResult
+   /reference/_autoapi/docbuild/models/run/BuildRunState
+
+.. autoapisummary::
+
+   docbuild.models.run.DeliverableStatus
+   docbuild.models.run.RunOutcome
+   docbuild.models.run.DeliverableResult
+   docbuild.models.run.BuildRunState
+
+

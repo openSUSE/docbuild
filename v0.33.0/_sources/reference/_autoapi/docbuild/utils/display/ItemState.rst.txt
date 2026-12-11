@@ -1,0 +1,43 @@
+docbuild.utils.display.ItemState
+================================
+
+.. py:class:: docbuild.utils.display.ItemState
+
+   Bases: :py:obj:`enum.StrEnum`
+
+   .. autoapi-inheritance-diagram:: docbuild.utils.display.ItemState
+      :parts: 1
+
+
+   Final outcome of a single item, storing its Rich markup prefix.
+
+   Each value is a Rich style tag, followed by a symbol.
+   :func:`~docbuild.utils.display.format_status` closes the style tag.
+
+   >>> ItemState.SUCCEEDED.value
+   '[succeeded]✔'
+
+
+   .. py:attribute:: SUCCEEDED
+      :value: '[succeeded]✔'
+
+
+      The item finished without an error.
+
+
+
+   .. py:attribute:: SKIPPED
+      :value: '[skipped]↷'
+
+
+      The item was skipped.
+
+
+
+   .. py:attribute:: FAILED
+      :value: '[failed]✘'
+
+
+      The item failed.
+
+

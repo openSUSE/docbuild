@@ -1,0 +1,85 @@
+docbuild.utils.display
+======================
+
+.. py:module:: docbuild.utils.display
+
+.. autoapi-nested-parse::
+
+   Reusable Live UI components for DocBuild.
+
+   The :class:`~docbuild.utils.display.LiveProgressManager` shows one progress
+   bar for each stage of a command. Each stage is a
+   :class:`~docbuild.utils.display.Stage`. It counts the outcome of each
+   :class:`~docbuild.utils.display.Item` as an
+   :class:`~docbuild.utils.display.ItemState`.
+   Use :func:`~docbuild.utils.display.get_live_manager` to get the active
+   manager.
+
+
+
+Classes
+-------
+
+.. toctree::
+   :hidden:
+
+   /reference/_autoapi/docbuild/utils/display/ItemState
+   /reference/_autoapi/docbuild/utils/display/MofNColumn
+   /reference/_autoapi/docbuild/utils/display/StageProgress
+   /reference/_autoapi/docbuild/utils/display/Item
+   /reference/_autoapi/docbuild/utils/display/Stage
+   /reference/_autoapi/docbuild/utils/display/LiveProgressManager
+
+.. autoapisummary::
+
+   docbuild.utils.display.ItemState
+   docbuild.utils.display.MofNColumn
+   docbuild.utils.display.StageProgress
+   docbuild.utils.display.Item
+   docbuild.utils.display.Stage
+   docbuild.utils.display.LiveProgressManager
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.utils.display.get_live_manager
+   docbuild.utils.display.format_status
+
+
+Module Contents
+---------------
+
+.. py:function:: get_live_manager() -> LiveProgressManager | None
+
+   Get the active live progress manager.
+
+   :return: The :class:`~docbuild.utils.display.LiveProgressManager` that
+       is entered at the moment, or ``None`` if no manager is active.
+
+   >>> get_live_manager() is None
+   True
+   >>> with LiveProgressManager(disable=True) as manager:
+   ...     get_live_manager() is manager
+   True
+
+
+.. py:function:: format_status(counts: collections.Counter[ItemState]) -> str
+
+   Render outcome counts with fixed-width numbers to avoid jitter.
+
+   Each count is right-aligned in three characters, so the status keeps
+   its width while the numbers grow.
+
+   :param counts: The number of items for each
+       :class:`~docbuild.utils.display.ItemState`.
+       A missing state counts as zero.
+   :return: The Rich markup with one entry for each state, separated
+       by ``|``.
+
+   >>> format_status(Counter({ItemState.SUCCEEDED: 12, ItemState.FAILED: 1}))
+   '[succeeded]✔  12[/]| [skipped]↷   0[/]| [failed]✘   1[/]'
+
+

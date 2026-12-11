@@ -1,0 +1,179 @@
+docbuild.config.xml.xinclude
+============================
+
+.. py:module:: docbuild.config.xml.xinclude
+
+.. autoapi-nested-parse::
+
+   Resolve XInclude and preserve source file metadata on inserted nodes.
+
+   Any XInclude element is replaced with the content of the included file,
+   and the included nodes are tagged with an ``xml:base`` attribute containing
+   the path to the included file relative to the root config file.
+
+   This allows to identify the source file for any node in the final merged XML tree, which is essential for validation.
+
+   Use :func:`~docbuild.config.xml.xinclude.parse_xml_with_xinclude_base` to
+   parse XML files with XInclude support:
+
+   .. code:: python
+
+       tree = await await asyncio.to_thread(parse_xml_with_xinclude_base,
+                                            "path/to/portal.xml")
+       # Nodes from included files are tagged with xml:base
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   docbuild.config.xml.xinclude.XML_BASE_ATTR
+   docbuild.config.xml.xinclude.XINCLUDE_TAG
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.config.xml.xinclude.as_relative_posix
+   docbuild.config.xml.xinclude.xpointer_to_xpath
+   docbuild.config.xml.xinclude.mark_source
+   docbuild.config.xml.xinclude.replace_include_with_nodes
+   docbuild.config.xml.xinclude.resolve_includes
+   docbuild.config.xml.xinclude.parse_xml_with_xinclude_base
+
+
+Module Contents
+---------------
+
+.. py:data:: XML_BASE_ATTR
+   :value: '{http://www.w3.org/XML/1998/namespace}base'
+
+
+   The fully qualified name of the ``xml:base`` attribute in Clark notation.
+
+
+.. py:data:: XINCLUDE_TAG
+   :value: '{http://www.w3.org/2001/XInclude}include'
+
+
+   The fully qualified name of the ``xi:include`` element in Clark notation.
+
+
+.. py:function:: as_relative_posix(path: pathlib.Path, root_dir: pathlib.Path) -> str
+
+   Return ``path`` relative to ``root_dir`` when possible.
+
+   Both paths are resolved first, so symlinks and ``..`` parts do not
+   matter.
+
+   :param path: The path to convert, for example of an included file.
+   :param root_dir: The directory that the result is relative to, usually
+       the directory of the root config file.
+   :return: The relative path in POSIX form, or the absolute resolved path
+       in POSIX form if ``path`` is outside of ``root_dir``.
+
+   >>> as_relative_posix(Path("/srv/portal/products/sles.xml"), Path("/srv/portal"))
+   'products/sles.xml'
+   >>> as_relative_posix(Path("/opt/other.xml"), Path("/srv/portal"))
+   '/opt/other.xml'
+
+
+.. py:function:: xpointer_to_xpath(xpointer: str) -> str | None
+
+   Extract XPath from ``xpointer(...)`` expressions.
+
+   Only the ``xpointer(...)`` scheme is supported. Other XPointer forms,
+   for example ``element(/1/2)``, are not.
+
+   :param xpointer: The value of the ``xpointer`` attribute of an
+       ``xi:include`` element.
+   :return: The XPath expression inside ``xpointer(...)``, or ``None`` if
+       the value uses another form.
+
+   >>> xpointer_to_xpath("xpointer(/*/*)")
+   '/*/*'
+   >>> xpointer_to_xpath("element(/1/2)") is None
+   True
+
+
+.. py:function:: mark_source(nodes: list[lxml.etree._Element], source: str) -> list[lxml.etree._Element]
+
+   Copy selected nodes and set their ``xml:base`` attribute.
+
+   :param nodes: The elements to copy.
+   :param source: The value for ``xml:base``, usually the path of the
+       included file relative to the root config file.
+   :return: Deep copies of ``nodes``, in the same order, with ``xml:base``
+       set to ``source``. The original nodes are not changed.
+
+   >>> node = etree.fromstring("<product/>")
+   >>> copy = mark_source([node], "products/sles.xml")[0]
+   >>> copy.get(XML_BASE_ATTR)
+   'products/sles.xml'
+   >>> node.get(XML_BASE_ATTR) is None
+   True
+
+
+.. py:function:: replace_include_with_nodes(include: lxml.etree._Element, nodes: list[lxml.etree._Element]) -> None
+
+   Replace one ``xi:include`` element with one or more resolved nodes.
+
+   The nodes are inserted at the position of ``include``, in the given
+   order. The text after ``include`` (its tail) is kept after the last
+   node. If ``include`` is the root element, the single node becomes the
+   new root of the tree.
+
+   :param include: The ``xi:include`` element to replace.
+   :param nodes: The elements that take the place of ``include``.
+   :raises ValueError: If ``include`` is the root element and ``nodes``
+       does not hold exactly one element.
+
+   >>> root = etree.fromstring(
+   ...     '<portal xmlns:xi="http://www.w3.org/2001/XInclude">'
+   ...     '<xi:include href="sles.xml"/></portal>'
+   ... )
+   >>> replace_include_with_nodes(root[0], [etree.Element("product")])
+   >>> etree.tostring(root)
+   b'<portal xmlns:xi="http://www.w3.org/2001/XInclude"><product/></portal>'
+
+
+.. py:function:: resolve_includes(tree: lxml.etree._ElementTree, *, current_path: pathlib.Path, root_dir: pathlib.Path, active_stack: set[pathlib.Path]) -> None
+
+   Resolve all ``xi:include`` elements in ``tree`` recursively.
+
+   The tree is changed in place. Each included file is parsed, its own
+   ``xi:include`` elements are resolved first, and then its nodes replace
+   the ``xi:include`` element. An ``xpointer`` selects only some nodes of
+   the included file, otherwise its root element is used.
+
+   :param tree: The tree whose ``xi:include`` elements are resolved.
+   :param current_path: The path of the file that ``tree`` comes from.
+       A relative ``href`` is resolved against its directory.
+   :param root_dir: The directory of the root config file. The
+       ``xml:base`` values are relative to it.
+   :param active_stack: The files that are being resolved at the moment.
+       It is used to find recursive includes.
+   :raises ValueError: If an ``xi:include`` element has no ``href``, uses
+       a ``parse`` mode other than ``xml``, includes a file recursively,
+       has an unsupported ``xpointer``, or its ``xpointer`` selects no
+       elements.
+   :raises OSError: If an included file cannot be read.
+   :raises lxml.etree.XMLSyntaxError: If an included file is not
+       well-formed XML.
+
+
+.. py:function:: parse_xml_with_xinclude_base(filepath: pathlib.Path | str) -> lxml.etree._ElementTree
+
+   Parse XML and resolve XIncludes while preserving include source paths.
+
+   Nodes inserted from included files are stamped with ``xml:base`` so callers
+   can report the originating source file after include expansion.
+
+   :param filepath: Path to the root XML file.
+   :returns: Parsed and include-resolved XML tree.
+
+

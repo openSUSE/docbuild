@@ -27,6 +27,7 @@ Submodules
    /reference/_autoapi/docbuild/utils/merge/index
    /reference/_autoapi/docbuild/utils/paths/index
    /reference/_autoapi/docbuild/utils/pidlock/index
+   /reference/_autoapi/docbuild/utils/run_id/index
    /reference/_autoapi/docbuild/utils/shell/index
    /reference/_autoapi/docbuild/utils/sync/index
    /reference/_autoapi/docbuild/utils/sysdeps/index

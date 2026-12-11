@@ -1,0 +1,42 @@
+docbuild.utils.git
+==================
+
+.. py:module:: docbuild.utils.git
+
+.. autoapi-nested-parse::
+
+   Git helper function.
+
+
+
+Classes
+-------
+
+.. toctree::
+   :hidden:
+
+   /reference/_autoapi/docbuild/utils/git/ManagedGitRepo
+
+.. autoapisummary::
+
+   docbuild.utils.git.ManagedGitRepo
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.utils.git.get_head_commit
+
+
+Module Contents
+---------------
+
+.. py:function:: get_head_commit(repo_dir: pathlib.Path, gitconfig: pathlib.Path | None = None) -> str | None
+   :async:
+
+
+   Return the checked-out HEAD commit hash for a Git directory, or None on error.
+
+

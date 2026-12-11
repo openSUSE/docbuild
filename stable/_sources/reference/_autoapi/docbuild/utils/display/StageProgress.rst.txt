@@ -11,9 +11,15 @@ docbuild.utils.display.StageProgress
 
    Progress that renders the current item on a line below each stage.
 
+   The line is only shown when the ``item`` field of the task is not
+   empty.
+
 
    .. py:method:: get_renderables() -> collections.abc.Iterator[rich.console.RenderableType]
 
       Yield each stage row followed by its running items.
+
+      :yield: The table row of each task and, if the task has running
+          items, a dim line with their names.
 
 

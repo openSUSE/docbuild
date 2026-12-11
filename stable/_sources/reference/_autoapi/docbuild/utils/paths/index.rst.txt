@@ -38,7 +38,7 @@ Module Contents
 
        >>> files = (Path('/path/to/file1.xml'), Path('/another/path/to/file2.xml'))
        >>> calc_max_len(files)
-       30
+       12
 
 
 .. py:function:: mark_cache_dir(path: pathlib.Path | str) -> None

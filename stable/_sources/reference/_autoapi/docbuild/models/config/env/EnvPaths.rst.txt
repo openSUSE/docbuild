@@ -18,6 +18,15 @@ docbuild.models.config.env.EnvPaths
 
 
 
+   .. py:attribute:: llms_result_dir_dyn
+      :type:  str | None
+      :value: None
+
+
+      Dynamic template for the Markdown output directory under llmstxt_dir.
+
+
+
    .. py:attribute:: config_dir
       :type:  pathlib.Path
       :value: None

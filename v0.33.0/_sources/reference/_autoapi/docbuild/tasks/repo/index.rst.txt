@@ -1,0 +1,34 @@
+docbuild.tasks.repo
+===================
+
+.. py:module:: docbuild.tasks.repo
+
+.. autoapi-nested-parse::
+
+   Logic for repository management tasks.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.tasks.repo.clone_repositories
+
+
+Module Contents
+---------------
+
+.. py:function:: clone_repositories(main_portal_config: pathlib.Path, repo_dir: pathlib.Path, repos: tuple[str, ...]) -> int
+   :async:
+
+
+   Process the cloning of repositories.
+
+   :param main_portal_config: Path to the main portal config XML.
+   :param repo_dir: Path to the directory where bare repos should be stored.
+   :param repos: A tuple of repository selectors. If empty, all repos are used.
+   :return: An integer exit code (0 for success, 1 for failure).
+
+

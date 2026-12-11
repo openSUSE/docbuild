@@ -1,0 +1,54 @@
+docbuild.notifications
+======================
+
+.. py:module:: docbuild.notifications
+
+.. autoapi-nested-parse::
+
+   Collect details of failed build operations and deliver product and admin digests.
+
+
+
+Classes
+-------
+
+.. toctree::
+   :hidden:
+
+   /reference/_autoapi/docbuild/notifications/Failure
+   /reference/_autoapi/docbuild/notifications/BuildNotifications
+
+.. autoapisummary::
+
+   docbuild.notifications.Failure
+   docbuild.notifications.BuildNotifications
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.notifications.record_failure
+   docbuild.notifications.send_message
+   docbuild.notifications.notify
+
+
+Module Contents
+---------------
+
+.. py:function:: record_failure(stage: str, error: object, deliverable: docbuild.models.deliverable.Deliverable | None = None, fmt: str | None = None, *, worktree: pathlib.Path | None = None) -> None
+
+   Keep a short diagnostic only while a mail-enabled build is running.
+
+
+.. py:function:: send_message(config: docbuild.models.config.env.EnvMail, message: email.message.EmailMessage) -> None
+
+   Deliver one digest through the configured relay.
+
+
+.. py:function:: notify(config: docbuild.models.config.env.EnvMail, environment: str, failures: list[Failure]) -> None
+
+   Send each product's failures to its contacts and all failures to admins.
+
+

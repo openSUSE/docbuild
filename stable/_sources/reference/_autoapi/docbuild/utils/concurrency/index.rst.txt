@@ -71,8 +71,10 @@ Module Contents
    Once input processing finishes, one :data:`SENTINEL` is added for each
    worker so that every worker can detect the end of the input stream.
 
-   Sentinel insertion uses :meth:`asyncio.Queue.put_nowait` during cleanup
-   so that the producer does not block indefinitely if the queue is full.
+   If the queue is full, the producer waits for a free place for each
+   sentinel, because the workers still read from the queue.
+   If the input fails or the producer is cancelled, no sentinel is added.
+   The task group in :func:`run_all` then cancels the workers.
 
    :param items: Iterable or asynchronous iterable containing the items
        to process.
@@ -93,9 +95,12 @@ Module Contents
    is cancelled.
 
    Exceptions raised by ``worker_fn`` are wrapped in
-   :class:`TaskFailedError` and placed into the result queue when possible.
+   :class:`TaskFailedError` and placed into the result queue.
    This allows the remaining items to continue processing instead of
    terminating the complete pipeline because of one failed item.
+
+   If the result queue is full, the worker waits for a free place, so no
+   result and no error is lost.
 
    :param worker_fn: Asynchronous callable used to process each input item.
    :param input_queue: Queue from which items are consumed.
@@ -113,6 +118,11 @@ Module Contents
    their lifecycle using :class:`asyncio.TaskGroup`. Once all producer and
    worker tasks have completed, a :data:`SENTINEL` is placed in the result
    queue to signal the consumer that no further results will be produced.
+   This also happens if a task fails, so the consumer does not wait forever.
+
+   If the result queue is full, it waits for a free place for the sentinel.
+   If the task is cancelled, it adds no sentinel, because the consumer
+   cancels it only when it stops reading the result queue.
 
    :param items: Iterable or asynchronous iterable containing the items
        to process.
@@ -146,7 +156,8 @@ Module Contents
 
    The number of concurrently running workers is controlled by ``limit``.
    Input and result queues are bounded to prevent an unbounded number of
-   items from accumulating in memory.
+   items from accumulating in memory. Each queue holds at most
+   ``limit * 5`` items.
 
    The function is suitable for I/O-bound workloads where workers spend
    significant time awaiting external resources. For CPU-bound work,
@@ -169,18 +180,22 @@ Module Contents
    :param worker_kwargs: Additional keyword arguments passed to
        ``worker_fn`` for every item.
    :raises ValueError: If ``limit`` is less than 1.
+   :raises ExceptionGroup: If iterating over ``items`` raises an exception.
+       It is raised after the results that were already produced.
    :yields: Successful results in completion order. Failed items are
        yielded as :class:`TaskFailedError` instances instead of their
        original exceptions being raised.
 
    Example:
+       >>> async def collect(worker_fn):
+       ...     results = []
+       ...     async for result in run_parallel(range(3), worker_fn, limit=2):
+       ...         results.append(result)
+       ...     return results
        >>> async def double(value: int) -> int:
        ...     return value * 2
-       >>> async for result in run_parallel(range(3), double, limit=2):
-       ...     print(result)
-       0
-       2
-       4
+       >>> sorted(asyncio.run(collect(double)))
+       [0, 2, 4]
 
    A failed item is returned as a :class:`TaskFailedError`:
 
@@ -188,15 +203,11 @@ Module Contents
        ...     if value == 2:
        ...         raise ValueError("invalid value")
        ...     return value * 2
-       >>> async for result in run_parallel(range(3), process, limit=2):
-       ...     if isinstance(result, TaskFailedError):
-       ...         print(result.item)
-       ...     else:
-       ...         print(result)
-       0
-       2
-       1
-       4
+       >>> results = asyncio.run(collect(process))
+       >>> sorted(result for result in results if not isinstance(result, TaskFailedError))
+       [0, 2]
+       >>> [result.item for result in results if isinstance(result, TaskFailedError)]
+       [2]
 
 
 
