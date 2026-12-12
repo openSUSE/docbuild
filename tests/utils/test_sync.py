@@ -591,9 +591,10 @@ async def test_progress_unsupported_rsync(monkeypatch):
 @pytest.mark.parametrize("phase", ["authentication", "transfer", "rejected"])
 def test_live_rsync_terminal_interrupt(tmp_path, monkeypatch, phase):
     import os
+    import subprocess
     import sys
 
-    pexpect = pytest.importorskip("pexpect")
+    pytest.importorskip("pexpect")
     # Emulate SSH's ambiguous exit 255 on both SIGINT and denied credentials.
     executable = tmp_path / "rsync"
     executable.write_text(
@@ -613,28 +614,6 @@ sys.exit(255)
     executable.chmod(0o700)
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     monkeypatch.setenv("TEST_PHASE", phase)
-    driver = """import asyncio, click, os
-from docbuild.utils.sync import rsync
-@click.command()
-def publish():
-    result = asyncio.run(rsync("src", "host:/dest", on_progress=lambda n: print(f"{n}%", flush=True)))
-    raise SystemExit(result.returncode)
-try:
-    publish()
-finally:
-    print("foreground restored", os.tcgetpgrp(0) == os.getpgrp(), flush=True)
-"""
-    child = pexpect.spawn(sys.executable, ["-c", driver], encoding="utf8", timeout=5)
-    try:
-        child.expect_exact("42%" if phase == "transfer" else "Password: ")
-        if phase == "rejected":
-            child.sendline("invalid")
-        else:
-            child.sendcontrol("c")
-            child.expect_exact("Aborted!")
-        child.expect_exact("foreground restored True")
-        child.expect(pexpect.EOF)
-        assert child.getecho()
-    finally:
-        child.close()
-    assert child.exitstatus == (255 if phase == "rejected" else 1)
+    # Run forkpty() outside the multithreaded pytest process.
+    helper = Path(__file__).with_name("rsync_pty.py")
+    subprocess.run([sys.executable, str(helper), phase], check=True, timeout=30)
