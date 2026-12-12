@@ -13,6 +13,22 @@ The :command:`docbuild build run` subcommand is used to build deliverables from 
 The syntax is modeled in the :class:`~docbuild.models.doctype.Doctype` class.
 
 
+Skipping LLMS generation
+-------------------------
+
+Use ``-l`` or ``--skip-llms`` to skip generating Markdown files and
+:file:`llms.txt` for the current build.
+
+.. code-block:: console
+
+   $ docbuild build run --skip-llms sles/16.1/en-us
+
+The option leaves the ``build.build_llmstxt`` setting unchanged.
+Without this option, |project| uses the configured value.
+
+See :doc:`create-llms` for details about generating Markdown files.
+
+
 Build failure email
 -------------------
 

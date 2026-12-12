@@ -101,3 +101,6 @@ Do the following:
 
    Run the command again after each new build to update the Markdown files.
    If you enable ``build.build_llmstxt`` for your normal builds, the Markdown files are generated during the build and you do not need this command.
+   To skip generation for a single build, use
+   :command:`docbuild build run --skip-llms` or its short form
+   :command:`docbuild build run -l`.
