@@ -554,3 +554,87 @@ def test_rsync_options_recursive(options: RsyncOptions) -> None:
     """Pass -r exactly once, also after the extra arguments are replaced."""
     changed = replace(options, extra_args=["--bwlimit=1000"])
     assert changed.to_args().count("-r") == 1
+
+
+def test_progress_records_across_chunks():
+    from docbuild.utils.sync import _RsyncProgress
+
+    values = []
+    parser = _RsyncProgress(values.append)
+    for chunk in (
+        b"file 16%\n\r      1,024  1",
+        b"6%   1.01kB/s    0:00:0",
+        b"1\r      2,048  32%   1.01kB/s    0:00:02\r",
+        b"bad 99%\r 1 999% 1B/s 0:00:00\n",
+    ):
+        parser.feed(chunk)
+    parser.feed(b"\r , 55% ,.B/s 0:99:99\r1 42% 1B/s 0:00:01suffix\n")
+    parser.feed(b"10 100% 1B/s 0:00:00 (xfr#1, to-chk=0/1)")
+    parser.finish()
+    assert values == [16, 32, 100]
+
+
+async def test_progress_unsupported_rsync(monkeypatch):
+    run = AsyncMock(side_effect=[CompletedProcess([], 1), CompletedProcess([], 23)])
+    monkeypatch.setattr(sync_mod, "run_command", run)
+    result = await rsync(
+        "source", "host:/docs", on_progress=lambda percent: pytest.fail()
+    )
+    assert result.returncode == 23
+    assert run.await_count == 2
+    command = run.await_args.args[0]
+    assert command[-2:] == ["source", "host:/docs"]
+    assert "--info=progress2" not in command
+    assert callable(run.await_args.kwargs["on_stdout"])
+
+
+@pytest.mark.parametrize("phase", ["authentication", "transfer", "rejected"])
+def test_live_rsync_terminal_interrupt(tmp_path, monkeypatch, phase):
+    import os
+    import sys
+
+    pexpect = pytest.importorskip("pexpect")
+    # Emulate SSH's ambiguous exit 255 on both SIGINT and denied credentials.
+    executable = tmp_path / "rsync"
+    executable.write_text(
+        f"#!{sys.executable}\n"
+        """import getpass, os, signal, sys, time
+if "--version" in sys.argv:
+    sys.exit(0)
+signal.signal(signal.SIGINT, lambda *_: sys.exit(255))
+if os.environ["TEST_PHASE"] == "transfer":
+    print("\\r 12 42% 1B/s 0:00:02\\r", end="", flush=True)
+    time.sleep(10)
+else:
+    getpass.getpass("Password: ")
+sys.exit(255)
+"""
+    )
+    executable.chmod(0o700)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    monkeypatch.setenv("TEST_PHASE", phase)
+    driver = """import asyncio, click, os
+from docbuild.utils.sync import rsync
+@click.command()
+def publish():
+    result = asyncio.run(rsync("src", "host:/dest", on_progress=lambda n: print(f"{n}%", flush=True)))
+    raise SystemExit(result.returncode)
+try:
+    publish()
+finally:
+    print("foreground restored", os.tcgetpgrp(0) == os.getpgrp(), flush=True)
+"""
+    child = pexpect.spawn(sys.executable, ["-c", driver], encoding="utf8", timeout=5)
+    try:
+        child.expect_exact("42%" if phase == "transfer" else "Password: ")
+        if phase == "rejected":
+            child.sendline("invalid")
+        else:
+            child.sendcontrol("c")
+            child.expect_exact("Aborted!")
+        child.expect_exact("foreground restored True")
+        child.expect(pexpect.EOF)
+        assert child.getecho()
+    finally:
+        child.close()
+    assert child.exitstatus == (255 if phase == "rejected" else 1)

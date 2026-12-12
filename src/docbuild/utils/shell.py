@@ -1,11 +1,14 @@
 """Shell command utilities."""
 
 import asyncio
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager, suppress
 import logging
 import os
 from pathlib import Path
+import signal
 from subprocess import CompletedProcess
+import termios
 
 from ..constants import GIT_CONFIG_FILENAME, GITLOGGER_NAME
 
@@ -19,17 +22,53 @@ def subprocess_env(env: dict[str, str] | None = None) -> dict[str, str]:
     return {key: value for key, value in source.items() if key not in mail_keys}
 
 
+@contextmanager
+def _foreground_group(group: int) -> Iterator[None]:
+    """Let SSH read the controlling terminal, restoring ownership and echo on exit."""
+    try:
+        tty = os.open("/dev/tty", os.O_RDWR)
+    except OSError:
+        yield
+        return
+    try:
+        parent = os.getpgrp()
+        if os.tcgetpgrp(tty) != parent:
+            yield
+            return
+        settings = termios.tcgetattr(tty)
+        try:
+            os.tcsetpgrp(tty, group)
+            # A fast reader may have received SIGTTIN before the handoff.
+            with suppress(ProcessLookupError):
+                os.killpg(group, signal.SIGCONT)
+        except ProcessLookupError:
+            pass
+        try:
+            yield
+        finally:
+            mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTTOU})
+            try:
+                os.tcsetpgrp(tty, parent)
+                termios.tcsetattr(tty, termios.TCSANOW, settings)
+            finally:
+                signal.pthread_sigmask(signal.SIG_SETMASK, mask)
+    finally:
+        os.close(tty)
+
+
 async def run_command(
     args: Sequence[str],
     *,
     cwd: Path | None = None,
     env: dict[str, str] | None = None,
+    on_stdout: Callable[[bytes], None] | None = None,
 ) -> CompletedProcess:
     """Run an external command and capture its output.
 
     :param args: The command and its arguments separated as tuple elements.
     :param cwd: The working directory for the command.
     :param env: A dictionary of environment variables for the new process.
+    :param on_stdout: Optional callback receiving raw stdout chunks during execution.
     :return: a :class:`~subprocess.CompletedProcess` object.
     :raises FileNotFoundError: if the command is not found.
     """
@@ -42,9 +81,45 @@ async def run_command(
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         env=subprocess_env(env),
+        **({"process_group": 0} if on_stdout is not None else {}),
     )
     # 2. Wait for the process to finish
-    bstdout, bstderr = await process.communicate()
+    if on_stdout is None:
+        bstdout, bstderr = await process.communicate()
+    else:
+        assert process.stdout is not None and process.stderr is not None
+        output = bytearray()
+
+        async def read_stdout(reader: asyncio.StreamReader) -> None:
+            while chunk := await reader.read(65536):
+                output.extend(chunk)
+                on_stdout(chunk)
+
+        readers = [
+            asyncio.create_task(read_stdout(process.stdout)),
+            asyncio.create_task(process.stderr.read()),
+        ]
+        try:
+            with _foreground_group(process.pid):
+                _, bstderr = await asyncio.gather(*readers)
+                await process.wait()
+        except BaseException:
+            for reader in readers:
+                reader.cancel()
+            await asyncio.gather(*readers, return_exceptions=True)
+            with suppress(ProcessLookupError):
+                os.killpg(process.pid, signal.SIGTERM)
+            try:
+                await asyncio.wait_for(process.communicate(), timeout=3)
+            except TimeoutError:
+                pass
+            finally:
+                # A descendant may survive TERM even after both pipes close.
+                with suppress(ProcessLookupError):
+                    os.killpg(process.pid, signal.SIGKILL)
+            await process.communicate()
+            raise
+        bstdout = output
 
     # 3. Decode and return the result
     return CompletedProcess(

@@ -134,7 +134,7 @@ def test_publish_progress(tmp_path, monkeypatch, flags, returncode, request):
 
     manager = None
 
-    async def rsync(source, dest, *, content_only, options):
+    async def rsync(source, dest, *, content_only, options, on_progress=None):
         nonlocal manager
         if options.files_from is None:
             return Mock(returncode=0)  # Local staging
@@ -145,14 +145,18 @@ def test_publish_progress(tmp_path, monkeypatch, flags, returncode, request):
         assert options.files_from.read_text() == "robots.txt\n"
         if flags == ["-L"]:
             # A child writes its prompt directly to the terminal while Rich is live.
-            process = await asyncio.create_subprocess_exec(
-                sys.executable,
-                "-c",
-                "import time; print('Password?', end='', flush=True); time.sleep(0.75)",
-                stdout=stream,
-            )
-            assert await asyncio.wait_for(process.wait(), timeout=5) == 0
-            assert terminal.read_text().endswith("Password?")
+            for prompt in ("Continue connecting (yes/no)?", "Password?"):
+                process = await asyncio.create_subprocess_exec(
+                    sys.executable,
+                    "-c",
+                    "import sys,time; print(sys.argv[1], end='', flush=True); time.sleep(0.5)",
+                    prompt,
+                    stdout=stream,
+                )
+                assert await asyncio.wait_for(process.wait(), timeout=5) == 0
+                assert terminal.read_text().endswith(prompt)
+            on_progress(37)
+            assert "37%  localhost:/docs" in terminal.read_text()
         return Mock(returncode=returncode, stderr="test transfer error")
 
     monkeypatch.setattr("docbuild.tasks.publish.rsync", rsync)

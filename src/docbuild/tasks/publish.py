@@ -149,8 +149,20 @@ async def publish_deliverables(
             stage_ctx as stage,
             stage.item(remote_dest) if stage else nullcontext() as item,
         ):
+
+            def show_progress(percent: int) -> None:
+                stage.rename_item(item, f"{percent}%  {remote_dest}")
+
             result = await rsync(
-                target_base_dir, remote_dest, content_only=True, options=opts
+                target_base_dir,
+                remote_dest,
+                content_only=True,
+                options=opts,
+                **(
+                    {"on_progress": show_progress}
+                    if manager and manager.enabled
+                    else {}
+                ),
             )
             if result.returncode == 0:
                 log.info("Successfully published documentation to %s", remote_dest)

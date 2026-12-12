@@ -157,7 +157,7 @@ def run(
 
     # 4. Perform remote rsync
     progress = LiveProgressManager(console=console, disable=not live)
-    # SSH writes prompts directly to the terminal. Render only on stage changes.
+    # SSH writes prompts directly to the terminal. Refresh on transfer events and stage changes.
     progress.live.auto_refresh = False
     with progress:
         ret = asyncio.run(

@@ -385,6 +385,11 @@ class LiveProgressManager:
         self.live = self._progress.live
 
     @property
+    def enabled(self) -> bool:
+        """Return whether this manager renders progress."""
+        return not self._progress.disable
+
+    @property
     def failed(self) -> bool:
         """Return True if any stage recorded a failure.
 
