@@ -5,6 +5,7 @@ See :ref:`concept-doctype-syntax`
 
 import asyncio
 from datetime import UTC, datetime
+import logging
 import math
 from pathlib import Path
 
@@ -24,6 +25,8 @@ from ..completion import complete_doctypes
 from ..console import console, console_err
 from ..context import DocBuildContext
 from .cmd_sitemap import generate_sitemap_with_progress
+
+log = logging.getLogger(__name__)
 
 CANCELLED_EXIT_CODE = 130
 
@@ -98,6 +101,10 @@ def finalize_run_state(run_state: BuildRunState, exit_code: int) -> None:
     help="Skip generating metadata (runs before build by default).",
 )
 @click.option(
+    "-l", "--skip-llms", is_flag=True, default=False, show_default=True,
+    help="Skip generating Markdown files and llms.txt.",
+)
+@click.option(
     "--sitemap/--no-sitemap", is_flag=True, default=True, show_default=True,
     help="Generate a sitemap.xml in the target root after building.",
 )
@@ -109,6 +116,7 @@ def run(  # noqa: C901
     doctypes: tuple[Doctype, ...],
     skip_repo_update: bool,
     skip_metadata: bool,
+    skip_llms: bool,
     sitemap: bool,
     live: bool,
 ) -> None:
@@ -120,6 +128,7 @@ def run(  # noqa: C901
     :param doctypes: Tuple of parsed Doctype specifications.
     :param skip_repo_update: If True, do not pull or update git remotes.
     :param skip_metadata: If True, bypass metadata generation phase.
+    :param skip_llms: If True, skip generating Markdown files and llms.txt.
     :param sitemap: If True, generate sitemap.xml after build.
     """  # noqa: D301
     ctx.ensure_object(DocBuildContext)
@@ -213,6 +222,10 @@ def run(  # noqa: C901
             build_skip_repo = True
 
         notifications.stage = "Build"
+
+        if skip_llms:
+            log.info("Skipped LLMS generation")
+
         return await build_process(
             main_portal_config=main_portal_config,
             repo_dir=repo_dir,
@@ -225,7 +238,7 @@ def run(  # noqa: C901
             daps_tmpls=daps_tmpls,
             skip_repo_update=build_skip_repo,
             rsync_options=env.rsync.to_options(),
-            build_llmstxt=env.build.build_llmstxt,
+            build_llmstxt=env.build.build_llmstxt and not skip_llms,
             llmstxt_dir=env.paths.llmstxt_dir,
             llms_result_dir_dyn=env.paths.llms_result_dir_dyn,
             llms_exclude=env.llms.exclude,

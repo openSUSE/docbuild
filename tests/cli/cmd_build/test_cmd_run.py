@@ -30,6 +30,7 @@ def test_build_run_help():
     assert "Build a documentation deliverables from source" in result.output
     assert "--skip-repo-update" in result.output
     assert "--skip-metadata" in result.output
+    assert "-l, --skip-llms" in result.output
 
 
 def test_build_group_help_shows_run_subcommand():
@@ -92,6 +93,81 @@ def test_run_forwards_llms_result_dir_dyn():
 
     assert result.exit_code == 0, result.output
     assert process.call_args.kwargs["llms_result_dir_dyn"] == template
+
+
+@pytest.mark.parametrize(
+    ("build_config", "options", "expected"),
+    [
+        pytest.param({}, [], True, id="default"),
+        pytest.param(
+            {"build_llmstxt": True},
+            [],
+            True,
+            id="enabled-without-flag",
+        ),
+        pytest.param(
+            {"build_llmstxt": False},
+            [],
+            False,
+            id="disabled-without-flag",
+        ),
+        pytest.param(
+            {"build_llmstxt": True},
+            ["--skip-llms"],
+            False,
+            id="enabled-long-option",
+        ),
+        pytest.param(
+            {"build_llmstxt": False},
+            ["--skip-llms"],
+            False,
+            id="disabled-long-option",
+        ),
+        pytest.param(
+            {"build_llmstxt": True},
+            ["-l"],
+            False,
+            id="enabled-short-option",
+        ),
+        pytest.param(
+            {"build_llmstxt": False},
+            ["-l"],
+            False,
+            id="disabled-short-option",
+        ),
+    ],
+)
+def test_run_skip_llms(tmp_path, build_config, options, expected):
+    """Respect LLMS configuration unless generation is explicitly skipped."""
+    env = EnvConfig.from_dict({"build": build_config})
+    context = DocBuildContext(envconfig=env)
+    original_setting = env.build.build_llmstxt
+
+    with (
+        patch.object(cmd_run, "get_next_run_id", return_value=(1, tmp_path)),
+        patch.object(cmd_run, "metadata_process", new_callable=AsyncMock) as metadata,
+        patch.object(cmd_run, "build_process", new_callable=AsyncMock) as process,
+        patch.object(
+            cmd_run, "generate_sitemap_with_progress", new_callable=AsyncMock
+        ) as generate,
+        patch.object(cmd_run.log, "info") as log_info,
+    ):
+        metadata.return_value = 0
+        process.return_value = 0
+        result = CliRunner().invoke(run, options, obj=context)
+
+    assert result.exit_code == 0, result.output
+    metadata.assert_awaited_once()
+    process.assert_awaited_once()
+    generate.assert_awaited_once()
+
+    assert process.await_args.kwargs["build_llmstxt"] is expected
+    assert env.build.build_llmstxt is original_setting
+
+    if options:
+        log_info.assert_called_once_with("Skipped LLMS generation")
+    else:
+        log_info.assert_not_called()
 
 
 def test_run_invalid_llms_result_dir_dyn_fails_early():
