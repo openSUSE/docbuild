@@ -41,3 +41,10 @@ The timeout is in seconds.
 For authenticated delivery, supply both :envvar:`DOCBUILD_SMTP_USERNAME` and
 :envvar:`DOCBUILD_SMTP_PASSWORD` in the process environment.
 Omit both variables for an unauthenticated relay.
+
+
+Live index progress
+-------------------
+
+Run :command:`docbuild build index -L` with a doctype to track index generation.
+Each progress item represents one metadata manifest, which can produce pages for multiple languages.
