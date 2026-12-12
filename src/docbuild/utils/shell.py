@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager, suppress
+import errno
 import logging
 import os
 from pathlib import Path
@@ -56,6 +57,50 @@ def _foreground_group(group: int) -> Iterator[None]:
         os.close(tty)
 
 
+async def _signal_group(group: int, sig: signal.Signals) -> None:
+    """Signal the group, allowing time for a zombie-only Darwin group to disappear."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + 0.25
+    while True:
+        try:
+            os.killpg(group, sig)
+            return
+        except ProcessLookupError:
+            return
+        except PermissionError as exc:
+            if exc.errno != errno.EPERM or loop.time() >= deadline:
+                raise
+            await asyncio.sleep(0.01)
+
+
+async def _stop_process_group(
+    process: asyncio.subprocess.Process, original: BaseException
+) -> None:
+    """Drain and reap the interrupted command, reporting cleanup errors separately."""
+    # Descendants can survive TERM even after the leader exits or pipes close.
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            await _signal_group(process.pid, sig)
+        except PermissionError as exc:
+            message = f"Could not send {sig.name} to process group {process.pid}: {exc}"
+            original.add_note(message)
+            log.error(message)
+            if sig == signal.SIGKILL and process.returncode is None:
+                try:
+                    process.kill()
+                except ProcessLookupError:
+                    pass
+                except PermissionError as child_error:
+                    original.add_note(str(child_error))
+        try:
+            await asyncio.wait_for(process.communicate(), timeout=3)
+        except TimeoutError:
+            if sig == signal.SIGKILL:
+                message = f"Timed out draining or reaping process group {process.pid}"
+                original.add_note(message)
+                log.error(message)
+
+
 async def run_command(
     args: Sequence[str],
     *,
@@ -103,21 +148,11 @@ async def run_command(
             with _foreground_group(process.pid):
                 _, bstderr = await asyncio.gather(*readers)
                 await process.wait()
-        except BaseException:
+        except BaseException as original:
             for reader in readers:
                 reader.cancel()
             await asyncio.gather(*readers, return_exceptions=True)
-            with suppress(ProcessLookupError):
-                os.killpg(process.pid, signal.SIGTERM)
-            try:
-                await asyncio.wait_for(process.communicate(), timeout=3)
-            except TimeoutError:
-                pass
-            finally:
-                # A descendant may survive TERM even after both pipes close.
-                with suppress(ProcessLookupError):
-                    os.killpg(process.pid, signal.SIGKILL)
-            await process.communicate()
+            await _stop_process_group(process, original)
             raise
         bstdout = output
 
