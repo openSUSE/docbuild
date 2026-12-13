@@ -140,6 +140,8 @@ async def _process_group(
             return group_deliverables
 
         async def process_mapped(d: Deliverable) -> tuple[bool, Deliverable]:
+            if current_task := asyncio.current_task():
+                current_task.set_name(f"build:{d.full_id}")
             return await _safe_process_one(d, wt_dir, semaphore, process_single_func, run_state=run_state)
 
         pipeline = stream.iterate(group_deliverables) | pipe.map(
@@ -170,6 +172,16 @@ async def _process_group(
             failed_in_group.extend(group_deliverables)
 
         return failed_in_group
+
+
+def _resolve_repo_label(repo_url: str, deliverables: list[Deliverable]) -> str:
+    """Return a short, safe repository label for worktree task naming."""
+    if deliverables:
+        git_obj = getattr(deliverables[0], "git", None)
+        repo_name = getattr(git_obj, "name", None)
+        if isinstance(repo_name, str) and repo_name:
+            return repo_name
+    return repo_url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git") or repo_url
 
 
 async def process_with_shared_worktrees(
@@ -212,6 +224,10 @@ async def process_with_shared_worktrees(
     build_limit = get_deliverable_worker_limit(max_workers, len(deliverables))
 
     async def mapped_process_group(item: tuple[tuple[str, str], list[Deliverable]]) -> list[Deliverable]:
+        if current_task := asyncio.current_task():
+            (repo_url, branch), group_deliverables = item
+            repo_label = _resolve_repo_label(repo_url, group_deliverables)
+            current_task.set_name(f"worktree:{repo_label}:{branch}")
         return await _process_group(
             item, repo_dir, tmp_repo_dir, build_limit, semaphore, process_single_func, run_state=run_state
         )

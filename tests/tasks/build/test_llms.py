@@ -741,3 +741,59 @@ def test_resolve_document_title_whitespace_only() -> None:
         )
         == "Static Title"
     )
+
+
+@pytest.mark.asyncio
+async def test_generate_llmstxt_names_worker_tasks(
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Verify LLMs worker tasks emit descriptive build:llms names in log records."""
+    xml_root = etree.fromstring(
+        """
+        <portal schemaversion="7.0">
+          <product xml:id="sles">
+            <name>SLES</name>
+            <docset xml:id="sles-16-0" path="16.0">
+              <version>16.0</version>
+              <resources>
+                <locale lang="en-us">
+                  <branch>main</branch>
+                  <deliverable xml:id="admin-guide">
+                    <dc file="DC-admin"><format html="1"/></dc>
+                  </deliverable>
+                </locale>
+              </resources>
+            </docset>
+          </product>
+        </portal>
+        """
+    )
+    deliv_node = xml_root.xpath("//deliverable[@xml:id='admin-guide']")[0]
+    deliverable = Deliverable(_node=deliv_node)
+
+    html_dir = tmp_path / "en-us/sles/16.0/html/admin"
+    (html_dir / "nested").mkdir(parents=True)
+    html_body = "<!DOCTYPE html><html><body><h1>Admin</h1></body></html>"
+    (html_dir / "index.html").write_text(html_body, encoding="utf-8")
+    (html_dir / "nested/page.html").write_text(html_body, encoding="utf-8")
+
+    with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
+        await generate_llmstxt(
+            deliverable=deliverable,
+            target_base_dir=tmp_path,
+            build_llmstxt=True,
+            llmstxt_dir="docs",
+            only_md=True,
+            html_dir=html_dir,
+        )
+
+    task_names = {
+        record.taskName
+        for record in caplog.records
+        if "No JSON-LD block found" in record.getMessage()
+    }
+    assert task_names == {
+        f"build:llms:{deliverable.full_id}:index.html",
+        f"build:llms:{deliverable.full_id}:nested/page.html",
+    }

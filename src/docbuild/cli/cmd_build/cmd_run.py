@@ -237,7 +237,7 @@ def run(  # noqa: C901
     try:
         with timer() as t:
             async def main() -> int:
-                res = await run_pipeline()
+                res = await asyncio.create_task(run_pipeline(), name="build:run")
                 if res == 0 and sitemap:
                     notifications.stage = "Sitemap"
                     base_url = str(env.general.canonical_url_domain)

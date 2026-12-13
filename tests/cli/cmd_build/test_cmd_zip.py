@@ -1,5 +1,6 @@
 """Tests for the ``docbuild build zip`` command."""
 
+import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -135,3 +136,29 @@ def test_zip_max_workers() -> None:
 
     assert result.exit_code == 0, result.output
     assert mock_process.call_args.kwargs["max_workers"] == 3
+
+
+def test_zip_names_tasks(tmp_path: Path) -> None:
+    """Verify 'docbuild build zip' uses named tasks for preflight and archiving."""
+    observed_names: list[str] = []
+
+    async def fake_find(*args: object, **kwargs: object) -> list[Doctype]:
+        task = asyncio.current_task()
+        if task is not None:
+            observed_names.append(task.get_name())
+        return []
+
+    async def fake_process(**kwargs: object) -> list[Path]:
+        task = asyncio.current_task()
+        if task is not None:
+            observed_names.append(task.get_name())
+        return []
+
+    with (
+        patch("docbuild.cli.cmd_build.cmd_zip.find_unmatched_doctypes", side_effect=fake_find),
+        patch("docbuild.cli.cmd_build.cmd_zip.process", side_effect=fake_process),
+    ):
+        result = CliRunner().invoke(cli, ["build", "zip", "sles/16.0/en-us"])
+
+    assert result.exit_code == 0, result.output
+    assert observed_names == ["build:zip:check", "build:zip"]

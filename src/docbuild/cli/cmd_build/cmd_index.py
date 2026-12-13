@@ -1,6 +1,5 @@
 """CLI command for building index pages from metadata."""
 
-import asyncio
 from typing import TYPE_CHECKING
 
 import click
@@ -9,6 +8,7 @@ from ...cli.callback import validate_doctypes
 from ...cli.completion import complete_doctypes
 from ...models.doctype import Doctype
 from ...tasks.build.index import process
+from ...utils.concurrency import run_named
 
 if TYPE_CHECKING:
     from ...cli.cmd_cli import DocBuildContext
@@ -53,7 +53,7 @@ def index(
 
     workers = getattr(env_config, "workers", 10)
 
-    status = asyncio.run(
+    status = run_named(
         process(
             jinja_dir=env_config.paths.jinja_dir,
             json_cache_dir=env_config.paths.json_cache_dir,
@@ -62,7 +62,8 @@ def index(
             doctypes=doctypes,
             keep_index=keep_index,
             max_workers=workers,
-        )
+        ),
+        name="build:index",
     )
     if status != 0:
         ctx.exit(status)

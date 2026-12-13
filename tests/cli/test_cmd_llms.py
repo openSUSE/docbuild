@@ -1,5 +1,6 @@
 """Tests for the retroactive LLMs generation CLI command."""
 
+import asyncio
 import json
 import os
 from pathlib import Path
@@ -472,3 +473,35 @@ def test_llms_preserves_html_symlinks(tmp_path: Path) -> None:
     llms_txt = (target_dir / "docs" / "llms.txt").read_text(encoding="utf-8")
     assert "/docs/en-us/sles/15-SP7/html/SLES-amd-sev/article-amd-sev.md" in llms_txt
     assert "index.md" not in llms_txt
+
+
+def test_llms_names_top_level_task(tmp_path: Path) -> None:
+    """Verify 'docbuild build llms' wraps generate_llmstxt in a named task."""
+    valid_dir = tmp_path / "valid_builds"
+    valid_dir.mkdir()
+    observed_names: list[str] = []
+
+    async def fake_generate(**kwargs: object) -> None:
+        task = asyncio.current_task()
+        if task is not None:
+            observed_names.append(task.get_name())
+
+    with patch(
+        "docbuild.cli.cmd_build.cmd_llms.generate_llmstxt",
+        side_effect=fake_generate,
+    ):
+        result = CliRunner().invoke(
+            cli,
+            [
+                "-C",
+                "build.build_llmstxt=true",
+                "-C",
+                f"paths.target.target_base_dir={valid_dir}",
+                "build",
+                "llms",
+                "--all",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    assert observed_names == ["build:llms:valid_builds"]

@@ -1,5 +1,6 @@
 """Tests for shell completion of doctypes."""
 
+import asyncio
 from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import patch
@@ -242,3 +243,23 @@ def test_bash_completes_doctypes_end_to_end(tmp_path: Path) -> None:
         "plain,sles/15-SP7",
         "plain,sles/16.0",
     ]
+
+
+def test_load_portal_tree_names_task(tmp_path: Path) -> None:
+    """Verify shell completion parses the portal config in a named task."""
+    portal = tmp_path / "portal.xml"
+    portal.write_text(PORTAL_XML, encoding="utf-8")
+    ctx = make_ctx(env_overrides=(f"paths.main_portal_config={portal}",))
+    observed_names: list[str] = []
+
+    async def fake_parse(path: Path) -> etree._Element:
+        task = asyncio.current_task()
+        if task is not None:
+            observed_names.append(task.get_name())
+        return etree.fromstring(PORTAL_XML.encode("utf-8"))
+
+    with patch.object(completion, "parse_portal_config", side_effect=fake_parse):
+        tree = load_portal_tree(ctx)
+
+    assert tree is not None
+    assert observed_names == ["completion:portal"]

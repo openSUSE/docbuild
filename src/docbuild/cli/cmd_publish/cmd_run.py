@@ -1,6 +1,5 @@
 """Publish documentation deliverables to a remote server."""
 
-import asyncio
 from dataclasses import replace
 from pathlib import Path
 
@@ -12,6 +11,7 @@ from ...tasks.publish import (
     publish_deliverables,
     stage_server_root_files,
 )
+from ...utils.concurrency import run_named
 from ...utils.sync import RsyncOptions
 from ...utils.sysdeps import requires_system_tools
 from ..callback import validate_doctypes
@@ -34,8 +34,9 @@ def _handle_server_root_files_staging(
         return
 
     try:
-        staged = asyncio.run(
-            stage_server_root_files(server_rootfiles_dir, target_base_dir, rsync_options=rsync_opts)
+        staged = run_named(
+            stage_server_root_files(server_rootfiles_dir, target_base_dir, rsync_options=rsync_opts),
+            name="publish:stage",
         )
     except RuntimeError as exc:
         raise click.ClickException(str(exc)) from exc
@@ -118,7 +119,7 @@ def run(
 
     # 2. Collect files to sync
     portal_config = envconfig.paths.main_portal_config
-    paths_to_sync = asyncio.run(
+    paths_to_sync = run_named(
         collect_publish_paths(
             portal_config=portal_config,
             doctypes=doctypes,
@@ -126,7 +127,8 @@ def run(
             target_dir_dyn=target_dir_dyn,
             include_server_files=with_server_files,
             server_rootfiles_dir=server_rootfiles_dir,
-        )
+        ),
+        name="publish:collect",
     )
 
     if not paths_to_sync:
@@ -148,14 +150,15 @@ def run(
         click.confirm("Do you want to continue?", abort=True)
 
     # 4. Perform remote rsync
-    ret = asyncio.run(
+    ret = run_named(
         publish_deliverables(
             target_base_dir=target_base_dir,
             remote_server=remote_server,
             remote_path=remote_path,
             paths_to_sync=paths_to_sync,
             rsync_options=rsync_opts,
-        )
+        ),
+        name="publish:run",
     )
 
     if ret != 0:

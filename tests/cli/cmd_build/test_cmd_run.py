@@ -1,5 +1,6 @@
 """Tests for docbuild build run subcommand."""
 
+import asyncio
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -137,3 +138,28 @@ def test_run_unmatched_doctype_aborts_early():
     metadata.assert_not_awaited()
     process.assert_not_awaited()
     generate.assert_not_awaited()
+
+
+def test_run_names_pipeline_task() -> None:
+    """Verify 'docbuild build run' runs the pipeline in a task named 'build:run'."""
+    env = EnvConfig.from_dict({})
+    context = DocBuildContext(envconfig=env)
+    observed_names: list[str] = []
+
+    async def fake_build(**kwargs: object) -> int:
+        task = asyncio.current_task()
+        if task is not None:
+            observed_names.append(task.get_name())
+        return 0
+
+    with (
+        patch.object(sysdeps, "check_dependencies", return_value=[]),
+        patch.object(cmd_run, "find_unmatched_doctypes", AsyncMock(return_value=[])),
+        patch.object(cmd_run, "build_process", side_effect=fake_build),
+    ):
+        result = CliRunner().invoke(
+            run, ["--skip-metadata", "--no-sitemap"], obj=context
+        )
+
+    assert result.exit_code == 0, result.output
+    assert observed_names == ["build:run"]

@@ -12,6 +12,7 @@ from docbuild.utils.concurrency import (
     TaskFailedError,
     producer,
     run_all,
+    run_named,
     run_parallel,
 )
 
@@ -335,3 +336,17 @@ async def test_run_parallel_cleanup_coverage():
         await gen_as_gen.athrow(asyncio.CancelledError)
 
     assert True
+
+
+def test_run_named_sets_task_name() -> None:
+    """Verify run_named executes the coroutine inside a task with the given name."""
+    observed_name: str | None = None
+
+    async def sample() -> str:
+        nonlocal observed_name
+        task = asyncio.current_task()
+        observed_name = task.get_name() if task is not None else None
+        return "done"
+
+    assert run_named(sample(), name="custom:worker") == "done"
+    assert observed_name == "custom:worker"
