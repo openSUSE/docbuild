@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from click.testing import CliRunner
 from lxml import etree  # type: ignore
+from syrupy.assertion import SnapshotAssertion
 
 from docbuild.cli.cmd_portal import cmd_list
 from docbuild.cli.cmd_portal.cmd_list import list_cmd
@@ -119,7 +120,7 @@ def test_portal_list_malformed_xml(mock_parse, tmp_path) -> None:
 
 
 @patch.object(cmd_list, "parse_portal_config", new_callable=AsyncMock)
-def test_portal_list_success(mock_parse, tmp_path) -> None:
+def test_portal_list_success(mock_parse, tmp_path, snapshot: SnapshotAssertion) -> None:
     """Test that 'portal list' parses a valid configuration and displays the tree structure."""
     runner = CliRunner()
 
@@ -151,10 +152,7 @@ def test_portal_list_success(mock_parse, tmp_path) -> None:
     result = runner.invoke(list_cmd, obj=mock_ctx)
 
     assert result.exit_code == 0, result.output
-    assert "en-us" in result.output
-    assert "sles" in result.output
-    assert "15sp4" in result.output
-    assert "admin_guide (DC-admin-guide)" in result.output
+    assert result.output == snapshot
 
 
 @patch.object(cmd_list, "parse_portal_config", new_callable=AsyncMock)

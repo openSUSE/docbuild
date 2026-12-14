@@ -319,6 +319,7 @@ dev = [
     { name = "sphinx-design" },
     { name = "sphinxcontrib-mermaid" },
     { name = "sphobjinv" },
+    { name = "syrupy" },
     { name = "towncrier" },
 ]
 devel = [
@@ -342,6 +343,7 @@ devel = [
     { name = "sphinx-design" },
     { name = "sphinxcontrib-mermaid" },
     { name = "sphobjinv" },
+    { name = "syrupy" },
     { name = "towncrier" },
 ]
 docs = [
@@ -377,6 +379,7 @@ github-action = [
     { name = "sphinx-design" },
     { name = "sphinxcontrib-mermaid" },
     { name = "sphobjinv" },
+    { name = "syrupy" },
 ]
 repl = [
     { name = "ipython" },
@@ -386,6 +389,7 @@ tests = [
     { name = "pytest-asyncio" },
     { name = "pytest-cov" },
     { name = "pytest-datadir" },
+    { name = "syrupy" },
 ]
 typing = [
     { name = "pyrefly" },
@@ -430,6 +434,7 @@ dev = [
     { name = "sphinx-design", specifier = ">=0.8.0" },
     { name = "sphinxcontrib-mermaid", specifier = ">=2.1.1" },
     { name = "sphobjinv", specifier = ">=2.4" },
+    { name = "syrupy", specifier = ">=7.0.4" },
     { name = "towncrier", specifier = ">=26.9.0" },
 ]
 devel = [
@@ -453,6 +458,7 @@ devel = [
     { name = "sphinx-design", specifier = ">=0.8.0" },
     { name = "sphinxcontrib-mermaid", specifier = ">=2.1.1" },
     { name = "sphobjinv", specifier = ">=2.4" },
+    { name = "syrupy", specifier = ">=7.0.4" },
     { name = "towncrier", specifier = ">=26.9.0" },
 ]
 docs = [
@@ -488,6 +494,7 @@ github-action = [
     { name = "sphinx-design", specifier = ">=0.8.0" },
     { name = "sphinxcontrib-mermaid", specifier = ">=2.1.1" },
     { name = "sphobjinv", specifier = ">=2.4" },
+    { name = "syrupy", specifier = ">=7.0.4" },
 ]
 repl = [{ name = "ipython", specifier = ">=9.19.1" }]
 tests = [
@@ -495,6 +502,7 @@ tests = [
     { name = "pytest-asyncio", specifier = ">=1.5.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "pytest-datadir", specifier = ">=1.9.0" },
+    { name = "syrupy", specifier = ">=7.0.4" },
 ]
 typing = [
     { name = "pyrefly", specifier = ">=1.5.0" },
@@ -1706,6 +1714,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/28/e3/55dcc2cfbc3ca9c29519eb6884dd1415ecb53b0e934862d3559ddcb7e20b/stack_data-0.6.3.tar.gz", hash = "sha256:836a778de4fec4dcd1dcd89ed8abff8a221f58308462e1c4aa2a3cf30148f0b9", size = 44707, upload-time = "2023-09-30T13:58:05.479Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/f1/7b/ce1eafaf1a76852e2ec9b22edecf1daa58175c090266e9f6c64afcd81d91/stack_data-0.6.3-py3-none-any.whl", hash = "sha256:d5558e0c25a4cb0853cddad3d77da9891a08cb85dd9f9f91b9f8cd66e511e695", size = 24521, upload-time = "2023-09-30T13:58:03.53Z" },
+]
+
+[[package]]
+name = "syrupy"
+version = "7.0.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pytest" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/4c/a9/515be2da46399aadc6d87b4564fa8060f0e81f37b1a89cc6dff85610d14d/syrupy-7.0.4.tar.gz", hash = "sha256:c800567e58860075a8b1da7743f5eb2f711edb3cf55895207cb897c3948b792a", size = 126385, upload-time = "2026-12-06T15:36:14.555Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ae/8a/45acb0af2a16a8028d017d9c225ba5a38721d8621b6c5ab1331a6b8b1822/syrupy-7.0.4-py3-none-any.whl", hash = "sha256:c64bb3fab57ba4f2b1d2f0453648fa4e0be423b092582398f8cdf41557bf21af", size = 70301, upload-time = "2026-12-06T15:36:12.953Z" },
 ]
 
 [[package]]

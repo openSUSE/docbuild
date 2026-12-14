@@ -1,0 +1,2 @@
+Introduce snapshot testing with ``syrupy`` for the ``portal list``
+command to detect CLI output formatting regressions.
