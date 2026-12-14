@@ -23,6 +23,7 @@ from ..callback import validate_doctypes
 from ..completion import complete_doctypes
 from ..console import console, console_err
 from ..context import DocBuildContext
+from ..decorators import requires_valid_portal
 from .cmd_sitemap import generate_sitemap_with_progress
 
 CANCELLED_EXIT_CODE = 130
@@ -102,6 +103,7 @@ def finalize_run_state(run_state: BuildRunState, exit_code: int) -> None:
     help="Generate a sitemap.xml in the target root after building.",
 )
 @click.option("-L", "--live", is_flag=True, default=False, help="Enable live progress view.")
+@requires_valid_portal
 @click.pass_context
 #@requires_system_tools()
 def run(  # noqa: C901

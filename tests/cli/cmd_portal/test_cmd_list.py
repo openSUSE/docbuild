@@ -44,7 +44,7 @@ def test_portal_list_no_main_config(tmp_path) -> None:
 def test_portal_list_invalid_doctype() -> None:
     """Test that the command gracefully aborts if an invalid doctype is passed."""
     runner = CliRunner()
-    mock_ctx = DocBuildContext()
+    mock_ctx = DocBuildContext(envconfig=MagicMock())
 
     result = runner.invoke(list_cmd, ["invalid_doctype_format!"], obj=mock_ctx)
 
