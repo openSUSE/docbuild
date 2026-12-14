@@ -17,6 +17,7 @@ import logging
 import click
 
 from ...cli.context import DocBuildContext
+from ...cli.decorators import requires_valid_portal
 from ...constants import GITLOGGER_NAME
 from ...tasks.repo import clone_repositories
 
@@ -36,6 +37,7 @@ git_logger = logging.getLogger(GITLOGGER_NAME)
     is_flag=True,
     help="Clone all configured repositories instead of specifying REPOS.",
 )
+@requires_valid_portal
 @click.pass_context
 def clone(ctx: click.Context, repos: tuple[str, ...], all_repos: bool) -> None:
     """Clone repositories into permanent directory.

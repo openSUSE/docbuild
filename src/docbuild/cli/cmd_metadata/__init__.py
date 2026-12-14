@@ -14,6 +14,7 @@ from ..callback import validate_doctypes
 from ..completion import complete_doctypes
 from ..console import console as stdout, console_err
 from ..context import DocBuildContext
+from ..decorators import requires_valid_portal
 
 
 @click.group(help=__doc__)
@@ -48,6 +49,7 @@ def metadata() -> None:
 @click.option(
     "-L", "--live", is_flag=True, default=False, help="Enable live progress view."
 )
+@requires_valid_portal
 @click.pass_context
 def run_cmd(
     ctx: click.Context,

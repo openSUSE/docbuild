@@ -1,0 +1,1 @@
+Validate the Portal Config (``paths.main_portal_config``) before executing portal-dependent CLI subcommands (``build run``, ``build zip``, ``metadata run``, ``repo clone``, ``check files``, ``publish run``, and ``portal list``) via ``@requires_valid_portal``.

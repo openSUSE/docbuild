@@ -10,6 +10,7 @@ from rich.tree import Tree
 
 from ...cli.console import console as shared_console
 from ...cli.context import DocBuildContext
+from ...cli.decorators import requires_valid_portal
 from ...config.xml.list import list_all_deliverables
 from ...constants import DEFAULT_LANG
 from ...models.deliverable import Deliverable
@@ -534,6 +535,7 @@ async def async_list_cmd(
 )
 @click.option("--flat", is_flag=True, help="Display the output as a flat list.")
 @click.argument("doctypes", nargs=-1, shell_complete=complete_doctypes)
+@requires_valid_portal
 @click.pass_obj
 def list_cmd(
     ctx: DocBuildContext,

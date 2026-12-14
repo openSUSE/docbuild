@@ -7,3 +7,7 @@ class NoDeliverablesError(LookupError):
 
 class ZipArchiveError(Exception):
     """Raised when a ZIP archive cannot be created."""
+
+
+class PortalConfigError(Exception):
+    """The Portal Config cannot be read or resolved."""
