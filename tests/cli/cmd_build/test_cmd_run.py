@@ -141,7 +141,7 @@ def test_run_unmatched_doctype_aborts_early():
 
 
 def test_run_names_pipeline_task() -> None:
-    """Verify 'docbuild build run' runs the pipeline in a task named 'build:run'."""
+    """Verify 'docbuild build run' runs both build and sitemap stages in 'build:run'."""
     env = EnvConfig.from_dict({})
     context = DocBuildContext(envconfig=env)
     observed_names: list[str] = []
@@ -152,14 +152,23 @@ def test_run_names_pipeline_task() -> None:
             observed_names.append(task.get_name())
         return 0
 
+    async def fake_sitemap(
+        target_dir: Path, base_url: str, *, verbose: int = 0
+    ) -> Path:
+        task = asyncio.current_task()
+        if task is not None:
+            observed_names.append(task.get_name())
+        return target_dir / "sitemap.xml"
+
     with (
         patch.object(sysdeps, "check_dependencies", return_value=[]),
         patch.object(cmd_run, "find_unmatched_doctypes", AsyncMock(return_value=[])),
         patch.object(cmd_run, "build_process", side_effect=fake_build),
+        patch.object(
+            cmd_run, "generate_sitemap_with_progress", side_effect=fake_sitemap
+        ),
     ):
-        result = CliRunner().invoke(
-            run, ["--skip-metadata", "--no-sitemap"], obj=context
-        )
+        result = CliRunner().invoke(run, ["--skip-metadata"], obj=context)
 
     assert result.exit_code == 0, result.output
-    assert observed_names == ["build:run"]
+    assert observed_names == ["build:run", "build:run"]

@@ -9,6 +9,7 @@ import click
 from rich.text import Text
 
 from ...tasks.sitemap import generate_sitemap
+from ...utils.concurrency import run_named
 from ..console import console, console_err
 from ..context import DocBuildContext
 
@@ -105,5 +106,5 @@ def sitemap(ctx: click.Context) -> None:
         console.print(f"Generated sitemap at \'{target_base_dir}/sitemap.xml\'", style="success")
         return 0
 
-    result = asyncio.run(main())
+    result = run_named(main(), name="build:sitemap")
     ctx.exit(result)

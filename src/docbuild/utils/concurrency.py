@@ -371,10 +371,10 @@ async def run_parallel[T, R, **P](
 
 
 def run_named[R](coro: Coroutine[Any, Any, R], *, name: str) -> R:
-    """Run a coroutine inside a named :class:`asyncio.Task`.
+    """Run a coroutine in an asyncio task with the given name.
 
     :param coro: Coroutine to schedule on the event loop.
-    :param name: Name assigned to the top-level asyncio task.
+    :param name: Name assigned to the task running ``coro``.
     :return: The value returned by ``coro``.
     """
 

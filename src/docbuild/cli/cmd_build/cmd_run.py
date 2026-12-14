@@ -16,6 +16,7 @@ from ...notifications import BuildNotifications
 from ...tasks.build.runner import process as build_process
 from ...tasks.metadata.runner import process as metadata_process
 from ...tasks.portal import find_unmatched_doctypes, report_unmatched_doctypes
+from ...utils.concurrency import run_named
 from ...utils.contextmgr import make_timer
 from ...utils.display import ACTIVE_LIVE_MANAGER, LiveProgressManager
 from ...utils.run_id import get_next_run_id
@@ -237,7 +238,7 @@ def run(  # noqa: C901
     try:
         with timer() as t:
             async def main() -> int:
-                res = await asyncio.create_task(run_pipeline(), name="build:run")
+                res = await run_pipeline()
                 if res == 0 and sitemap:
                     notifications.stage = "Sitemap"
                     base_url = str(env.general.canonical_url_domain)
@@ -249,7 +250,7 @@ def run(  # noqa: C901
             manager_ctx = LiveProgressManager(console=console, disable=not live)
             with notifications, manager_ctx as mgr:
                 try:
-                    result = asyncio.run(main())
+                    result = run_named(main(), name="build:run")
                 except (KeyboardInterrupt, asyncio.CancelledError):
                     if mgr and hasattr(mgr, "stop"):
                         mgr.stop()
