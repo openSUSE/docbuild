@@ -3,6 +3,7 @@
 import click
 
 from ...cli.alias import AliasGroup
+from .dir import dir_config
 from .init import init_config
 from .list import list_config
 from .theme import theme_cmd
@@ -18,6 +19,7 @@ def config(ctx: click.Context) -> None:
     pass
 
 
+config.add_command(dir_config)
 config.add_command(init_config)
 config.add_command(list_config, aliases=["ls"])
 config.add_command(theme_cmd)

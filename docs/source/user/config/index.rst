@@ -11,6 +11,7 @@ Working with Docbuild configs
 
    init
    view
+   dir
    validate
    config-cli
    theme
