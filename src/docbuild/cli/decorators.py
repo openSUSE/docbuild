@@ -29,14 +29,17 @@ def requires_valid_portal[**P, R](command: Callable[P, R]) -> Callable[P, R]:
         catalog = raw_catalog if isinstance(raw_catalog, ProductCatalog) else None
 
         try:
-            result = asyncio.run(
-                validate_portal_config(
-                    env.paths.main_portal_config,
-                    env.paths.portal_rncschema,
-                    verbose=context.verbose,
-                    catalog=catalog,
+            try:
+                result = asyncio.run(
+                    validate_portal_config(
+                        env.paths.main_portal_config,
+                        env.paths.portal_rncschema,
+                        verbose=context.verbose,
+                        catalog=catalog,
+                    )
                 )
-            )
+            except (ValueError, etree.XIncludeError) as err:
+                raise PortalConfigError(str(err)) from err
         except OSError as err:
             raise click.ClickException(f"Cannot validate Portal Config: {err}") from err
         except PortalConfigError as err:

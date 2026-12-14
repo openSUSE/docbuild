@@ -122,6 +122,41 @@ def test_requires_valid_portal_handles_portal_config_error(
     assert "command-executed" not in result.output
 
 
+@pytest.mark.parametrize(
+    "exc",
+    [
+        ValueError("Recursive xi:include detected: /tmp/portal.xml"),
+        etree.XIncludeError("could not load /tmp/missing.xml"),
+    ],
+    ids=["xinclude-value-error", "lxml-xinclude-error"],
+)
+def test_requires_valid_portal_handles_xinclude_errors(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, exc: Exception
+) -> None:
+    """XInclude resolution failures are normalized to PortalConfigError / ClickException."""
+    env = MagicMock()
+    env.paths.main_portal_config = tmp_path / "portal.xml"
+    env.paths.portal_rncschema = tmp_path / "portal.rnc"
+
+    mock_validate = AsyncMock(side_effect=exc)
+    monkeypatch.setattr(decorators_mod, "validate_portal_config", mock_validate)
+
+    result = CliRunner().invoke(_make_dummy_command(), [], obj=DocBuildContext(envconfig=env))
+
+    assert result.exit_code == 1
+    assert f"Error: {exc}" in result.output
+    assert "command-executed" not in result.output
+
+    standalone_result = CliRunner().invoke(
+        _make_dummy_command(),
+        [],
+        obj=DocBuildContext(envconfig=env),
+        standalone_mode=False,
+    )
+    assert isinstance(standalone_result.exception, click.ClickException)
+    assert isinstance(standalone_result.exception.__cause__, PortalConfigError)
+
+
 def test_requires_valid_portal_handles_xml_syntax_error(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
