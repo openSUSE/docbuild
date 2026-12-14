@@ -11,6 +11,8 @@ Why build Markdown files?
 -------------------------
 
 The command converts each built HTML page into a plain Markdown file that keeps only the content.
+Original HTML heading IDs remain available as anchors when they differ from Markdown heading slugs.
+Links between generated pages use Markdown heading slugs.
 It also writes an :file:`llms.txt` file, which is an index that points AI tools to all of these Markdown files.
 Each HTML page gets a ``<link rel="alternate" type="text/markdown">`` tag, so tools that read the HTML can find the Markdown version.
 
@@ -24,11 +26,12 @@ Before you run the command, make sure you have the following:
 
 * A working ``docbuild`` installation.
   See :doc:`install` for details.
-* A completed documentation build in the target directory.
-  The command reads the existing HTML output and does not rebuild the documentation.
+* HTML in the target directory or the prebuilt directory.
+  The command reads existing HTML and does not rebuild the documentation.
 * The following settings, which you can provide either in an ENV config file or with ``-C``:
 
   * ``paths.target.target_base_dir``: The directory that contains your built deliverables.
+  * ``paths.prebuilt_dir``: The directory that contains externally built HTML.
   * ``build.build_llmstxt``: Must be ``true`` to enable generation.
     The command exits without doing anything when this option is ``false``.
   * ``paths.llmstxt_dir``: The subdirectory for the Markdown files and the index.
@@ -61,8 +64,16 @@ If you want to ignore new files for your specific project, it is recommended to 
 Running the command
 -------------------
 
-To generate the Markdown files for an existing build, you can run the command against your entire target directory, or you can pass specific doctypes (like ``sles/15-SP6/en-us``) to only process specific products.
-(Use the ``--all`` flag to process the entire directory).
+To generate Markdown, pass specific doctypes (like ``sles/15-SP6/en-us``) or use ``--all`` to scan both the target and prebuilt directories.
+For a doctype, the command searches the target's configured directory layout and :file:`LANG/PRODUCT/DOCSET/` under ``paths.prebuilt_dir``.
+It scans each matching prebuilt directory recursively, including any nested language directories.
+The directory names, not the prebuilt URLs in the portal configuration, determine which files match.
+For example, ``cloudnative/rancher-ai/en-us`` selects :file:`en-us/cloudnative/rancher-ai/` under the prebuilt directory.
+
+Prebuilt Markdown is written under ``paths.llmstxt_dir`` in the target directory, preserving the path relative to ``paths.prebuilt_dir`` unless ``paths.llms_result_dir_dyn`` is set.
+If target and prebuilt HTML map to the same Markdown path, the prebuilt file takes precedence.
+With ``--all``, the target and prebuilt directories must not overlap.
+Use ``-m`` to leave the source HTML unchanged; without it, the command updates both target and prebuilt HTML with links to Markdown.
 
 Do the following:
 
