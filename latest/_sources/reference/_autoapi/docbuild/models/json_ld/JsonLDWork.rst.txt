@@ -1,0 +1,13 @@
+docbuild.models.json_ld.JsonLDWork
+==================================
+
+.. py:class:: docbuild.models.json_ld.JsonLDWork(/, **data: Any)
+
+   Bases: :py:obj:`JsonLDNamedNode`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.json_ld.JsonLDWork
+      :parts: 1
+
+
+   Creative work or series related to the article.
+

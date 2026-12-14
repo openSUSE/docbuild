@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.utils.errors &#8212; Docbuild Documentation 0.32.1.dev21+g2897fe02f</title>
+    <title>docbuild.utils.errors &#8212; Docbuild Documentation 0.33.1.dev1+g78abbb95e.d20261214</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=845ae8de"></script>
+    <script src="../../../../../_static/documentation_options.js?v=b489de4f"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -535,6 +535,12 @@
 </ul>
 </details></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../models/json_ld/index.html">docbuild.models.json_ld</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="../../models/json_ld/JsonLDImage.html">docbuild.models.json_ld.JsonLDImage</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../models/json_ld/JsonLDNamedNode.html">docbuild.models.json_ld.JsonLDNamedNode</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../models/json_ld/JsonLDWork.html">docbuild.models.json_ld.JsonLDWork</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../models/json_ld/JsonLDAgent.html">docbuild.models.json_ld.JsonLDAgent</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../models/json_ld/JsonLDThing.html">docbuild.models.json_ld.JsonLDThing</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../../models/json_ld/JsonLDSoftwareApplication.html">docbuild.models.json_ld.JsonLDSoftwareApplication</a></li>
 <li class="toctree-l4"><a class="reference internal" href="../../models/json_ld/JsonLD.html">docbuild.models.json_ld.JsonLD</a></li>
 </ul>
 </details></li>
@@ -656,6 +662,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../pidlock/PidFileLock.html">docbuild.utils.pidlock.PidFileLock</a></li>
 </ul>
 </details></li>
+<li class="toctree-l3"><a class="reference internal" href="../pydantic/index.html">docbuild.utils.pydantic</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../run_id/index.html">docbuild.utils.run_id</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../shell/index.html">docbuild.utils.shell</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../sync/index.html">docbuild.utils.sync</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -761,16 +768,18 @@
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
 <dl class="py function">
 <dt class="sig sig-object py" id="docbuild.utils.errors.format_pydantic_error">
-<span class="sig-prename descclassname"><span class="pre">docbuild.utils.errors.</span></span><span class="sig-name descname"><span class="pre">format_pydantic_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">error</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pydantic.ValidationError</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_class</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><span class="pre">type</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://pydantic.dev/docs/validation/latest/api/pydantic/base_model/#pydantic.BaseModel" title="(in Pydantic v0.0.0)"><span class="pre">pydantic.BaseModel</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_file</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">console</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">rich.console.Console</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#docbuild.utils.errors.format_pydantic_error" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">docbuild.utils.errors.</span></span><span class="sig-name descname"><span class="pre">format_pydantic_error</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">error</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">pydantic.ValidationError</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_class</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><span class="pre">type</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://pydantic.dev/docs/validation/latest/api/pydantic/base_model/#pydantic.BaseModel" title="(in Pydantic v0.0.0)"><span class="pre">pydantic.BaseModel</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_file</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">verbose</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">console</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">rich.console.Console</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">source_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'config</span> <span class="pre">file'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">include_indices</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#docbuild.utils.errors.format_pydantic_error" title="Link to this definition">#</a></dt>
 <dd><p>Centralized formatter for Pydantic ValidationErrors using Rich.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>error</strong> – The caught ValidationError object.</p></li>
 <li><p><strong>model_class</strong> – The Pydantic model class that failed validation.</p></li>
-<li><p><strong>config_file</strong> – The name/path of the config file being processed.</p></li>
+<li><p><strong>config_file</strong> – The name/path of the source being processed.</p></li>
 <li><p><strong>verbose</strong> – Verbosity level to control error detail.</p></li>
 <li><p><strong>console</strong> – Optional Rich console object. If None, creates a stderr console.</p></li>
+<li><p><strong>source_type</strong> – Description of the source, such as “HTML file”.</p></li>
+<li><p><strong>include_indices</strong> – Include list indices in validation paths.</p></li>
 </ul>
 </dd>
 </dl>

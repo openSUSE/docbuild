@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Creating Markdown for AI Tools &#8212; Docbuild Documentation 0.32.1.dev21+g2897fe02f</title>
+    <title>Creating Markdown for AI Tools &#8212; Docbuild Documentation 0.33.1.dev1+g78abbb95e.d20261214</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=845ae8de"></script>
+    <script src="../_static/documentation_options.js?v=b489de4f"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -516,6 +516,19 @@ Each HTML page gets a <code class="docutils literal notranslate"><span class="pr
 <p>Use this command when you want AI tools to answer questions about your documentation accurately.
 Readers and human visitors still see the normal HTML site.</p>
 </section>
+<section id="json-ld-metadata">
+<h2>JSON-LD metadata<a class="headerlink" href="#json-ld-metadata" title="Link to this heading">#</a></h2>
+<p>docbuild checks the JSON-LD metadata embedded in each HTML page and reports
+missing or invalid fields and likely misspelled properties with the source file
+path. Other unknown properties are allowed because this check does not validate
+the complete Schema.org vocabulary.</p>
+<p>The Markdown frontmatter contains only the title, description, available
+creation, modification and publication dates, and available categories,
+product, and version.
+Invalid titles and descriptions use available HTML metadata or configured
+fallbacks; invalid dates are omitted. Invalid fields do not prevent other valid
+frontmatter fields from being used.</p>
+</section>
 <section id="requirements">
 <h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading">#</a></h2>
 <p>Before you run the command, make sure you have the following:</p>
@@ -654,6 +667,7 @@ If you enable <code class="docutils literal notranslate"><span class="pre">build
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#why-build-markdown-files">Why build Markdown files?</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#json-ld-metadata">JSON-LD metadata</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#requirements">Requirements</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#excluding-files-from-llm-output">Excluding files from LLM output</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-the-command">Running the command</a></li>

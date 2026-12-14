@@ -1,0 +1,19 @@
+docbuild.models.json_ld.JsonLDNamedNode
+=======================================
+
+.. py:class:: docbuild.models.json_ld.JsonLDNamedNode(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.json_ld.JsonLDNamedNode
+      :parts: 1
+
+
+   Named JSON-LD node with a type, name, and optional URL.
+
+
+   .. py:attribute:: model_config
+
+      Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+

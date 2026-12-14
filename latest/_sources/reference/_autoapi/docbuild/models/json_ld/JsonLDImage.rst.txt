@@ -1,0 +1,19 @@
+docbuild.models.json_ld.JsonLDImage
+===================================
+
+.. py:class:: docbuild.models.json_ld.JsonLDImage(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.json_ld.JsonLDImage
+      :parts: 1
+
+
+   Image referenced by JSON-LD metadata.
+
+
+   .. py:attribute:: model_config
+
+      Configuration for the model, should be a dictionary conforming to [`ConfigDict`][pydantic.config.ConfigDict].
+
+

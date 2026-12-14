@@ -1,0 +1,13 @@
+docbuild.models.json_ld.JsonLDSoftwareApplication
+=================================================
+
+.. py:class:: docbuild.models.json_ld.JsonLDSoftwareApplication(/, **data: Any)
+
+   Bases: :py:obj:`JsonLDThing`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.json_ld.JsonLDSoftwareApplication
+      :parts: 1
+
+
+   Software application described or mentioned in JSON-LD.
+

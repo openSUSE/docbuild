@@ -1,0 +1,13 @@
+docbuild.models.json_ld.JsonLDAgent
+===================================
+
+.. py:class:: docbuild.models.json_ld.JsonLDAgent(/, **data: Any)
+
+   Bases: :py:obj:`JsonLDNamedNode`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.json_ld.JsonLDAgent
+      :parts: 1
+
+
+   Person or organization responsible for an article.
+

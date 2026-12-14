@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.json_ld &#8212; Docbuild Documentation 0.32.1.dev21+g2897fe02f</title>
+    <title>docbuild.models.json_ld &#8212; Docbuild Documentation 0.33.1.dev1+g78abbb95e.d20261214</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=845ae8de"></script>
+    <script src="../../../../../_static/documentation_options.js?v=b489de4f"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -60,7 +60,7 @@
     <link rel="icon" href="../../../../../_static/favicon.ico"/>
     <link rel="index" title="Index" href="../../../../../genindex.html" />
     <link rel="search" title="Search" href="../../../../../search.html" />
-    <link rel="next" title="docbuild.models.json_ld.JsonLD" href="JsonLD.html" />
+    <link rel="next" title="docbuild.models.json_ld.JsonLDImage" href="JsonLDImage.html" />
     <link rel="prev" title="docbuild.models.homepage.Homepage" href="../homepage/Homepage.html" />
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
@@ -535,6 +535,12 @@
 </ul>
 </details></li>
 <li class="toctree-l3 current active has-children"><a aria-current="page" class="current reference internal" href="#">docbuild.models.json_ld</a><details open="open"><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
+<li class="toctree-l4"><a class="reference internal" href="JsonLDImage.html">docbuild.models.json_ld.JsonLDImage</a></li>
+<li class="toctree-l4"><a class="reference internal" href="JsonLDNamedNode.html">docbuild.models.json_ld.JsonLDNamedNode</a></li>
+<li class="toctree-l4"><a class="reference internal" href="JsonLDWork.html">docbuild.models.json_ld.JsonLDWork</a></li>
+<li class="toctree-l4"><a class="reference internal" href="JsonLDAgent.html">docbuild.models.json_ld.JsonLDAgent</a></li>
+<li class="toctree-l4"><a class="reference internal" href="JsonLDThing.html">docbuild.models.json_ld.JsonLDThing</a></li>
+<li class="toctree-l4"><a class="reference internal" href="JsonLDSoftwareApplication.html">docbuild.models.json_ld.JsonLDSoftwareApplication</a></li>
 <li class="toctree-l4"><a class="reference internal" href="JsonLD.html">docbuild.models.json_ld.JsonLD</a></li>
 </ul>
 </details></li>
@@ -656,6 +662,7 @@
 <li class="toctree-l4"><a class="reference internal" href="../../utils/pidlock/PidFileLock.html">docbuild.utils.pidlock.PidFileLock</a></li>
 </ul>
 </details></li>
+<li class="toctree-l3"><a class="reference internal" href="../../utils/pydantic/index.html">docbuild.utils.pydantic</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utils/run_id/index.html">docbuild.utils.run_id</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../utils/shell/index.html">docbuild.utils.shell</a></li>
 <li class="toctree-l3 has-children"><a class="reference internal" href="../../utils/sync/index.html">docbuild.utils.sync</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
@@ -740,18 +747,149 @@
   <section id="module-docbuild.models.json_ld">
 <span id="docbuild-models-json-ld"></span><h1>docbuild.models.json_ld<a class="headerlink" href="#module-docbuild.models.json_ld" title="Link to this heading">#</a></h1>
 <p>Pydantic model for validating JSON-LD metadata embedded in HTML.</p>
+<p>By default, validation accepts partial metadata. Set <code class="docutils literal notranslate"><span class="pre">strict=True</span></code> to
+require <code class="docutils literal notranslate"><span class="pre">inLanguage</span></code>, <code class="docutils literal notranslate"><span class="pre">dateModified</span></code>, and at least one of <code class="docutils literal notranslate"><span class="pre">name</span></code> or
+<code class="docutils literal notranslate"><span class="pre">headline</span></code>, while rejecting unknown properties. <code class="docutils literal notranslate"><span class="pre">description</span></code> is optional:</p>
+<div class="highlight-pycon notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">docbuild.models.json_ld</span><span class="w"> </span><span class="kn">import</span> <span class="n">JsonLD</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">partial</span> <span class="o">=</span> <span class="n">JsonLD</span><span class="o">.</span><span class="n">validate_metadata</span><span class="p">({</span><span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Article&quot;</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">partial</span><span class="o">.</span><span class="n">name</span>
+<span class="go">&#39;Article&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">complete</span> <span class="o">=</span> <span class="n">JsonLD</span><span class="o">.</span><span class="n">validate_metadata</span><span class="p">(</span>
+<span class="gp">... </span>    <span class="p">{</span>
+<span class="gp">... </span>        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Article&quot;</span><span class="p">,</span>
+<span class="gp">... </span>        <span class="s2">&quot;headline&quot;</span><span class="p">:</span> <span class="s2">&quot;Article headline&quot;</span><span class="p">,</span>
+<span class="gp">... </span>        <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;Article summary&quot;</span><span class="p">,</span>
+<span class="gp">... </span>        <span class="s2">&quot;inLanguage&quot;</span><span class="p">:</span> <span class="s2">&quot;en&quot;</span><span class="p">,</span>
+<span class="gp">... </span>        <span class="s2">&quot;dateModified&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-10&quot;</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="p">},</span>
+<span class="gp">... </span>    <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">complete</span><span class="o">.</span><span class="n">date_modified</span>
+<span class="go">&#39;2026-12-10&#39;</span>
+</pre></div>
+</div>
+<p>Fields using <code class="docutils literal notranslate"><span class="pre">HttpUrl</span></code> accept the <code class="docutils literal notranslate"><span class="pre">http</span></code> and <code class="docutils literal notranslate"><span class="pre">https</span></code> schemes;
+<code class="docutils literal notranslate"><span class="pre">&#64;context</span></code> uses a separate type. Validation does not access the referenced
+resources.</p>
+<div class="highlight-jsonc notranslate"><div class="highlight"><pre><span></span>{
+ &quot;@context&quot;: &quot;https://schema.org&quot;,
+ &quot;@type&quot;: [
+     &quot;TechArticle&quot;
+ ],
+ &quot;image&quot;: &quot;https://www.suse.com/assets/img/suse-white-logo-green.svg&quot;,
+ &quot;name&quot;: &quot;Introduction to SUSE AI Factory | SUSE AI Factory&quot;,
+ &quot;isPartOf&quot;: {
+     &quot;@type&quot;: &quot;CreativeWorkSeries&quot;,
+     &quot;name&quot;: &quot;Products &amp;amp; Solutions&quot;
+ },
+ &quot;inLanguage&quot;: &quot;en&quot;,
+ &quot;headline&quot;: &quot;Introduction to SUSE AI Factory&quot;,
+ &quot;description&quot;: &quot;Learn how SUSE AI Factory replaces manual deployments with a standardized pipeline for discovering, composing, and managing AI stacks on Kubernetes clusters.&quot;,
+ &quot;author&quot;: [
+     {
+     &quot;@type&quot;: &quot;Corporation&quot;,
+     &quot;name&quot;: &quot;SUSE Product &amp;amp; Solution Documentation Team&quot;,
+     &quot;url&quot;: &quot;https://documentation.suse.com&quot;
+     }
+ ],
+ &quot;dateCreated&quot;: &quot;2026-06-01T00:00+02:00&quot;,
+ &quot;dateModified&quot;: &quot;2026-06-01T00:00+02:00&quot;,
+ &quot;datePublished&quot;: &quot;2026-12-10T07:44+02:00&quot;,
+ &quot;articleSection&quot;: [
+     &quot;Systems Management&quot;
+ ],
+ &quot;about&quot;: [
+     {
+     &quot;@type&quot;: &quot;Thing&quot;,
+     &quot;name&quot;: &quot;Artificial Intelligence&quot;
+     }
+ ],
+ &quot;mentions&quot;: [
+     {
+     &quot;@type&quot;: &quot;SoftwareApplication&quot;,
+     &quot;name&quot;: &quot;SUSE AI Factory&quot;,
+     &quot;applicationCategory&quot;: &quot;Operating System&quot;,
+     &quot;operatingSystem&quot;: &quot;Linux&quot;,
+     &quot;processorRequirements&quot;: &quot;AMD64/Intel 64, POWER&quot;
+     }
+ ],
+ &quot;sameAs&quot;: [
+     &quot;https://www.facebook.com/SUSEWorldwide/about&quot;,
+     &quot;https://www.youtube.com/channel/UCHTfqIzPKz4f_dri36lAQGA&quot;,
+     &quot;https://twitter.com/SUSE&quot;,
+     &quot;https://www.linkedin.com/company/suse&quot;
+ ],
+ &quot;publisher&quot;: {
+     &quot;@type&quot;: &quot;Corporation&quot;,
+     &quot;name&quot;: &quot;SUSE&quot;,
+     &quot;url&quot;: &quot;https://documentation.suse.com&quot;,
+     &quot;logo&quot;: {
+     &quot;@type&quot;: &quot;ImageObject&quot;,
+     &quot;url&quot;: &quot;https://www.suse.com/assets/img/suse-white-logo-green.svg&quot;
+     }
+ }
+}
+</pre></div>
+</div>
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <div class="toctree-wrapper compound">
 </div>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="JsonLDImage.html#docbuild.models.json_ld.JsonLDImage" title="docbuild.models.json_ld.JsonLDImage"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JsonLDImage</span></code></a></p></td>
+<td><p>Image referenced by JSON-LD metadata.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="JsonLDNamedNode.html#docbuild.models.json_ld.JsonLDNamedNode" title="docbuild.models.json_ld.JsonLDNamedNode"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JsonLDNamedNode</span></code></a></p></td>
+<td><p>Named JSON-LD node with a type, name, and optional URL.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="JsonLDWork.html#docbuild.models.json_ld.JsonLDWork" title="docbuild.models.json_ld.JsonLDWork"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JsonLDWork</span></code></a></p></td>
+<td><p>Creative work or series related to the article.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="JsonLDAgent.html#docbuild.models.json_ld.JsonLDAgent" title="docbuild.models.json_ld.JsonLDAgent"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JsonLDAgent</span></code></a></p></td>
+<td><p>Person or organization responsible for an article.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="JsonLDThing.html#docbuild.models.json_ld.JsonLDThing" title="docbuild.models.json_ld.JsonLDThing"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JsonLDThing</span></code></a></p></td>
+<td><p>Thing that an article is about or mentions.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="JsonLDSoftwareApplication.html#docbuild.models.json_ld.JsonLDSoftwareApplication" title="docbuild.models.json_ld.JsonLDSoftwareApplication"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JsonLDSoftwareApplication</span></code></a></p></td>
+<td><p>Software application described or mentioned in JSON-LD.</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="JsonLD.html#docbuild.models.json_ld.JsonLD" title="docbuild.models.json_ld.JsonLD"><code class="xref py py-obj docutils literal notranslate"><span class="pre">JsonLD</span></code></a></p></td>
 <td><p>JSON-LD metadata used for an article.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+</section>
+<section id="functions">
+<h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.models.json_ld.validate_calendar_date" title="docbuild.models.json_ld.validate_calendar_date"><code class="xref py py-obj docutils literal notranslate"><span class="pre">validate_calendar_date</span></code></a>(value) → str</p></td>
+<td><p>Validate that the given string is a valid ISO 8601 calendar date.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.models.json_ld.likely_misspelled_json_ld_fields" title="docbuild.models.json_ld.likely_misspelled_json_ld_fields"><code class="xref py py-obj docutils literal notranslate"><span class="pre">likely_misspelled_json_ld_fields</span></code></a>(data[, model_type, ...]) → list[tuple[str, str]]</p></td>
+<td><p>Return paths and likely names for misspelled fields.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="module-contents">
+<h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="docbuild.models.json_ld.validate_calendar_date">
+<span class="sig-prename descclassname"><span class="pre">docbuild.models.json_ld.</span></span><span class="sig-name descname"><span class="pre">validate_calendar_date</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.json_ld.validate_calendar_date" title="Link to this definition">#</a></dt>
+<dd><p>Validate that the given string is a valid ISO 8601 calendar date.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="docbuild.models.json_ld.likely_misspelled_json_ld_fields">
+<span class="sig-prename descclassname"><span class="pre">docbuild.models.json_ld.</span></span><span class="sig-name descname"><span class="pre">likely_misspelled_json_ld_fields</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">model_type</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><span class="pre">type</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://pydantic.dev/docs/validation/latest/api/pydantic/base_model/#pydantic.BaseModel" title="(in Pydantic v0.0.0)"><span class="pre">pydantic.BaseModel</span></a><span class="p"><span class="pre">]</span></span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">JsonLD</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prefix</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.models.json_ld.likely_misspelled_json_ld_fields" title="Link to this definition">#</a></dt>
+<dd><p>Return paths and likely names for misspelled fields.</p>
+</dd></dl>
+
 </section>
 </section>
 
@@ -775,11 +913,11 @@
       </div>
     </a>
     <a class="right-next"
-       href="JsonLD.html"
+       href="JsonLDImage.html"
        title="next page">
       <div class="prev-next-info">
         <p class="prev-next-subtitle">next</p>
-        <p class="prev-next-title">docbuild.models.json_ld.JsonLD</p>
+        <p class="prev-next-title">docbuild.models.json_ld.JsonLDImage</p>
       </div>
       <i class="fa-solid fa-angle-right"></i>
     </a>
@@ -803,6 +941,12 @@
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.json_ld.validate_calendar_date"><code class="docutils literal notranslate"><span class="pre">validate_calendar_date()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.json_ld.likely_misspelled_json_ld_fields"><code class="docutils literal notranslate"><span class="pre">likely_misspelled_json_ld_fields()</span></code></a></li>
+</ul>
+</li>
 </ul>
   </nav></div>
 
