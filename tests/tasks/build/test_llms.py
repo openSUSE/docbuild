@@ -73,7 +73,7 @@ def test_json_ld_strict_accepts_required_fields(
     }
 
 
-@pytest.mark.parametrize("field", ["name", "headline", "description", "inLanguage", "dateModified"])
+@pytest.mark.parametrize("field", ["inLanguage", "dateModified"])
 @pytest.mark.parametrize("use_null", [False, True], ids=["missing", "null"])
 def test_json_ld_strict_requires_fields(
     strict_json_ld_data: dict[str, object], field: str, use_null: bool,
@@ -88,12 +88,37 @@ def test_json_ld_strict_requires_fields(
         JsonLD.validate_metadata(strict_json_ld_data, strict=True)
 
 
+@pytest.mark.parametrize(
+    "title_field", ["name", "headline"], ids=["name-only", "headline-only"]
+)
+def test_json_ld_strict_accepts_either_title_field(title_field: str) -> None:
+    """Require one title field, while allowing either Schema.org title form."""
+    data: dict[str, object] = {
+        "name": "Article",
+        "headline": "Article headline",
+        "inLanguage": "en",
+        "dateModified": "2026-12-10",
+    }
+    del data[title_field]
+
+    JsonLD.validate_metadata(data, strict=True)
+
+
+def test_json_ld_strict_allows_missing_description(
+    strict_json_ld_data: dict[str, object],
+) -> None:
+    """Do not require a description in strict mode."""
+    del strict_json_ld_data["description"]
+
+    JsonLD.validate_metadata(strict_json_ld_data, strict=True)
+
+
 def test_json_ld_strict_reports_all_missing_fields() -> None:
     """Identify all missing fields when strict input is empty."""
     with pytest.raises(ValidationError) as error:
         JsonLD.validate_metadata({}, strict=True)
 
-    for field in ("name", "headline", "description", "inLanguage", "dateModified"):
+    for field in ("inLanguage", "dateModified", "name or headline"):
         assert field in str(error.value)
 
 
@@ -567,25 +592,56 @@ async def test_json_ld_extensions_warn_and_do_not_expand_frontmatter(
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
-    ("invalid_field", "invalid_value", "expected_title", "expected_description", "expected_dates"),
+    (
+        "invalid_field",
+        "invalid_value",
+        "expected_title",
+        "expected_description",
+        "expected_dates",
+    ),
     [
-        ("author", {"@type": "Organization", "name": 42}, "Article title", "Article description", True),
-        ("publisher", {"logo": {"url": 42}}, "Article title", "Article description", True),
-        ("name", 42, "Fallback title", "", False),
-        ("dateModified", "not-a-date", "Fallback title", "", False),
+        (
+            "author",
+            {"@type": "Organization", "name": 42},
+            "Article title",
+            "Article description",
+            ("dateCreated", "dateModified", "datePublished"),
+        ),
+        (
+            "publisher",
+            {"logo": {"url": 42}},
+            "Article title",
+            "Article description",
+            ("dateCreated", "dateModified", "datePublished"),
+        ),
+        (
+            "name",
+            42,
+            "Fallback title",
+            "Article description",
+            ("dateCreated", "dateModified", "datePublished"),
+        ),
+        (
+            "dateModified",
+            "not-a-date",
+            "Article title",
+            "Article description",
+            ("dateCreated", "datePublished"),
+        ),
     ],
     ids=["invalid-author", "invalid-logo", "invalid-title", "invalid-date"],
 )
 async def test_json_ld_invalid_fields_preserve_or_fallback_frontmatter(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
     invalid_field: str,
     invalid_value: object,
     expected_title: str,
     expected_description: str,
-    expected_dates: bool,
+    expected_dates: tuple[str, ...],
 ) -> None:
-    """Preserve core values for invalid nested data and retain core fallback."""
+    """Keep independently valid frontmatter values when a field is invalid."""
     payload = {
         "name": "Article title",
         "description": "Article description",
@@ -607,6 +663,7 @@ async def test_json_ld_invalid_fields_preserve_or_fallback_frontmatter(
             "Fallback title", only_md=True,
         )
 
+    assert "See: https://opensuse.github.io/docbuild" not in capsys.readouterr().err
     assert any(
         str(html_file) in record.getMessage() and invalid_field in record.getMessage()
         for record in caplog.records
@@ -616,20 +673,13 @@ async def test_json_ld_invalid_fields_preserve_or_fallback_frontmatter(
     assert frontmatter["title"] == expected_title
     assert frontmatter["description"] == expected_description
     dates = {key: value for key, value in frontmatter.items() if key.startswith("date")}
-    assert dates == (
-        {
-            "dateCreated": "2026-01-02",
-            "dateModified": "2026-02-03",
-            "datePublished": "2026-03-04",
-        }
-        if expected_dates else {}
-    )
+    assert dates == {field: payload[field] for field in expected_dates}
 
 
-def test_json_ld_reports_unknown_fields_with_invalid_values(
+def test_json_ld_reports_likely_typos_with_invalid_values(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Report unknown properties even when other properties are invalid."""
+    """Report likely misspellings even when other properties are invalid."""
     html_file = tmp_path / "article.html"
     payload = {
         "name": 42,
@@ -643,14 +693,108 @@ def test_json_ld_reports_unknown_fields_with_invalid_values(
 
     assert "descripton" in caplog.text
     assert "publisher.logo.urll" in caplog.text
+    assert "did you mean description" in caplog.text
+    assert "did you mean url" in caplog.text
+
+
+def test_json_ld_schema_extensions_do_not_trigger_typo_warnings(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Allow common Schema.org extensions without noisy relaxed-mode warnings."""
+    payload = {
+        "name": "Article",
+        "keywords": ["docs"],
+        "license": "https://example.com/license",
+        "mainEntityOfPage": "https://example.com/article",
+        "contributor": {"name": "Docs team"},
+    }
+    html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
+
+    with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
+        assert extract_json_ld(html, tmp_path / "article.html") is not None
+
+    assert "Possible JSON-LD field typo" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_antora_headline_is_used_when_name_is_missing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Use Antora's headline and emit debug diagnostics without skipping the page."""
+    html_file = tmp_path / "index.html"
+    payload = {
+        "headline": "Antora article",
+        "inLanguage": "en",
+        "dateModified": "2026-12-10",
+    }
+    html_file.write_text(
+        '<html><head><meta name="generator" content="Antora 3.1">'
+        f'<script type="application/ld+json">{json.dumps(payload)}</script>'
+        '</head><body><h1>Antora article</h1></body></html>',
+        encoding="utf-8",
+    )
+
+    with caplog.at_level("DEBUG", logger="docbuild.tasks.build.llms.generator"):
+        await process_single_html_file(
+            html_file, tmp_path, tmp_path / "docs", "docs", "guides",
+            "Fallback title", only_md=True,
+        )
+
+    markdown = (tmp_path / "docs/guides/index.md").read_text(encoding="utf-8")
+    frontmatter = yaml.safe_load(markdown.split("---")[1])
+    assert frontmatter["title"] == "Antora article"
+    assert "Detected antora HTML generator" in caplog.text
+    assert "Skipping JSON-LD metadata" not in caplog.text
+    assert "Missing JSON-LD field(s)" not in caplog.text
+
+
+def test_json_ld_skip_logs_detected_generator(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Log the source and reason when JSON-LD is skipped, without page skipping."""
+    html = '<meta name="generator" content="DAPS 4.0"><h1>Article</h1>'
+    html_file = tmp_path / "article.html"
+
+    with caplog.at_level("DEBUG", logger="docbuild.tasks.build.llms.generator"):
+        assert extract_json_ld(html, html_file) is None
+
+    assert "Detected daps HTML generator" in caplog.text
+    assert "Skipping JSON-LD metadata" in caplog.text
+    assert "no JSON-LD block" in caplog.text
+
+
+def test_daps_keeps_existing_completeness_warnings(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Apply the existing more-complete metadata expectations to DAPS pages."""
+    payload = {
+        "headline": "DAPS article",
+        "inLanguage": "en",
+        "dateModified": "2026-12-10",
+    }
+    html = (
+        '<meta name="generator" content="DAPS 4.0">'
+        f'<script type="application/ld+json">{json.dumps(payload)}</script>'
+    )
+
+    with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
+        assert extract_json_ld(html, tmp_path / "article.html") is not None
+
+    assert "Missing JSON-LD field(s)" in caplog.text
+    assert "name" in caplog.text
+    assert "description" in caplog.text
 
 
 def test_json_ld_invalid_core_field_name_uses_fallback(tmp_path: Path) -> None:
-    """Treat accepted Python field names like their JSON aliases."""
+    """Keep valid fields when a supplied Python-name field is invalid."""
     payload = {"name": "Title", "date_modified": "invalid"}
     html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
 
-    assert extract_json_ld(html, tmp_path / "article.html") is None
+    metadata = extract_json_ld(html, tmp_path / "article.html")
+
+    assert metadata is not None
+    assert metadata.name == "Title"
+    assert metadata.date_modified is None
 
 
 @pytest.mark.parametrize(

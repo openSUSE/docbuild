@@ -1,1 +1,3 @@
-Validate JSON-LD structure.
+Validate JSON-LD structure while preserving valid fields from imperfect metadata.
+Recognize DAPS and Antora HTML, reduce noisy warnings for Schema.org extensions,
+and report likely field typos with per-file debug diagnostics.

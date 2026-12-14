@@ -25,16 +25,17 @@ from pathlib import Path
 import re
 from typing import Any
 
-from pydantic import BaseModel, ValidationError
+from pydantic import ValidationError
 
 from docbuild.models.deliverable import Deliverable
 from docbuild.models.json_ld import (
     JsonLD,
     JsonLDSoftwareApplication,
     JsonLDThing,
-    unknown_json_ld_fields,
+    likely_misspelled_json_ld_fields,
 )
 from docbuild.models.language import LanguageCode
+from docbuild.utils.pydantic import valid_model_fields
 
 log = logging.getLogger(__name__)
 
@@ -186,25 +187,10 @@ def extract_entities(json_ld: dict[str, Any] | None, prod_title: str) -> tuple[l
     return tasks, products
 
 
-def _valid_fields(
-    model: type[BaseModel], data: dict[str, Any], names: tuple[str, ...]
-) -> dict[str, Any]:
-    valid: dict[str, Any] = {}
-    for name in names:
-        field = model.model_fields[name]
-        for key in {name, field.alias or name}:
-            if key not in data:
-                continue
-            try:
-                model.model_validate({key: data[key]})
-            except ValidationError:
-                continue
-            valid[key] = data[key]
-    return valid
-
-
 def _prebuilt_projection(data: dict[str, Any]) -> JsonLD:
-    fields = _valid_fields(JsonLD, data, ("headline", "in_language", "date_modified"))
+    fields = valid_model_fields(
+        JsonLD, data, ("headline", "in_language", "date_modified")
+    )
     names = ("about",) if data.get("about") else ("mentions",)
     for name in names:
         value = data.get(name)
@@ -219,7 +205,7 @@ def _prebuilt_projection(data: dict[str, Any]) -> JsonLD:
                 if entity_model is JsonLDSoftwareApplication
                 else ("name",)
             )
-            fields[name] = _valid_fields(
+            fields[name] = valid_model_fields(
                 entity_model, value, entity_fields
             )
         elif isinstance(value, list):
@@ -237,7 +223,9 @@ def _prebuilt_projection(data: dict[str, Any]) -> JsonLD:
                     if entity_model is JsonLDSoftwareApplication
                     else ("name",)
                 )
-                entities.append(_valid_fields(entity_model, item, entity_fields))
+                entities.append(
+                    valid_model_fields(entity_model, item, entity_fields)
+                )
             fields[name] = entities
     return JsonLD.model_validate(fields)
 
@@ -291,11 +279,11 @@ def extract_prebuilt_metadata(deliverable: Deliverable, prebuilt_dir: Path) -> d
                     path, html_path, error["msg"],
                 )
         json_ld = _prebuilt_projection(raw_json_ld)
-    unknown_fields = unknown_json_ld_fields(raw_json_ld)
-    if unknown_fields:
+    field_typos = likely_misspelled_json_ld_fields(raw_json_ld)
+    if field_typos:
         log.warning(
-            "Unknown JSON-LD field(s) %s in %s",
-            ", ".join(unknown_fields),
+            "Possible JSON-LD field typo(s) %s in %s",
+            ", ".join(f"{path} (did you mean {name}?)" for path, name in field_typos),
             html_path,
         )
 

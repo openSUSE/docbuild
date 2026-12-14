@@ -1,7 +1,8 @@
 """Pydantic model for validating JSON-LD metadata embedded in HTML.
 
 By default, validation accepts partial metadata. Set ``strict=True`` to
-require core fields and reject unknown properties:
+require ``inLanguage``, ``dateModified``, and at least one of ``name`` or
+``headline``, while rejecting unknown properties. ``description`` is optional:
 
 .. code-block:: pycon
 
@@ -89,6 +90,7 @@ resources.
 """
 
 from datetime import datetime
+from difflib import get_close_matches
 from itertools import pairwise
 from typing import Annotated, Any, Literal, Self
 
@@ -332,16 +334,17 @@ class JsonLD(BaseModel):
             missing = [
                 name
                 for name, value in (
-                    ("name", self.name),
-                    ("headline", self.headline),
-                    ("description", self.description),
                     ("inLanguage", self.in_language),
                     ("dateModified", self.date_modified),
                 )
                 if value is None
             ]
+            if self.name is None and self.headline is None:
+                missing.append("name or headline")
             if missing:
-                raise ValueError(f"Missing required JSON-LD fields: {', '.join(missing)}")
+                raise ValueError(
+                    f"Missing required JSON-LD fields: {', '.join(missing)}"
+                )
         return self
 
     @model_validator(mode="after")
@@ -362,10 +365,10 @@ class JsonLD(BaseModel):
         return self
 
 
-def unknown_json_ld_fields(
+def likely_misspelled_json_ld_fields(
     data: dict[str, Any], model_type: type[BaseModel] = JsonLD, prefix: str = ""
-) -> list[str]:
-    """Return paths of unrecognized fields, including nested entities."""
+) -> list[tuple[str, str]]:
+    """Return paths and likely names for misspelled fields."""
     fields = {
         name: (field_name, field)
         for field_name, field in model_type.model_fields.items()
@@ -382,20 +385,26 @@ def unknown_json_ld_fields(
         },
         JsonLDAgent: {"logo": JsonLDImage},
     }
-    paths = []
+    typos = []
     for key, value in data.items():
         path = f"{prefix}{key}"
         if key not in fields:
-            paths.append(path)
+            matches = get_close_matches(key, fields, n=1, cutoff=0.8)
+            if matches:
+                typos.append((path, matches[0]))
             continue
         field_name, _ = fields[key]
         nested_type = nested_fields.get(model_type, {}).get(field_name)
         if nested_type and isinstance(value, dict):
-            paths.extend(unknown_json_ld_fields(value, nested_type, f"{path}."))
+            typos.extend(
+                likely_misspelled_json_ld_fields(value, nested_type, f"{path}.")
+            )
         elif nested_type and isinstance(value, list):
             for index, item in enumerate(value):
                 if isinstance(item, dict):
-                    paths.extend(
-                        unknown_json_ld_fields(item, nested_type, f"{path}[{index}].")
+                    typos.extend(
+                        likely_misspelled_json_ld_fields(
+                            item, nested_type, f"{path}[{index}]."
+                        )
                     )
-    return paths
+    return typos
