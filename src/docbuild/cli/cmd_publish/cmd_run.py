@@ -18,6 +18,7 @@ from ..callback import validate_doctypes
 from ..completion import complete_doctypes
 from ..console import console, console_err
 from ..context import DocBuildContext
+from ..decorators import requires_valid_portal
 
 
 def _handle_server_root_files_staging(
@@ -84,6 +85,7 @@ def _handle_server_root_files_staging(
     help="Confirm publishing without prompting.",
 )
 @requires_system_tools(["rsync"])
+@requires_valid_portal
 @click.pass_obj
 def run(
     context: DocBuildContext,

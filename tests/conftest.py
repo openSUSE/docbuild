@@ -4,7 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 import tempfile
 from typing import Any
-from unittest.mock import MagicMock, Mock
+from unittest.mock import AsyncMock, MagicMock, Mock
 
 from click.testing import CliRunner
 import pytest
@@ -12,6 +12,7 @@ import pytest
 import docbuild.cli.cmd_cli as cli
 import docbuild.cli.completion as completion
 from docbuild.cli.context import DocBuildContext
+import docbuild.cli.decorators as cli_decorators
 
 # Import the module containing setup_logging for mocking
 import docbuild.logging
@@ -64,6 +65,23 @@ def isolate_test_config_discovery(
     monkeypatch.setattr(cli, "CONFIG_PATHS", (config_dir,))
     monkeypatch.setattr(completion, "CONFIG_PATHS", (config_dir,))
     return config_dir
+
+
+# --- Global Fixture to Stub Portal Validation in CLI Command Unit Tests ---
+@pytest.fixture(autouse=True, scope="function")
+def mock_validate_portal_config_globally(
+    monkeypatch: pytest.MonkeyPatch,
+) -> AsyncMock:
+    """Stub validate_portal_config in @requires_valid_portal by default.
+
+    Subcommand unit tests frequently pass mock or minimal ``envconfig`` objects
+    without a real ``portal.xml`` or external ``jing`` binary. Tests that
+    specifically exercise ``requires_valid_portal`` or ``portal validate``
+    override or patch ``validate_portal_config`` directly.
+    """
+    mock_validate = AsyncMock(return_value=0)
+    monkeypatch.setattr(cli_decorators, "validate_portal_config", mock_validate)
+    return mock_validate
 
 
 # --- Original Fixtures ---

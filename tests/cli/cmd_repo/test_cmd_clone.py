@@ -80,13 +80,11 @@ def test_clone_command_delegates_to_task(
     ],
     ids=["missing_all", "repo_then_all", "all_then_repo", "multi_repos_with_all"],
 )
-@pytest.mark.parametrize("has_envconfig", [False, True])
 def test_clone_command_rejects_invalid_selection(
-    runner, mock_clone_repositories, args, message, has_envconfig
+    runner, mock_clone_repositories, args, message
 ):
-    """Reject invalid selections before configuration access or cloning."""
-    context = DocBuildContext()
-    context.envconfig = MagicMock() if has_envconfig else None
+    """Reject invalid CLI argument selections after portal validation."""
+    context = DocBuildContext(envconfig=MagicMock())
 
     result = runner.invoke(clone, args, obj=context)
 

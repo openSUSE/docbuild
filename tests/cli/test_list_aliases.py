@@ -82,7 +82,7 @@ def test_repo_list_alias(runner, tmp_path, name):
 def test_portal_list_alias_invalid_doctype(runner, name):
     """Portal aliases use the same argument validation and exit code."""
     result = runner.invoke(
-        portal, [name, "invalid_doctype_format!"], obj=DocBuildContext()
+        portal, [name, "invalid_doctype_format!"], obj=DocBuildContext(envconfig=MagicMock())
     )
     assert result.exit_code != 0
     assert "Error parsing doctype:" in result.output
@@ -141,7 +141,10 @@ def test_portal_list_alias_empty(runner, monkeypatch, tmp_path, name):
     """Portal aliases accept display options and report an empty portal."""
     context = DocBuildContext()
     context.envconfig = SimpleNamespace(
-        paths=SimpleNamespace(main_portal_config=tmp_path / "portal.xml")
+        paths=SimpleNamespace(
+            main_portal_config=tmp_path / "portal.xml",
+            portal_rncschema=tmp_path / "portal.rnc",
+        )
     )
     monkeypatch.setattr(
         portal_list,

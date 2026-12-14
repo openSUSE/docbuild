@@ -17,6 +17,21 @@ Each HTML page gets a ``<link rel="alternate" type="text/markdown">`` tag, so to
 Use this command when you want AI tools to answer questions about your documentation accurately.
 Readers and human visitors still see the normal HTML site.
 
+JSON-LD metadata
+----------------
+
+|project| checks the JSON-LD metadata embedded in each HTML page and reports
+missing or invalid fields and likely misspelled properties with the source file
+path. Other unknown properties are allowed because this check does not validate
+the complete Schema.org vocabulary.
+
+The Markdown frontmatter contains only the title, description, available
+creation, modification and publication dates, and available categories,
+product, and version.
+Invalid titles and descriptions use available HTML metadata or configured
+fallbacks; invalid dates are omitted. Invalid fields do not prevent other valid
+frontmatter fields from being used.
+
 Requirements
 ------------
 
@@ -101,3 +116,6 @@ Do the following:
 
    Run the command again after each new build to update the Markdown files.
    If you enable ``build.build_llmstxt`` for your normal builds, the Markdown files are generated during the build and you do not need this command.
+   To skip generation for a single build, use
+   :command:`docbuild build run --skip-llms` or its short form
+   :command:`docbuild build run -l`.

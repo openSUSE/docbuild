@@ -11,6 +11,7 @@ from ..callback import validate_doctypes
 from ..completion import complete_doctypes
 from ..console import console
 from ..context import DocBuildContext
+from ..decorators import requires_valid_portal
 
 
 @click.group(name="check")
@@ -33,6 +34,7 @@ def cmd_check() -> None:
     default=False,
     help="Check all DC files (all products, docsets, and languages).",
 )
+@requires_valid_portal
 @click.pass_obj
 def check_files(  # noqa: C901
     ctx: DocBuildContext,

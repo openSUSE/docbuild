@@ -18,25 +18,40 @@ from docbuild.cli.console import console_err
 from docbuild.cli.message import WARNING
 from docbuild.config.app import normalize_runtime_placeholders
 from docbuild.models.deliverable import Deliverable
-from docbuild.models.json_ld import JsonLD
+from docbuild.models.json_ld import JsonLD, likely_misspelled_json_ld_fields
 from docbuild.models.product import Product, ProductCatalog
 from docbuild.notifications import record_failure
 from docbuild.tasks.build.llms.core import (
     clean_and_convert,
     collect_fragment_targets,
     collect_link_fragments,
+    detect_generator,
     inject_llms_links,
     is_main_html_doc,
 )
 from docbuild.tasks.build.llms.dom import get_attrs
 from docbuild.utils.merge import merge_and_deduplicate_lists
+from docbuild.utils.pydantic import valid_model_fields
 
 log = logging.getLogger(__name__)
 
 
-EXPECTED_LD_FIELDS = tuple(
-    field.alias or field_name
-    for field_name, field in JsonLD.model_fields.items()
+EXPECTED_LD_FIELDS = (
+    "name",
+    "description",
+    "dateCreated",
+    "dateModified",
+    "datePublished",
+)
+ANTORA_EXPECTED_LD_FIELDS = ("inLanguage", "dateModified")
+JSON_LD_RECOVERY_FIELDS = (
+    "name",
+    "headline",
+    "description",
+    "in_language",
+    "date_created",
+    "date_modified",
+    "date_published",
 )
 
 
@@ -46,44 +61,110 @@ def warn_metadata(msg: str) -> None:
     console_err.print(WARNING.render(console=console_err), rich_escape(msg))
 
 
+def _detect_html_generator(doc: JustHTML, html_file: Path) -> str | None:
+    """Detect and log the HTML generator, when present."""
+    generator = detect_generator(doc)
+    if generator:
+        log.debug("Detected %s HTML generator in %s", generator, html_file)
+    else:
+        log.debug(
+            "No supported HTML generator detected in %s; using default checks",
+            html_file,
+        )
+    return generator
+
+
+def _validate_json_ld(parsed: dict[str, object], html_file: Path) -> JsonLD | None:
+    """Validate JSON-LD, recovering independently valid frontmatter fields."""
+    try:
+        return JsonLD.model_validate(parsed)
+    except ValidationError as exc:
+        details = "; ".join(
+            f"{'.'.join(str(part) for part in error['loc'])}: {error['msg']}"
+            for error in exc.errors()
+        )
+        warn_metadata(f"Invalid JSON-LD fields in {html_file}: {details}")
+
+    valid_fields = valid_model_fields(JsonLD, parsed, JSON_LD_RECOVERY_FIELDS)
+    if not valid_fields:
+        return None
+    try:
+        return JsonLD.model_validate(valid_fields)
+    except ValidationError:
+        return None
+
+
+def _missing_json_ld_fields(
+    metadata: JsonLD, generator: str | None, fallback_description: str
+) -> list[str]:
+    """Return missing fields based on the HTML generator's metadata profile."""
+    if generator == "antora":
+        present_fields = {
+            "inLanguage": metadata.in_language,
+            "dateModified": metadata.date_modified,
+        }
+        missing = [
+            field for field in ANTORA_EXPECTED_LD_FIELDS if not present_fields[field]
+        ]
+        if not metadata.name and not metadata.headline:
+            missing.append("name or headline")
+        return missing
+
+    dumped = metadata.model_dump(by_alias=True)
+    return [
+        field
+        for field in EXPECTED_LD_FIELDS
+        if not dumped.get(field)
+        and not (field == "description" and fallback_description)
+    ]
+
+
 def extract_json_ld(
     html_content: str, html_file: Path, fallback_description: str = ""
 ) -> JsonLD | None:
     """Extract and validate JSON-LD metadata from an HTML document."""
     doc = JustHTML(html_content, sanitize=False)
+    generator = _detect_html_generator(doc, html_file)
+
     ld_script = doc.query_one('script[type="application/ld+json"]')
     raw_json = ld_script.to_text(strip=True) if ld_script else ""
     if not raw_json:
+        log.debug("Skipping JSON-LD metadata in %s: no JSON-LD block", html_file)
         warn_metadata(f"No JSON-LD block found in {html_file}")
         return None
 
     try:
         parsed = json.loads(raw_json)
     except json.JSONDecodeError as exc:
+        log.debug("Skipping JSON-LD metadata in %s: invalid JSON", html_file)
         warn_metadata(f"Invalid JSON-LD in {html_file}: {exc}")
         return None
 
     if not isinstance(parsed, dict):
+        log.debug("Skipping JSON-LD metadata in %s: block is not an object", html_file)
         warn_metadata(f"JSON-LD block in {html_file} is not a JSON object.")
         return None
 
-    try:
-        metadata = JsonLD.model_validate(parsed)
-    except ValidationError as exc:
-        details = "; ".join(
-            f"{'.'.join(str(loc) for loc in err['loc'])}: {err['msg']}"
-            for err in exc.errors()
+    metadata = _validate_json_ld(parsed, html_file)
+
+    field_typos = likely_misspelled_json_ld_fields(parsed)
+    if field_typos:
+        typos = ", ".join(
+            f"{path} (did you mean {name}?)" for path, name in field_typos
         )
-        warn_metadata(f"Invalid JSON-LD fields in {html_file}: {details}")
+        warn_metadata(
+            f"Possible JSON-LD field typo(s) {typos} in {html_file}"
+        )
+
+    if metadata is None:
+        log.debug(
+            "Skipping JSON-LD metadata in %s: no valid field projection", html_file
+        )
         return None
 
-    dumped = metadata.model_dump(by_alias=True)
-    missing_fields = [
-        field
-        for field in EXPECTED_LD_FIELDS
-        if not dumped.get(field)
-        and not (field == "description" and fallback_description)
-    ]
+    missing_fields = _missing_json_ld_fields(
+        metadata, generator, fallback_description
+    )
     if missing_fields:
         warn_metadata(
             f"Missing JSON-LD field(s) {', '.join(missing_fields)} in {html_file}"
@@ -430,7 +511,7 @@ def build_frontmatter(
     if ld_data:
         frontmatter["title"] = resolve_document_title(
             html_content,
-            ld_data.name,
+            ld_data.name or ld_data.headline,
             static_title,
         )
         if ld_data.description:

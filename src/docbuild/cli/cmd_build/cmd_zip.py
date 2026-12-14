@@ -14,6 +14,7 @@ from ..callback import validate_doctypes
 from ..completion import complete_doctypes
 from ..console import console, console_err
 from ..context import DocBuildContext
+from ..decorators import requires_valid_portal
 
 
 @click.command(name="zip")
@@ -33,6 +34,7 @@ from ..context import DocBuildContext
     default=False,
     help="Also add files from symlinks that point outside the target directory.",
 )
+@requires_valid_portal
 @click.pass_context
 def zip_cmd(
     ctx: click.Context,
