@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.33.1.dev1+g78abbb95e.d20261214</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.33.1.dev2+gbad65ec30.d20261214</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=b489de4f"></script>
+    <script src="_static/documentation_options.js?v=51ed2798"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -470,6 +470,7 @@ and adheres to <a class="reference external" href="https://semver.org/spec/v2.0.
 <li><p>Validate JSON-LD structure while preserving valid fields from imperfect metadata.
 Recognize DAPS and Antora HTML, reduce noisy warnings for Schema.org extensions,
 and report likely field typos with per-file debug diagnostics. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/882">GH #882</a>)</p></li>
+<li><p>Validate the Portal Config (<code class="docutils literal notranslate"><span class="pre">paths.main_portal_config</span></code>) before executing portal-dependent CLI subcommands (<code class="docutils literal notranslate"><span class="pre">build</span> <span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">build</span> <span class="pre">zip</span></code>, <code class="docutils literal notranslate"><span class="pre">metadata</span> <span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">repo</span> <span class="pre">clone</span></code>, <code class="docutils literal notranslate"><span class="pre">check</span> <span class="pre">files</span></code>, <code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">run</span></code>, and <code class="docutils literal notranslate"><span class="pre">portal</span> <span class="pre">list</span></code>) via <code class="docutils literal notranslate"><span class="pre">&#64;requires_valid_portal</span></code>. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/884">GH #884</a>)</p></li>
 </ul>
 </section>
 </section>
