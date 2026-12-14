@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Building Deliverables &#8212; Docbuild Documentation 0.33.1.dev2+gbad65ec30.d20261214</title>
+    <title>Building Deliverables &#8212; Docbuild Documentation 0.33.1.dev3+g3ec250ee3.d20261214</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=51ed2798"></script>
+    <script src="../_static/documentation_options.js?v=176cd29b"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -513,6 +513,17 @@
 </div>
 </div>
 <p>The syntax is modeled in the <a class="reference internal" href="../reference/_autoapi/docbuild/models/doctype/Doctype.html#docbuild.models.doctype.Doctype" title="docbuild.models.doctype.Doctype"><code class="xref py py-class docutils literal notranslate"><span class="pre">Doctype</span></code></a> class.</p>
+<section id="skipping-llms-generation">
+<h2>Skipping LLMS generation<a class="headerlink" href="#skipping-llms-generation" title="Link to this heading">#</a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">-l</span></code> or <code class="docutils literal notranslate"><span class="pre">--skip-llms</span></code> to skip generating Markdown files and
+<code class="file docutils literal notranslate"><span class="pre">llms.txt</span></code> for the current build.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>docbuild<span class="w"> </span>build<span class="w"> </span>run<span class="w"> </span>--skip-llms<span class="w"> </span>sles/16.1/en-us
+</pre></div>
+</div>
+<p>The option leaves the <code class="docutils literal notranslate"><span class="pre">build.build_llmstxt</span></code> setting unchanged.
+Without this option, docbuild uses the configured value.</p>
+<p>See <a class="reference internal" href="create-llms.html"><span class="doc">Creating Markdown for AI Tools</span></a> for details about generating Markdown files.</p>
+</section>
 <section id="build-failure-email">
 <h2>Build failure email<a class="headerlink" href="#build-failure-email" title="Link to this heading">#</a></h2>
 <p>Set the following in your environment TOML to notify product maintainers on a failed
@@ -588,6 +599,7 @@ Omit both variables for an unauthenticated relay.</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#skipping-llms-generation">Skipping LLMS generation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#build-failure-email">Build failure email</a></li>
 </ul>
   </nav></div>

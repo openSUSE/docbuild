@@ -71,7 +71,7 @@ Press :kbd:`Tab` after a partial subcommand or option to complete it:
    $ docbuild portal
 
    $ docbuild build run --skip-<Tab>
-   --skip-metadata     --skip-repo-update
+   --skip-llms     --skip-metadata     --skip-repo-update
 
 
 Completing Doctypes

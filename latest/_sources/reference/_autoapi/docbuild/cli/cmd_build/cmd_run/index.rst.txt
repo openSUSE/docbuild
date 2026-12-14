@@ -28,7 +28,7 @@ Module Contents
    Set the final outcome and persist a completed build run.
 
 
-.. py:function:: run(ctx: click.Context, doctypes: tuple[docbuild.models.doctype.Doctype, ...], skip_repo_update: bool, skip_metadata: bool, sitemap: bool, live: bool) -> None
+.. py:function:: run(ctx: click.Context, doctypes: tuple[docbuild.models.doctype.Doctype, ...], skip_repo_update: bool, skip_metadata: bool, skip_llms: bool, sitemap: bool, live: bool) -> None
 
    Run the build pipeline for deliverables.
 
@@ -39,6 +39,7 @@ Module Contents
    :param doctypes: Tuple of parsed Doctype specifications.
    :param skip_repo_update: If True, do not pull or update git remotes.
    :param skip_metadata: If True, bypass metadata generation phase.
+   :param skip_llms: If True, skip generating Markdown files and llms.txt.
    :param sitemap: If True, generate sitemap.xml after build.
 
 
