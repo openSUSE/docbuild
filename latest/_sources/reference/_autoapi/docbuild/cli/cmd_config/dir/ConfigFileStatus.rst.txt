@@ -1,0 +1,13 @@
+docbuild.cli.cmd_config.dir.ConfigFileStatus
+============================================
+
+.. py:class:: docbuild.cli.cmd_config.dir.ConfigFileStatus
+
+   Bases: :py:obj:`enum.StrEnum`
+
+   .. autoapi-inheritance-diagram:: docbuild.cli.cmd_config.dir.ConfigFileStatus
+      :parts: 1
+
+
+   Discovery status of a candidate configuration file.
+
