@@ -4,19 +4,21 @@ Inspecting Configuration File Locations
 =======================================
 
 To see all directories and filenames ``docbuild`` searches for configuration
-files—and which files were found, ignored, or not set—run:
+files—and which files were found, skipped, or not set—run:
 
 .. code-block:: console
 
    $ docbuild config dir
 
 By default, both **Application Configuration** and **Environment Configuration**
-search paths are listed in discovery order (lowest to highest priority).
+search paths are listed in discovery order (lowest to highest priority). Files
+found across different directories are all loaded and merged.
 
 Each candidate path is marked with one of three statuses:
 
-- **Found**: The file exists and is loaded by ``docbuild``.
-- **Ignored**: The file exists, but a higher-priority filename in the same
+- **Found**: The file exists and is loaded by ``docbuild`` (and merged with
+  any other ``Found`` files across search directories).
+- **Skipped**: The file exists, but a higher-priority filename in the same
   directory took precedence (for example, :file:`.config.toml` over
   :file:`config.toml`).
 - **Not set**: No file exists at that path.
@@ -25,7 +27,7 @@ Each candidate path is marked with one of three statuses:
 Filtering Output
 ----------------
 
-Use ``--app`` or ``--env`` to inspect only one configuration type:
+Use the options ``--app`` or ``--env`` to inspect only one configuration type:
 
 .. code-block:: console
 

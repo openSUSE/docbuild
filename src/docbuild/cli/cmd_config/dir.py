@@ -23,13 +23,13 @@ class ConfigFileStatus(StrEnum):
 
     FOUND = "Found"
     NOT_SET = "Not set"
-    IGNORED = "Ignored"
+    SKIPPED = "Skipped"
 
 
 STATUS_STYLES: dict[ConfigFileStatus, ThemeTag] = {
     ConfigFileStatus.FOUND: ThemeTag.SUCCESS,
     ConfigFileStatus.NOT_SET: ThemeTag.MUTED,
-    ConfigFileStatus.IGNORED: ThemeTag.WARNING,
+    ConfigFileStatus.SKIPPED: ThemeTag.SKIPPED,
 }
 
 
@@ -49,10 +49,11 @@ def collect_candidates(
     """Evaluate configuration file candidates in discovery order.
 
     Mirrors :func:`docbuild.config.load.handle_config`:
+
     - If ``user_path`` is set, auto-discovery is skipped and only that path is checked.
     - Otherwise, each directory in ``search_dirs`` is checked in order, and only
       the first existing basename in a directory is active (``Found``); later
-      existing basenames in the same directory are marked ``Ignored``.
+      existing basenames in the same directory are marked ``Skipped``.
 
     :param user_path: Explicit override path from ``--app-config`` or ``--env-config``.
     :param search_dirs: Directories searched in order of increasing priority.
@@ -78,7 +79,7 @@ def collect_candidates(
                     status = ConfigFileStatus.FOUND
                     matched_in_dir = True
                 else:
-                    status = ConfigFileStatus.IGNORED
+                    status = ConfigFileStatus.SKIPPED
             else:
                 status = ConfigFileStatus.NOT_SET
             candidates.append(ConfigCandidate(path=candidate, status=status))
@@ -97,7 +98,7 @@ def _filter_candidates(
         return [
             c
             for c in candidates
-            if c.status in (ConfigFileStatus.FOUND, ConfigFileStatus.IGNORED)
+            if c.status in (ConfigFileStatus.FOUND, ConfigFileStatus.SKIPPED)
         ]
     return [c for c in candidates if c.status == ConfigFileStatus.NOT_SET]
 
@@ -139,9 +140,15 @@ def dir_config(
 ) -> None:
     """Show configuration file search paths and which files are found.
 
-    Displays candidate paths in discovery order (lowest to highest priority),
-    indicating whether each file is ``Found``, ``Not set``, or ``Ignored``
-    (shadowed by a higher-priority filename in the same directory).
+    Displays candidate paths in discovery order (lowest to highest priority).
+    Files found across different directories are all loaded and merged.
+
+    \b
+    Statuses:
+      Found    File exists and is loaded (merged with other Found files).
+      Skipped  File exists, but a higher-priority filename in the same
+               directory took precedence (e.g., .config.toml over config.toml).
+      Not set  No file exists at this path.
     \f
 
     :param ctx: The Click context object.

@@ -1,1 +1,1 @@
-Add the :command:`docbuild config dir` subcommand to display configuration file search paths and indicate whether each candidate file is ``Found``, ``Ignored``, or ``Not set`` (with ``--app``, ``--env``, ``--found``, and ``--missing`` filtering options).
+Add the :command:`docbuild config dir` subcommand to display configuration file search paths and indicate whether each candidate file is ``Found``, ``Skipped``, or ``Not set`` (with ``--app``, ``--env``, ``--found``, and ``--missing`` filtering options).

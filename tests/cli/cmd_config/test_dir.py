@@ -12,7 +12,7 @@ from docbuild.cli.cmd_config.dir import ConfigFileStatus, collect_candidates
 
 
 def test_collect_candidates_discovery_and_shadowing(tmp_path: Path):
-    """First existing basename per dir is Found; lower-priority ones are Ignored."""
+    """First existing basename per dir is Found; lower-priority ones are Skipped."""
     sys_dir = tmp_path / "sys"
     user_dir = tmp_path / "user"
     sys_dir.mkdir()
@@ -32,7 +32,7 @@ def test_collect_candidates_discovery_and_shadowing(tmp_path: Path):
 
     assert [(c.path, c.status) for c in results] == [
         (first, ConfigFileStatus.FOUND),
-        (second, ConfigFileStatus.IGNORED),
+        (second, ConfigFileStatus.SKIPPED),
         (user_dir / ".config.toml", ConfigFileStatus.NOT_SET),
         (user_dir / "config.toml", ConfigFileStatus.NOT_SET),
     ]
@@ -157,3 +157,13 @@ def test_config_dir_with_global_override_options(wide_runner, patched_dir_paths,
     assert str(custom_env) in result.output
     assert str(sys_dir) not in result.output
     assert str(user_dir) not in result.output
+
+
+def test_config_dir_help_explains_statuses(wide_runner):
+    """--help documents Found, Skipped, and Not set statuses."""
+    result = wide_runner.invoke(config, ["dir", "--help"])
+
+    assert result.exit_code == 0
+    assert "Found" in result.output
+    assert "Skipped" in result.output
+    assert "Not set" in result.output
