@@ -1,11 +1,15 @@
 """Shell command utilities."""
 
 import asyncio
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager, suppress
+import errno
 import logging
 import os
 from pathlib import Path
+import signal
 from subprocess import CompletedProcess
+import termios
 
 from ..constants import GIT_CONFIG_FILENAME, GITLOGGER_NAME
 
@@ -19,17 +23,97 @@ def subprocess_env(env: dict[str, str] | None = None) -> dict[str, str]:
     return {key: value for key, value in source.items() if key not in mail_keys}
 
 
+@contextmanager
+def _foreground_group(group: int) -> Iterator[None]:
+    """Let SSH read the controlling terminal, restoring ownership and echo on exit."""
+    try:
+        tty = os.open("/dev/tty", os.O_RDWR)
+    except OSError:
+        yield
+        return
+    try:
+        parent = os.getpgrp()
+        if os.tcgetpgrp(tty) != parent:
+            yield
+            return
+        settings = termios.tcgetattr(tty)
+        try:
+            os.tcsetpgrp(tty, group)
+            # A fast reader may have received SIGTTIN before the handoff.
+            with suppress(ProcessLookupError):
+                os.killpg(group, signal.SIGCONT)
+        except ProcessLookupError:
+            pass
+        try:
+            yield
+        finally:
+            mask = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTTOU})
+            try:
+                os.tcsetpgrp(tty, parent)
+                termios.tcsetattr(tty, termios.TCSANOW, settings)
+            finally:
+                signal.pthread_sigmask(signal.SIG_SETMASK, mask)
+    finally:
+        os.close(tty)
+
+
+async def _signal_group(group: int, sig: signal.Signals) -> None:
+    """Signal the group, allowing time for a zombie-only Darwin group to disappear."""
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + 0.25
+    while True:
+        try:
+            os.killpg(group, sig)
+            return
+        except ProcessLookupError:
+            return
+        except PermissionError as exc:
+            if exc.errno != errno.EPERM or loop.time() >= deadline:
+                raise
+            await asyncio.sleep(0.01)
+
+
+async def _stop_process_group(
+    process: asyncio.subprocess.Process, original: BaseException
+) -> None:
+    """Drain and reap the interrupted command, reporting cleanup errors separately."""
+    # Descendants can survive TERM even after the leader exits or pipes close.
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            await _signal_group(process.pid, sig)
+        except PermissionError as exc:
+            message = f"Could not send {sig.name} to process group {process.pid}: {exc}"
+            original.add_note(message)
+            log.error(message)
+            if sig == signal.SIGKILL and process.returncode is None:
+                try:
+                    process.kill()
+                except ProcessLookupError:
+                    pass
+                except PermissionError as child_error:
+                    original.add_note(str(child_error))
+        try:
+            await asyncio.wait_for(process.communicate(), timeout=3)
+        except TimeoutError:
+            if sig == signal.SIGKILL:
+                message = f"Timed out draining or reaping process group {process.pid}"
+                original.add_note(message)
+                log.error(message)
+
+
 async def run_command(
     args: Sequence[str],
     *,
     cwd: Path | None = None,
     env: dict[str, str] | None = None,
+    on_stdout: Callable[[bytes], None] | None = None,
 ) -> CompletedProcess:
     """Run an external command and capture its output.
 
     :param args: The command and its arguments separated as tuple elements.
     :param cwd: The working directory for the command.
     :param env: A dictionary of environment variables for the new process.
+    :param on_stdout: Optional callback receiving raw stdout chunks during execution.
     :return: a :class:`~subprocess.CompletedProcess` object.
     :raises FileNotFoundError: if the command is not found.
     """
@@ -42,9 +126,35 @@ async def run_command(
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         env=subprocess_env(env),
+        **({"process_group": 0} if on_stdout is not None else {}),
     )
     # 2. Wait for the process to finish
-    bstdout, bstderr = await process.communicate()
+    if on_stdout is None:
+        bstdout, bstderr = await process.communicate()
+    else:
+        assert process.stdout is not None and process.stderr is not None
+        output = bytearray()
+
+        async def read_stdout(reader: asyncio.StreamReader) -> None:
+            while chunk := await reader.read(65536):
+                output.extend(chunk)
+                on_stdout(chunk)
+
+        readers = [
+            asyncio.create_task(read_stdout(process.stdout)),
+            asyncio.create_task(process.stderr.read()),
+        ]
+        try:
+            with _foreground_group(process.pid):
+                _, bstderr = await asyncio.gather(*readers)
+                await process.wait()
+        except BaseException as original:
+            for reader in readers:
+                reader.cancel()
+            await asyncio.gather(*readers, return_exceptions=True)
+            await _stop_process_group(process, original)
+            raise
+        bstdout = output
 
     # 3. Decode and return the result
     return CompletedProcess(

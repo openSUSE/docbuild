@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field, fields
 import os
 from pathlib import Path
+import re
 import subprocess
 
 from ..constants import DEFAULT_RSYNC_EXCLUDES
@@ -151,12 +153,42 @@ def is_remote_path(path: str | os.PathLike[str]) -> bool:
     return False
 
 
+class _RsyncProgress:
+    """Extract percentages from rsync's CR-prefixed progress records."""
+
+    _record = re.compile(
+        rb" *(?:\d+|\d{1,3}(?:,\d{3})+) +(\d{1,3})% +"
+        rb"\d+(?:\.\d+)?[kKMGTPE]?B/s +\d+:[0-5]\d:[0-5]\d"
+        rb"(?: +\(xfr\#\d+, (?:to-chk|ir-chk)=\d+/\d+\))? *"
+    )
+
+    def __init__(self, notify: Callable[[int], None]) -> None:
+        self.notify = notify
+        self.pending = b""
+
+    def feed(self, chunk: bytes) -> None:
+        records = re.split(rb"[\r\n]", chunk)
+        for index, record in enumerate(records):
+            if index:
+                self.finish()
+            # Length 257 marks an oversized record until the next delimiter.
+            self.pending += record[: 257 - len(self.pending)]
+
+    def finish(self) -> None:
+        if len(self.pending) <= 256 and (match := self._record.fullmatch(self.pending)):
+            percent = int(match[1])
+            if percent <= 100:
+                self.notify(percent)
+        self.pending = b""
+
+
 async def rsync(
     source: str | os.PathLike[str],
     target: str | os.PathLike[str],
     *,
     content_only: bool | None = None,
     options: RsyncOptions | None = None,
+    on_progress: Callable[[int], None] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Asynchronously execute the rsync command.
 
@@ -173,6 +205,7 @@ async def rsync(
     :param content_only: If True, appends a trailing slash to the source to sync contents.
                          If False, ensures no trailing slash on the source to sync the directory itself.
                          If None, infers the intent from the raw source string.
+    :param on_progress: Receive aggregate transfer percentages when supported.
     :param options: Configuration object containing the rsync flags.
     :return: Process execution results containing stdout, stderr, and exit code.
     :raises ValueError: If both source and target are remote paths.
@@ -236,4 +269,29 @@ async def rsync(
         target_arg,
     ]
 
+    if on_progress is not None:
+        probe = await run_command(
+            ["rsync", "--info=progress2", "--outbuf=N", "--version"]
+        )
+        parser = _RsyncProgress(on_progress) if probe.returncode == 0 else None
+        if parser:
+            command[1:1] = ["--info=progress2", "--outbuf=N"]
+
+        # The transfer owns the terminal. Relay its foreground group's SIGINT
+        # to asyncio.run so Click handles Ctrl+C even if ssh reports exit 255.
+        result = await run_command(
+            [
+                "/bin/sh",
+                "-c",
+                """parent=$1; shift; trap 'kill -INT "$parent"' INT; "$@"; exit $?""",
+                "docbuild-rsync",
+                str(os.getpid()),
+                *command,
+            ],
+            on_stdout=parser.feed if parser else lambda chunk: None,
+        )
+        if parser:
+            parser.finish()
+        result.args = command
+        return result
     return await run_command(command)

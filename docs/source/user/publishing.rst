@@ -13,6 +13,9 @@ The local target may later accumulate version-control metadata or temporary
 files. Those should be excluded when transferring the local target to a remote
 server. Use :command:`docbuild publish run` for this transfer; configuring
 ``[remote]`` does not itself upload files.
+Add ``-L`` or ``--live`` to see progress while
+docbuild collects paths and transfers them with rsync. The transfer view shows percentages when rsync
+reports progress. Otherwise, the stage stays active until rsync exits.
 
 The ``[rsync]`` settings below apply to :command:`docbuild build run` and
 :command:`docbuild publish run`. The default exclusions also apply to every
