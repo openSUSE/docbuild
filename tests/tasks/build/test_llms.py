@@ -1557,3 +1557,129 @@ async def test_generate_llmstxt_names_worker_tasks(
         f"build:llms:{deliverable.full_id}:index.html",
         f"build:llms:{deliverable.full_id}:nested/page.html",
     }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("only_md", [True, False])
+async def test_process_single_html_file_reuses_dom(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_md: bool,
+) -> None:
+    """Reuse one raw DOM while preserving metadata and original HTML."""
+    from docbuild.tasks.build.llms import core, generator
+
+    html = (
+        '<html><head>'
+        '<meta name="description" content="Article summary">'
+        '<script type="application/ld+json">'
+        '{"name": "| SUSE Linux"}'
+        '</script></head>'
+        '<body><main><h1>Article title</h1>'
+        '<p>Article content</p>'
+        '</main></body></html>'
+    )
+    html_file = tmp_path / "article.html"
+    html_file.write_text(html, encoding="utf-8")
+
+    full_parses = []
+
+    def counting_parser(*args, **kwargs):
+        if not kwargs.get("fragment", False):
+            full_parses.append(args[0])
+        return JustHTML(*args, **kwargs)
+
+    monkeypatch.setattr(generator, "JustHTML", counting_parser)
+    monkeypatch.setattr(core, "JustHTML", counting_parser)
+
+    result = await process_single_html_file(
+        html_file,
+        tmp_path,
+        tmp_path / "docs",
+        "docs",
+        "guides",
+        "Fallback title",
+        only_md=only_md,
+    )
+
+    markdown = (
+        tmp_path / "docs/guides/article.md"
+    ).read_text(encoding="utf-8")
+
+    frontmatter = yaml.safe_load(markdown.split("---")[1])
+    assert frontmatter["title"] == "Article title"
+    assert frontmatter["description"] == "Article summary"
+    assert "Article content" in markdown
+    assert result == "- [Article title](/docs/guides/article.md)"
+
+    updated_html = html_file.read_text(encoding="utf-8")
+
+    if only_md:
+        assert full_parses == [html]
+        assert updated_html == html
+    else:
+        assert full_parses == [html, html]
+        doc = JustHTML(updated_html, sanitize=False)
+        assert doc.query_one(
+            'script[type="application/ld+json"]'
+        ) is not None
+        assert doc.query_one("main h1") is not None
+        assert "/docs/guides/article.md" in updated_html
+        assert "/docs/llms.txt" in updated_html
+
+
+@pytest.mark.parametrize(
+    "filename",
+    ["antora_sample.html", "daps_article.html", "daps_book.html"],
+)
+def test_build_frontmatter_reuses_dom(
+    filename: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Produce identical frontmatter without reparsing an existing DOM."""
+    from docbuild.tasks.build.llms import generator
+
+    path = DATA_DIR / filename
+    html = path.read_text(encoding="utf-8")
+    doc = JustHTML(html, sanitize=False)
+    rel_path = Path("en-us/sles/15-SP7/html") / filename
+
+    expected = generator.build_frontmatter(
+        path, html, rel_path, "Fallback title"
+    )
+
+    def unexpected_parse(*args, **kwargs):
+        pytest.fail("An existing DOM must not be parsed again")
+
+    monkeypatch.setattr(generator, "JustHTML", unexpected_parse)
+
+    assert generator.build_frontmatter(
+        path, doc, rel_path, "Fallback title"
+    ) == expected
+
+
+@pytest.mark.parametrize(
+    "filename",
+    ["antora_sample.html", "daps_article.html", "daps_book.html"],
+)
+@pytest.mark.parametrize("keep_toc", [False, True])
+def test_clean_and_convert_reuses_dom(
+    filename: str,
+    keep_toc: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Convert an existing DOM without reparsing or changing Markdown."""
+    from docbuild.tasks.build.llms import core
+
+    html = (DATA_DIR / filename).read_text(encoding="utf-8")
+    doc = JustHTML(html, sanitize=False)
+    expected = clean_and_convert(html, keep_toc=keep_toc)
+
+    def unexpected_parse(*args, **kwargs):
+        pytest.fail("An existing DOM must not be parsed again")
+
+    monkeypatch.setattr(core, "JustHTML", unexpected_parse)
+
+    assert clean_and_convert(
+        doc, keep_toc=keep_toc
+    ) == expected
