@@ -11,3 +11,53 @@ docbuild.utils.sysdeps.DependencyStatus
 
    Data structure for returning the status of a dependency.
 
+
+   .. py:attribute:: name
+      :type:  str
+
+      The name of the executable, for example ``daps``.
+
+
+
+   .. py:attribute:: required
+      :type:  str | None
+
+      The version requirement, for example ``>=4``.
+
+      It is ``Any`` if every version is fine.
+
+
+
+   .. py:attribute:: found
+      :type:  str | None
+
+      The version that was found.
+
+      It is ``None`` if the tool is not installed. If the version could
+      not be read, it is usually ``Unknown``.
+
+
+
+   .. py:attribute:: is_installed
+      :type:  bool
+
+      ``True`` if the tool is in :envvar:`PATH`.
+
+
+
+   .. py:attribute:: is_valid
+      :type:  bool
+
+      ``True`` if the tool can be used.
+
+      If the requirement or the version cannot be read or compared, the
+      tool is still seen as valid, and :attr:`message` has a warning.
+
+
+
+   .. py:attribute:: message
+      :type:  str
+
+      A short text for the user, for example ``OK`` or ``Version too old``.
+
+
