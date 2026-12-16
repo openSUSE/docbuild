@@ -1,5 +1,6 @@
 """Unit tests for docbuild.tasks.metadata.manifest."""
 
+import asyncio
 import json
 from pathlib import Path
 from unittest.mock import patch
@@ -16,6 +17,7 @@ from docbuild.tasks.metadata.manifest import (
     merge_descriptions_with_treatment,
     store_productdocset_json,
 )
+from docbuild.utils.display import LiveProgressManager
 
 # ---------------------------------------------------------------------------
 # Shared fixtures
@@ -100,7 +102,10 @@ def test_dirs(tmp_path: Path) -> dict[str, Path]:
 # ---------------------------------------------------------------------------
 
 
-def test_store_productdocset_json_merges_and_writes(
+@pytest.mark.parametrize("live", [False, True])
+async def test_store_productdocset_json_merges_and_writes(
+    live,
+    capsys,
     test_dirs: dict[str, Path],
     deliverable: Deliverable,
     stitchnode: etree._ElementTree,
@@ -132,12 +137,17 @@ def test_store_productdocset_json_merges_and_writes(
         f"{deliverable.xml.product_id}/{deliverable.xml.docset_path}/{deliverable.xml.lang}"
     )
 
-    store_productdocset_json(
-        doctypes=[doctype],
-        stitchnode=stitchnode,
-        meta_cache_dir=meta_cache_dir,
-        json_cache_dir=json_cache_dir,
-    )
+    with LiveProgressManager(disable=not live):
+        await asyncio.to_thread(
+            store_productdocset_json,
+            doctypes=[doctype],
+            stitchnode=stitchnode,
+            meta_cache_dir=meta_cache_dir,
+            json_cache_dir=json_cache_dir,
+        )
+    listing = capsys.readouterr().out
+    assert (" > Result:" in listing) == (not live)
+    assert ("[en-us]" in listing) == (not live)
 
     out_file = (
         json_cache_dir

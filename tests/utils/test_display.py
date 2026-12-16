@@ -142,3 +142,27 @@ def test_short_item_labels_render_before_periodic_refresh():
         assert "Parsing portal.xml" in output.getvalue()
         stage.rename_item(item, "Creating worktree for guide")
         assert "Creating worktree for guide" in output.getvalue()
+
+
+def test_stage_layout_adapts_to_console_resize():
+    from io import StringIO
+
+    from rich.console import Console
+
+    from docbuild.cli.theme import DOCBUILD_THEME
+
+    console = Console(file=StringIO(), theme=DOCBUILD_THEME)
+    manager = LiveProgressManager(console=console, disable=True)
+    description = "Generate metadata for SUSE Linux Enterprise Server (skipped)"
+    label = "suse-linux-enterprise-for-sap/16.0-long-term-support/en-us/DC-system-administration-guide"
+    with manager.stage(description, total=19) as stage, stage.item(label):
+        for width in (60, 80, 120, 160, 200):
+            console.width = width
+            with console.capture() as capture:
+                console.print(manager._progress.get_renderable())
+            output = capture.get()
+            assert "…" not in output
+            assert all(token in output for token in ("0/19", "✔", "↷", "✘", "0:00:"))
+            assert label in "".join(output.split())
+            if width >= 160:
+                assert description in output

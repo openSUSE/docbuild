@@ -7,6 +7,7 @@ import pytest
 
 from docbuild.models.doctype import Doctype
 from docbuild.tasks.build.index import process
+from docbuild.utils.display import ItemState, LiveProgressManager
 
 
 @pytest.mark.asyncio
@@ -57,19 +58,26 @@ async def test_process_renders_index_and_handles_keep_index(tmp_path: Path) -> N
     doctype = Doctype(product="cloudnative", docset=["admission-controller"])
 
     # 1. First Run: Render index.html
-    result_1 = await process(
-        jinja_dir=jinja_dir,
-        json_cache_dir=json_cache_dir,
-        target_base_dir=target_base_dir,
-        target_dir_dyn=target_dir_dyn,
-        doctypes=[doctype],
-        keep_index=False,
-        max_workers=5,
-    )
+    with LiveProgressManager(disable=True) as manager, manager.stage("Index") as stage:
+        result_1 = await process(
+            jinja_dir=jinja_dir,
+            json_cache_dir=json_cache_dir,
+            target_base_dir=target_base_dir,
+            target_dir_dyn=target_dir_dyn,
+            doctypes=[doctype],
+            keep_index=False,
+            max_workers=5,
+            stage=stage,
+        )
+    assert stage.counts == {ItemState.SUCCEEDED: 1}
     assert result_1 == 0
 
     expected_html_path = (
-        target_base_dir / "en-us" / "cloudnative" / "admission-controller" / "index.html"
+        target_base_dir
+        / "en-us"
+        / "cloudnative"
+        / "admission-controller"
+        / "index.html"
     )
     assert expected_html_path.exists()
     assert "<h1>Cloud Native</h1>" in expected_html_path.read_text(encoding="utf-8")
@@ -87,7 +95,38 @@ async def test_process_renders_index_and_handles_keep_index(tmp_path: Path) -> N
     assert result_2 == 0
 
     backup_html_path = (
-        target_base_dir / "en-us" / "cloudnative" / "admission-controller" / "index.html.bak"
+        target_base_dir
+        / "en-us"
+        / "cloudnative"
+        / "admission-controller"
+        / "index.html.bak"
     )
     assert backup_html_path.exists()
     assert expected_html_path.exists()
+
+
+@pytest.mark.parametrize("entries", [[], ["broken.json", "unrelated.json"]])
+async def test_index_manifest_outcomes(tmp_path, entries):
+    (tmp_path / "index.html.jinja").write_text("index")
+    for name in entries:
+        content = (
+            '{"acronym":"sled","version":"2"}' if name == "unrelated.json" else "{"
+        )
+        (tmp_path / name).write_text(content)
+    with LiveProgressManager(disable=True) as manager, manager.stage("Index") as stage:
+        result = await process(
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            "{{lang}}",
+            [Doctype(product="sles", docset=["16"])],
+            False,
+            stage=stage,
+        )
+    assert result == int(bool(entries))
+    assert stage.counts.total() == len(entries)
+    assert (
+        stage.counts[ItemState.SKIPPED]
+        == stage.counts[ItemState.FAILED]
+        == int(bool(entries))
+    )

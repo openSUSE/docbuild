@@ -26,9 +26,17 @@ from ...models.manifest import (
     SingleDocument,
 )
 from ...notifications import record_failure
+from ...utils.display import get_live_manager
 from .deliverables import get_deliverable_from_doctype
 
 log = logging.getLogger(__name__)
+
+
+def print_metadata_result(message: str, *, markup: bool = True) -> None:
+    """Print the traditional metadata listing when live output is disabled."""
+    manager = get_live_manager()
+    if manager is None or not manager.enabled:
+        stdout.print(message, markup=markup)
 
 
 def create_synthetic_document(d: Deliverable) -> Document:
@@ -213,7 +221,7 @@ def load_documents_from_deliverables(
         if not actual_file or not actual_file.is_file():
             continue
 
-        stdout.print(f"  | {actual_file.stem} [{d.xml.lang}]", markup=False)
+        print_metadata_result(f"  | {actual_file.stem} [{d.xml.lang}]", markup=False)
 
         # 3. Read and project the JSON data
         doc_model = read_and_project_json(actual_file, d, source=target_d)
@@ -425,5 +433,5 @@ def store_productdocset_json(
         with jsonfile.open("w", encoding="utf-8") as jf:
             json.dump(json_data, jf, indent=2, ensure_ascii=False)
 
-        stdout.print(f" > Result: {jsonfile}")
+        print_metadata_result(f" > Result: {jsonfile}")
         Category.reset_rank()

@@ -2,9 +2,11 @@
 
 import asyncio
 from collections.abc import Iterator, Sequence
+from contextlib import nullcontext
 from datetime import datetime
 import json
 import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -17,8 +19,27 @@ from ...constants import DEFAULT_LIFECYCLE
 from ...models.doctype import Doctype
 from ...models.lifecycle import LifecycleFlag
 from ...models.manifest import Manifest
+from ...utils.display import Stage, get_live_manager
 
 log = logging.getLogger(__name__)
+
+
+def print_index_diagnostic(message: str) -> None:
+    """Print above the live display when stderr shares its terminal."""
+    manager = get_live_manager()
+    if manager and manager.enabled:
+        live_console = manager.live.console
+        if (
+            live_console.is_interactive
+            and live_console.file.isatty()
+            and console_err.file.isatty()
+            and os.path.sameopenfile(
+                live_console.file.fileno(), console_err.file.fileno()
+            )
+        ):
+            live_console.print(message)
+            return
+    console_err.print(message)
 
 
 def get_matching_doctypes(
@@ -81,10 +102,14 @@ def render_and_write_index(
         )
         return True
     except jinja2.TemplateError as e:
-        console_err.print(f"[error]Failed to render template for {product}/{docset_id}/{lang}:[/] {e}")
+        print_index_diagnostic(
+            f"[error]Failed to render template for {product}/{docset_id}/{lang}:[/] {e}"
+        )
         return False
     except OSError as e:
-        console_err.print(f"[error]Failed to write index.html for {product}/{docset_id}/{lang}:[/] {e}")
+        print_index_diagnostic(
+            f"[error]Failed to write index.html for {product}/{docset_id}/{lang}:[/] {e}"
+        )
         return False
 
 
@@ -102,7 +127,7 @@ def process_manifest_sync(
         with open(json_file, encoding="utf-8") as f:
             data = json.load(f)
     except (json.JSONDecodeError, UnicodeDecodeError, OSError) as exc:
-        console_err.print(f"[error]Failed to read JSON {json_file.name}:[/] {exc}")
+        print_index_diagnostic(f"[error]Failed to read JSON {json_file.name}:[/] {exc}")
         return 0, 1, []
 
     if (
@@ -119,7 +144,9 @@ def process_manifest_sync(
     try:
         manifest = Manifest.model_validate(data)
     except ValidationError as exc:
-        console_err.print(f"[error]Validation error for {json_file.name}:[/] {exc}")
+        print_index_diagnostic(
+            f"[error]Validation error for {json_file.name}:[/] {exc}"
+        )
         return 0, 1, []
 
     product = getattr(manifest, "acronym", "unknown")
@@ -171,7 +198,7 @@ def process_manifest_sync(
             path_template = jinja2.Template(target_dir_dyn)
             out_dir_rel = path_template.render(**format_dict)
         except jinja2.TemplateError as exc:
-            console_err.print(
+            print_index_diagnostic(
                 f"[error]Failed to render target directory path for {json_file.name}:[/] {exc}"
             )
             errors += 1
@@ -197,31 +224,47 @@ async def process_manifest(
     target_base_dir: Path,
     target_dir_dyn: str,
     keep_index: bool,
+    *,
+    stage: Stage | None = None,
 ) -> tuple[int, int, list[Doctype]]:
     """Async wrapper to process a single manifest file in a thread."""
     task = asyncio.current_task()
     if task is not None:
         task.set_name(f"build:index:{json_file.parent.name}:{json_file.stem}")
     log.debug("Reading manifest: %s", json_file)
-    try:
-        return await asyncio.to_thread(
-            process_manifest_sync,
-            json_file,
-            template,
-            doctypes,
-            target_base_dir,
-            target_dir_dyn,
-            keep_index,
-        )
-    except (OSError, ValueError) as exc:
-        console_err.print(f"[error]Failed to process {json_file.name}:[/] {exc}")
-        return 0, 1, []
+    with (
+        stage.item(f"{json_file.parent.name}/{json_file.name}")
+        if stage
+        else nullcontext() as item
+    ):
+        try:
+            result = await asyncio.to_thread(
+                process_manifest_sync,
+                json_file,
+                template,
+                doctypes,
+                target_base_dir,
+                target_dir_dyn,
+                keep_index,
+            )
+        except (OSError, ValueError) as exc:
+            print_index_diagnostic(
+                f"[error]Failed to process {json_file.name}:[/] {exc}"
+            )
+            result = (0, 1, [])
+        rendered, errors, _ = result
+        if item:
+            if errors:
+                item.fail()
+            elif not rendered:
+                item.skip()
+        return result
 
 
 def load_template(jinja_dir: Path, target_base_dir: Path) -> jinja2.Template | None:
     """Initialize Jinja environment and load the index template."""
     if not jinja_dir.exists():
-        console_err.print(f"[error]Jinja directory not found:[/] {jinja_dir}")
+        print_index_diagnostic(f"[error]Jinja directory not found:[/] {jinja_dir}")
         return None
 
     env = jinja2.Environment(
@@ -240,7 +283,9 @@ def load_template(jinja_dir: Path, target_base_dir: Path) -> jinja2.Template | N
     try:
         return env.get_template("index.html.jinja")
     except jinja2.TemplateNotFound:
-        console_err.print(f"[error]Template 'index.html.jinja' not found in {jinja_dir}[/]")
+        print_index_diagnostic(
+            f"[error]Template 'index.html.jinja' not found in {jinja_dir}[/]"
+        )
         return None
 
 
@@ -252,6 +297,8 @@ async def process(
     doctypes: Sequence[Doctype],
     keep_index: bool,
     max_workers: int = 10,
+    *,
+    stage: Stage | None = None,
 ) -> int:
     """Render index pages from JSON metadata using Jinja2 async pipelines."""
     jinja_dir = Path(jinja_dir)
@@ -280,8 +327,11 @@ async def process(
         )
     ]
 
+    if stage:
+        stage.set_total(len(json_files))
+
     if not json_files:
-        console_err.print(
+        print_index_diagnostic(
             f"[yellow]⚠ No JSON metadata files found in {json_cache_dir}[/]"
         )
         return 0
@@ -294,7 +344,13 @@ async def process(
         jf: Path, *additional_paths: Path
     ) -> tuple[int, int, list[Doctype]]:
         return await process_manifest(
-            jf, template, doctypes, target_base_dir, target_dir_dyn, keep_index
+            jf,
+            template,
+            doctypes,
+            target_base_dir,
+            target_dir_dyn,
+            keep_index,
+            stage=stage,
         )
 
     log.info("Starting index generation for %d manifest(s) with %d workers", len(json_files), max_workers)
@@ -317,7 +373,7 @@ async def process(
         unmatched = set(doctypes) - all_matched_doctypes
         if unmatched:
             for u in unmatched:
-                console_err.print(f"[error]No matches found for doctype:[/] {u}")
+                print_index_diagnostic(f"[error]No matches found for doctype:[/] {u}")
             errors += len(unmatched)
 
     console.print(
