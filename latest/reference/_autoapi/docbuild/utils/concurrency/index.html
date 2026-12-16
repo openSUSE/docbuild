@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.utils.concurrency &#8212; Docbuild Documentation 0.33.1.dev6+g6e3e01745.d20261216</title>
+    <title>docbuild.utils.concurrency &#8212; Docbuild Documentation 0.33.1.dev7+gb09953d90.d20261216</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=c77b5e31"></script>
+    <script src="../../../../../_static/documentation_options.js?v=87066a04"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -800,6 +800,9 @@ Results are yielded as workers complete, so result order is not guaranteed.</p>
 <tr class="row-even"><td><p><a class="reference internal" href="#docbuild.utils.concurrency.run_parallel" title="docbuild.utils.concurrency.run_parallel"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_parallel</span></code></a>(items, worker_fn, limit, *worker_args[, name]) → collections.abc.AsyncIterator[R | TaskFailedError[T]]</p></td>
 <td><p>Process items concurrently with bounded parallelism.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.utils.concurrency.run_named" title="docbuild.utils.concurrency.run_named"><code class="xref py py-obj docutils literal notranslate"><span class="pre">run_named</span></code></a>(coro, *, name) → R</p></td>
+<td><p>Run a coroutine in an asyncio task with the given name.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -968,6 +971,23 @@ original exceptions being raised.</p>
 </div>
 </dd></dl>
 
+<dl class="py function">
+<dt class="sig sig-object py" id="docbuild.utils.concurrency.run_named">
+<span class="sig-prename descclassname"><span class="pre">docbuild.utils.concurrency.</span></span><span class="sig-name descname"><span class="pre">run_named</span></span><span class="sig-paren">[</span><em class="sig-param"><span class="n"><span class="pre">R</span></span></em><span class="sig-paren">]</span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">coro</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Coroutine" title="(in Python v3.15)"><span class="pre">collections.abc.Coroutine</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">R</span><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">R</span></span></span><a class="headerlink" href="#docbuild.utils.concurrency.run_named" title="Link to this definition">#</a></dt>
+<dd><p>Run a coroutine in an asyncio task with the given name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>coro</strong> – Coroutine to schedule on the event loop.</p></li>
+<li><p><strong>name</strong> – Name assigned to the task running <code class="docutils literal notranslate"><span class="pre">coro</span></code>.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The value returned by <code class="docutils literal notranslate"><span class="pre">coro</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
 </section>
 </section>
 
@@ -1026,6 +1046,7 @@ original exceptions being raised.</p>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.concurrency.worker"><code class="docutils literal notranslate"><span class="pre">worker()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.concurrency.run_all"><code class="docutils literal notranslate"><span class="pre">run_all()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.concurrency.run_parallel"><code class="docutils literal notranslate"><span class="pre">run_parallel()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.concurrency.run_named"><code class="docutils literal notranslate"><span class="pre">run_named()</span></code></a></li>
 </ul>
 </li>
 </ul>
