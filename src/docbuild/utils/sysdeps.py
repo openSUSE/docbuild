@@ -1,4 +1,21 @@
-"""System dependency validation and version checking."""
+"""System dependency validation and version checking.
+
+docbuild calls some external tools, for example :command:`daps`,
+:command:`jing` or :command:`rsync`. The tools and their version
+requirements are listed in :data:`docbuild.constants.SYSTEM_DEPENDENCIES`.
+
+This module has these parts:
+
+* :func:`~docbuild.utils.sysdeps.get_binary_version` runs a tool and
+  reads its version.
+* :func:`~docbuild.utils.sysdeps.coerce_semver` turns a loose version
+  string into a :class:`semver.Version`.
+* :func:`~docbuild.utils.sysdeps.check_dependencies` checks all tools and
+  returns a :class:`docbuild.utils.sysdeps.DependencyStatus` for each.
+  The :command:`docbuild doctor` command shows this result.
+* :func:`~docbuild.utils.sysdeps.requires_system_tools` is a decorator.
+  It stops a CLI command early if a tool is missing or too old.
+"""
 
 from collections.abc import Callable, Sequence
 from functools import wraps
@@ -24,11 +41,33 @@ class DependencyStatus(TypedDict):
     """Data structure for returning the status of a dependency."""
 
     name: str
+    """The name of the executable, for example ``daps``."""
+
     required: str | None
+    """The version requirement, for example ``>=4``.
+
+    It is ``Any`` if every version is fine.
+    """
+
     found: str | None
+    """The version that was found.
+
+    It is ``None`` if the tool is not installed. If the version could
+    not be read, it is usually ``Unknown``.
+    """
+
     is_installed: bool
+    """``True`` if the tool is in :envvar:`PATH`."""
+
     is_valid: bool
+    """``True`` if the tool can be used.
+
+    If the requirement or the version cannot be read or compared, the
+    tool is still seen as valid, and :attr:`message` has a warning.
+    """
+
     message: str
+    """A short text for the user, for example ``OK`` or ``Version too old``."""
 
 
 def get_binary_version(
@@ -43,6 +82,12 @@ def get_binary_version(
     :param args: Command line arguments to pass to the tool (defaults to ``["--version"]``).
     :param timeout: Maximum seconds to wait before aborting (default 5.0).
     :return: Extracted version string, or None if unavailable.
+
+    The version is the first group of digits and dots in the output.
+    The tool can write it to stdout or stderr.
+
+    >>> get_binary_version("no-such-tool") is None
+    True
     """
     try:
         # Most tools respond to --version on either stdout or stderr, but some
@@ -72,7 +117,27 @@ def get_binary_version(
 
 
 def coerce_semver(version_str: str) -> semver.Version:
-    """Convert loose version strings to strict SemVer objects."""
+    """Convert loose version strings to strict SemVer objects.
+
+    Many tools do not use full SemVer versions. A missing minor or patch
+    part is set to ``0``. If there are more than three parts, only the
+    first three are used.
+
+    :param version_str: The version string, for example ``4``, ``3.4``
+        or ``1.2.3.4``.
+    :return: The version as a :class:`semver.Version` object.
+    :raises ValueError: If the string is not a valid version, even after
+        the missing parts are added.
+
+    >>> str(coerce_semver("4"))
+    '4.0.0'
+    >>> str(coerce_semver("3.4"))
+    '3.4.0'
+    >>> str(coerce_semver("1.2.3.4"))
+    '1.2.3'
+    >>> coerce_semver("4.0") >= coerce_semver("3.10")
+    True
+    """
     # Handle pure integers (e.g., "4") via the native class constructor
     if version_str.isdigit():
         return semver.Version(version_str) # type: ignore
@@ -87,7 +152,16 @@ def coerce_semver(version_str: str) -> semver.Version:
 
 
 def check_dependencies() -> list[DependencyStatus]:
-    """Check all defined system dependencies and return their status."""
+    """Check all defined system dependencies and return their status.
+
+    For each tool in :data:`docbuild.constants.SYSTEM_DEPENDENCIES`, this
+    function checks if the tool is in :envvar:`PATH`, reads its version
+    with :func:`get_binary_version` and compares it with the requirement.
+
+    :return: A list with one :class:`DependencyStatus` for each tool, in
+        the same order as in
+        :data:`docbuild.constants.SYSTEM_DEPENDENCIES`.
+    """
     results: list[DependencyStatus] = []
 
     # Pre-compile regex for performance outside the loop
@@ -187,6 +261,18 @@ def requires_system_tools(tools: list[str] | None = None) -> Callable[[Callable[
     """Enforce system dependencies on specific CLI commands.
 
     :param tools: A list of tool names. Defaults to all SYSTEM_DEPENDENCIES.
+    :return: A decorator for a CLI command function.
+
+    Before the command runs, the wrapper calls :func:`check_dependencies`.
+    If one of the given tools is missing or too old, it prints an error
+    and exits with code 1. The command itself does not run.
+
+    .. code-block:: python
+
+        @click.command()
+        @requires_system_tools(["rsync"])
+        def run() -> None:
+            ...
     """
     if tools is None:
         tools = list(SYSTEM_DEPENDENCIES.keys())
