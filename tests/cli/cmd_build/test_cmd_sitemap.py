@@ -203,6 +203,32 @@ def test_sitemap_command_forwards_configuration(tmp_path):
     assert "Generated sitemap at" in result.output
 
 
+def test_sitemap_command_names_task(tmp_path: Path) -> None:
+    """The standalone sitemap command executes in a task named 'build:sitemap'."""
+    env = SimpleNamespace(
+        paths=SimpleNamespace(target=SimpleNamespace(target_base_dir=tmp_path)),
+        general=SimpleNamespace(canonical_url_domain="https://docs.test.com"),
+    )
+    context = DocBuildContext(envconfig=env, verbose=0)
+    observed_names: list[str] = []
+
+    async def fake_generate(
+        target_dir: Path, base_url: str, *, verbose: int = 0
+    ) -> Path:
+        task = asyncio.current_task()
+        if task is not None:
+            observed_names.append(task.get_name())
+        return target_dir / "sitemap.xml"
+
+    with patch.object(
+        cmd_sitemap, "generate_sitemap_with_progress", side_effect=fake_generate
+    ):
+        result = CliRunner().invoke(cmd_sitemap.sitemap, obj=context)
+
+    assert result.exit_code == 0, result.output
+    assert observed_names == ["build:sitemap"]
+
+
 @pytest.mark.parametrize("override", [False, True])
 def test_sitemap_resolves_target_config(tmp_path, monkeypatch, override):
     """Explicit config selects the target, and --set-env takes precedence."""

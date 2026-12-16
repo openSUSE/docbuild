@@ -1,5 +1,6 @@
 """Orchestrator for generating LLMs Markdown from HTML builds."""
 
+import asyncio
 from collections.abc import Sequence
 import fnmatch
 import json
@@ -649,6 +650,18 @@ def resolve_generated_markdown_paths(
     return markdown_paths
 
 
+def _set_llms_task_name(html_file: Path, scan_dir: Path, scope: str) -> None:
+    """Assign a descriptive task name for an HTML-to-Markdown worker task."""
+    task = asyncio.current_task()
+    if task is None:
+        return
+    try:
+        rel_path = html_file.relative_to(scan_dir)
+    except ValueError:
+        rel_path = Path(html_file.name)
+    task.set_name(f"build:llms:{scope}:{rel_path.as_posix()}")
+
+
 async def generate_llmstxt(
     deliverable: Deliverable,
     target_base_dir: Path | str,
@@ -741,6 +754,7 @@ async def generate_llmstxt(
         )
 
         async def process_file(html_file: Path) -> str | None:
+            _set_llms_task_name(html_file, scan_dir, static_title)
             return await process_single_html_file(
                 html_file=html_file,
                 html_dir=scan_dir,

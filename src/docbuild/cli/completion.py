@@ -12,7 +12,6 @@ Completion must never break the shell: any problem while loading the
 configuration falls back to the wildcard ``*``.
 """
 
-import asyncio
 from collections.abc import Iterable
 import logging
 from pathlib import Path
@@ -29,6 +28,7 @@ from ..models.deliverable import Deliverable
 from ..models.doctype import Doctype
 from ..models.product import ProductCatalog
 from ..tasks.portal import parse_portal_config
+from ..utils.concurrency import run_named
 from .defaults import DEFAULT_ENV_CONFIG
 
 log = logging.getLogger(__name__)
@@ -98,7 +98,10 @@ def load_portal_tree(ctx: click.Context) -> etree._ElementTree | None:
         return None
     try:
         portal_config = Path(envconfig.paths.main_portal_config).expanduser()
-        return asyncio.run(parse_portal_config(portal_config))
+        return run_named(
+            parse_portal_config(portal_config),
+            name="completion:portal",
+        )
     except CONFIG_ERRORS as err:  # Completion must never break the shell
         log.debug("Cannot load portal config for completion: %s", err)
         return None

@@ -18,11 +18,12 @@ from collections.abc import (
     AsyncIterator,
     Awaitable,
     Callable,
+    Coroutine,
     Iterable,
 )
 from contextlib import suppress
 import logging
-from typing import Concatenate, cast
+from typing import Any, Concatenate, cast
 
 log = logging.getLogger(__name__)
 
@@ -367,6 +368,22 @@ async def run_parallel[T, R, **P](
             # is suppressed: an exception from run_all, for example from the
             # input iterator, is raised, so a failed run does not look complete.
             await runner
+
+
+def run_named[R](coro: Coroutine[Any, Any, R], *, name: str) -> R:
+    """Run a coroutine in an asyncio task with the given name.
+
+    :param coro: Coroutine to schedule on the event loop.
+    :param name: Name assigned to the task running ``coro``.
+    :return: The value returned by ``coro``.
+    """
+
+    async def _runner() -> R:
+        if task := asyncio.current_task():
+            task.set_name(name)
+        return await coro
+
+    return asyncio.run(_runner())
 
 
 if __name__ == "__main__":

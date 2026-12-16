@@ -1,5 +1,6 @@
 """Tests for the docbuild publish command."""
 
+import asyncio
 from unittest.mock import AsyncMock, Mock, patch
 
 from click.testing import CliRunner
@@ -100,3 +101,47 @@ def test_publish_run_dry_run(tmp_path) -> None:
         mock_pub.assert_called_once()
         _, kwargs = mock_pub.call_args
         assert kwargs["rsync_options"].dry_run is True
+
+
+def test_publish_run_names_tasks(tmp_path) -> None:
+    """Verify 'docbuild publish run' uses named tasks for staging, collecting, and publishing."""
+    observed_names: list[str] = []
+    server_files = tmp_path / "server_files"
+    server_files.mkdir()
+
+    mock_ctx = Mock(spec=DocBuildContext)
+    mock_ctx.envconfig.remote.server = "doc@example.com"
+    mock_ctx.envconfig.remote.path = "/srv/docs"
+    mock_ctx.envconfig.paths.target.target_base_dir = tmp_path / "target"
+    mock_ctx.envconfig.paths.target.target_dir_dyn = "{product}"
+    mock_ctx.envconfig.paths.server_rootfiles_dir = server_files
+    mock_ctx.envconfig.rsync.to_options.return_value = RsyncOptions()
+    mock_ctx.envconfig.paths.main_portal_config = tmp_path / "portal.xml"
+
+    async def fake_stage(*args: object, **kwargs: object) -> bool:
+        task = asyncio.current_task()
+        if task is not None:
+            observed_names.append(task.get_name())
+        return True
+
+    async def fake_collect(**kwargs: object) -> list[str]:
+        task = asyncio.current_task()
+        if task is not None:
+            observed_names.append(task.get_name())
+        return ["sles/16.0/en-us/html"]
+
+    async def fake_publish(**kwargs: object) -> int:
+        task = asyncio.current_task()
+        if task is not None:
+            observed_names.append(task.get_name())
+        return 0
+
+    with (
+        patch.object(cmd_run, "stage_server_root_files", side_effect=fake_stage),
+        patch.object(cmd_run, "collect_publish_paths", side_effect=fake_collect),
+        patch.object(cmd_run, "publish_deliverables", side_effect=fake_publish),
+    ):
+        result = CliRunner().invoke(run, ["--dry-run", "sles/16.0/en-us"], obj=mock_ctx)
+
+    assert result.exit_code == 0, result.output
+    assert observed_names == ["publish:stage", "publish:collect", "publish:run"]

@@ -1,6 +1,5 @@
 """CLI command to retroactively generate Markdown and llms.txt files."""
 
-import asyncio
 from itertools import product
 import logging
 from pathlib import Path
@@ -11,6 +10,7 @@ import click
 from ...config.app import normalize_runtime_placeholders
 from ...models.doctype import Doctype
 from ...tasks.build.llms.generator import generate_llmstxt
+from ...utils.concurrency import run_named
 from ..callback import validate_doctypes
 from ..completion import complete_doctypes
 from ..context import DocBuildContext
@@ -122,7 +122,7 @@ def _run_llmstxt_for_target(
     """Run generate_llmstxt for a single resolved target directory."""
     envconfig = context.envconfig
     assert envconfig is not None
-    asyncio.run(
+    run_named(
         generate_llmstxt(
             deliverable=_DummyDeliverable(target_dest),  # type: ignore[arg-type]
             target_base_dir=target_base,
@@ -135,7 +135,8 @@ def _run_llmstxt_for_target(
             llms_result_dir_dyn=envconfig.paths.llms_result_dir_dyn,
             target_dir_dyn=envconfig.paths.target.target_dir_dyn,
             catalog=envconfig.product_catalog,
-        )
+        ),
+        name=f"build:llms:{target_dest.name}",
     )
 
 

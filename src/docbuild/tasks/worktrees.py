@@ -12,6 +12,7 @@ from aiostream import pipe, stream
 from docbuild.notifications import record_failure
 
 from ..models.deliverable import Deliverable
+from ..models.repo import Repo
 from ..models.run import BuildRunState, DeliverableStatus
 from ..utils.contextmgr import PersistentOnErrorTemporaryDirectory
 from ..utils.git import ManagedGitRepo
@@ -140,6 +141,8 @@ async def _process_group(
             return group_deliverables
 
         async def process_mapped(d: Deliverable) -> tuple[bool, Deliverable]:
+            if current_task := asyncio.current_task():
+                current_task.set_name(f"build:{d.full_id}")
             return await _safe_process_one(d, wt_dir, semaphore, process_single_func, run_state=run_state)
 
         pipeline = stream.iterate(group_deliverables) | pipe.map(
@@ -170,6 +173,14 @@ async def _process_group(
             failed_in_group.extend(group_deliverables)
 
         return failed_in_group
+
+
+def _resolve_repo_label(repo_url: str, deliverables: list[Deliverable]) -> str:
+    """Return a short, safe repository label for worktree task naming."""
+    repo = deliverables[0].git if deliverables else None
+    if repo is not None and repo.name:
+        return repo.name
+    return Repo(repo_url).name
 
 
 async def process_with_shared_worktrees(
@@ -212,6 +223,10 @@ async def process_with_shared_worktrees(
     build_limit = get_deliverable_worker_limit(max_workers, len(deliverables))
 
     async def mapped_process_group(item: tuple[tuple[str, str], list[Deliverable]]) -> list[Deliverable]:
+        if current_task := asyncio.current_task():
+            (repo_url, branch), group_deliverables = item
+            repo_label = _resolve_repo_label(repo_url, group_deliverables)
+            current_task.set_name(f"worktree:{repo_label}:{branch}")
         return await _process_group(
             item, repo_dir, tmp_repo_dir, build_limit, semaphore, process_single_func, run_state=run_state
         )

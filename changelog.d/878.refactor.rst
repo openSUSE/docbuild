@@ -1,0 +1,1 @@
+Assigned descriptive names to asyncio tasks in the LLMs HTML processing and shared worktree pipelines, and wrapped top-level CLI ``asyncio.run`` entrypoints with named tasks using :func:`~docbuild.utils.concurrency.run_named` so log lines show meaningful ``taskName`` values instead of generic ``Task-N`` IDs.

@@ -1,6 +1,5 @@
 """CLI command to create ZIP archives of the built documentation."""
 
-import asyncio
 from pathlib import Path
 
 import click
@@ -10,6 +9,7 @@ from ...exceptions import ZipArchiveError
 from ...models.doctype import Doctype
 from ...tasks.build.zip import process
 from ...tasks.portal import find_unmatched_doctypes, report_unmatched_doctypes
+from ...utils.concurrency import run_named
 from ..callback import validate_doctypes
 from ..completion import complete_doctypes
 from ..console import console, console_err
@@ -70,15 +70,16 @@ def zip_cmd(
 
     assert context.appconfig is not None, "Application configuration is missing."
 
-    unmatched = asyncio.run(
-        find_unmatched_doctypes(env.paths.main_portal_config, doctypes)
+    unmatched = run_named(
+        find_unmatched_doctypes(env.paths.main_portal_config, doctypes),
+        name="build:zip:check",
     )
     if unmatched:
         report_unmatched_doctypes(unmatched)
         ctx.exit(1)
 
     try:
-        zip_paths = asyncio.run(
+        zip_paths = run_named(
             process(
                 main_portal_config=env.paths.main_portal_config,
                 target_base_dir=Path(env.paths.target.target_base_dir),
@@ -86,7 +87,8 @@ def zip_cmd(
                 doctypes=doctypes,
                 follow_external_links=follow_external_links,
                 max_workers=context.appconfig.max_workers,
-            )
+            ),
+            name="build:zip",
         )
     except ZipArchiveError as err:
         console_err.print(f"ERROR: {err}", style="error", markup=False, soft_wrap=True)
