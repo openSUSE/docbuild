@@ -1,0 +1,11 @@
+# serializer version: 1
+# name: test_portal_list_success
+  '''
+  en-us/
+  └── sles
+      └── 15sp4
+          └── admin_guide (DC-admin-guide)
+  
+  
+  '''
+# ---
