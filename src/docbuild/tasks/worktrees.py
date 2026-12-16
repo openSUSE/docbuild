@@ -12,6 +12,7 @@ from aiostream import pipe, stream
 from docbuild.notifications import record_failure
 
 from ..models.deliverable import Deliverable
+from ..models.repo import Repo
 from ..models.run import BuildRunState, DeliverableStatus
 from ..utils.contextmgr import PersistentOnErrorTemporaryDirectory
 from ..utils.git import ManagedGitRepo
@@ -176,12 +177,10 @@ async def _process_group(
 
 def _resolve_repo_label(repo_url: str, deliverables: list[Deliverable]) -> str:
     """Return a short, safe repository label for worktree task naming."""
-    if deliverables:
-        git_obj = getattr(deliverables[0], "git", None)
-        repo_name = getattr(git_obj, "name", None)
-        if isinstance(repo_name, str) and repo_name:
-            return repo_name
-    return repo_url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".git") or repo_url
+    repo = deliverables[0].git if deliverables else None
+    if repo is not None and repo.name:
+        return repo.name
+    return Repo(repo_url).name
 
 
 async def process_with_shared_worktrees(

@@ -379,7 +379,9 @@ def run_named[R](coro: Coroutine[Any, Any, R], *, name: str) -> R:
     """
 
     async def _runner() -> R:
-        return await asyncio.create_task(coro, name=name)
+        if task := asyncio.current_task():
+            task.set_name(name)
+        return await coro
 
     return asyncio.run(_runner())
 

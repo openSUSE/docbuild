@@ -79,7 +79,7 @@ async def test_process_with_shared_worktrees_names_tasks(tmp_path: Path) -> None
     assert failed == []
     assert observed_group_tasks == [
         "worktree:opensuse/doc-sle:main",
-        "worktree:custom-repo:dev",
+        "worktree:org/custom-repo:dev",
     ]
     assert observed_build_tasks == [
         "build:sles/16.0/main/en-us/admin",

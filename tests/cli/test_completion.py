@@ -252,11 +252,12 @@ def test_load_portal_tree_names_task(tmp_path: Path) -> None:
     ctx = make_ctx(env_overrides=(f"paths.main_portal_config={portal}",))
     observed_names: list[str] = []
 
-    async def fake_parse(path: Path) -> etree._Element:
+    async def fake_parse(path: Path) -> etree._ElementTree:
         task = asyncio.current_task()
         if task is not None:
             observed_names.append(task.get_name())
-        return etree.fromstring(PORTAL_XML.encode("utf-8"))
+        root = etree.fromstring(PORTAL_XML.encode("utf-8"))
+        return etree.ElementTree(root)
 
     with patch.object(completion, "parse_portal_config", side_effect=fake_parse):
         tree = load_portal_tree(ctx)
