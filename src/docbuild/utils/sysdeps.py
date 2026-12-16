@@ -6,14 +6,14 @@ requirements are listed in :data:`docbuild.constants.SYSTEM_DEPENDENCIES`.
 
 This module has these parts:
 
-* :func:`docbuild.utils.sysdeps.get_binary_version` runs a tool and
+* :func:`~docbuild.utils.sysdeps.get_binary_version` runs a tool and
   reads its version.
-* :func:`docbuild.utils.sysdeps.coerce_semver` turns a loose version
+* :func:`~docbuild.utils.sysdeps.coerce_semver` turns a loose version
   string into a :class:`semver.Version`.
-* :func:`docbuild.utils.sysdeps.check_dependencies` checks all tools and
+* :func:`~docbuild.utils.sysdeps.check_dependencies` checks all tools and
   returns a :class:`docbuild.utils.sysdeps.DependencyStatus` for each.
   The :command:`docbuild doctor` command shows this result.
-* :func:`docbuild.utils.sysdeps.requires_system_tools` is a decorator.
+* :func:`~docbuild.utils.sysdeps.requires_system_tools` is a decorator.
   It stops a CLI command early if a tool is missing or too old.
 """
 
