@@ -314,7 +314,7 @@ def _normalize_list_spacing(markdown: str) -> str:
 
 
 def clean_and_convert(
-    html_content: str,
+    html_content: str | JustHTML,
     *,
     keep_toc: bool = False,
     source_html: Path | None = None,
@@ -322,8 +322,15 @@ def clean_and_convert(
     generated_markdown_paths: dict[Path, Path] | None = None,
     heading_fragments: dict[Path, dict[str, str]] | None = None,
 ) -> str:
-    """Parse HTML into a DOM tree, clean it, and convert to Markdown."""
-    doc = JustHTML(html_content, sanitize=False)
+    """Clean HTML and convert it to Markdown.
+
+    An existing DOM tree is modified in place.
+    """
+    doc = (
+        JustHTML(html_content, sanitize=False)
+        if isinstance(html_content, str)
+        else html_content
+    )
     cleaner = get_cleaner(doc, keep_toc=keep_toc)
 
     # Mutate the DOM tree in place
