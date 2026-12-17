@@ -145,7 +145,7 @@ async def update_repositories(
     if repos:
         # Create a unique list from user input, preserving order
         targets = [
-            (selector.name, repo_dir / selector.slug)
+            (selector.origin, repo_dir / selector.slug)
             for selector in dict.fromkeys(Repo(repo) for repo in repos)
         ]
     else:
