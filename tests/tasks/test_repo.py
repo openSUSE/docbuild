@@ -1,3 +1,5 @@
+from pathlib import Path
+from subprocess import CompletedProcess
 from unittest.mock import AsyncMock, Mock
 
 import pytest
@@ -6,7 +8,11 @@ from docbuild.models.repo import Repo
 
 # Import the module itself to allow patching
 from docbuild.tasks import repo as repo_module
-from docbuild.tasks.repo import clone_repositories
+from docbuild.tasks.repo import (
+    RepoUpdateSummary,
+    clone_repositories,
+    update_repositories,
+)
 
 
 @pytest.fixture
@@ -118,3 +124,220 @@ async def test_clone_repositories_failure_if_one_clone_fails(
 
     assert exit_code == 1
     assert mock_managed_git_repo.call_count == 2
+
+
+# --- Tests for updating permanent repositories ---
+
+
+@pytest.fixture
+def mock_fetch_all_branches(monkeypatch) -> AsyncMock:
+    """Fixture to mock the Git fetch call, so no network access happens."""
+    mock = AsyncMock()
+    monkeypatch.setattr(repo_module, "fetch_all_branches", mock)
+    return mock
+
+
+def _make_bare_repo(repo_dir: Path, selector: str) -> Path:
+    """Create a fake bare repository directory for the given selector.
+
+    :param repo_dir: The permanent repository directory.
+    :param selector: A repository selector like ``org/repo``.
+    :return: The created directory.
+    """
+    bare_repo_path = repo_dir / Repo(selector).slug
+    bare_repo_path.mkdir(parents=True)
+    return bare_repo_path
+
+
+async def test_update_repositories_updates_existing_repo(
+    tmp_path, mock_fetch_all_branches
+):
+    """Fetch a repository that is already cloned."""
+    repo_dir = tmp_path / "repos"
+    bare_repo_path = _make_bare_repo(repo_dir, "org/repo1")
+
+    summary = await update_repositories(repo_dir, ("org/repo1",))
+
+    assert summary.updated == ("org/repo1",)
+    assert summary.failed == ()
+    assert summary.skipped == ()
+    assert summary.exit_code == 0
+    mock_fetch_all_branches.assert_awaited_once_with(bare_repo_path)
+
+
+async def test_update_repositories_skips_repo_not_cloned(
+    tmp_path, mock_fetch_all_branches
+):
+    """Never clone implicitly; skip repositories that are not cloned yet."""
+    repo_dir = tmp_path / "repos"
+    repo_dir.mkdir()
+
+    summary = await update_repositories(repo_dir, ("org/repo1",))
+
+    assert summary.updated == ()
+    assert summary.failed == ()
+    assert summary.skipped == ("org/repo1",)
+    assert summary.exit_code == 1
+    mock_fetch_all_branches.assert_not_awaited()
+
+
+async def test_update_repositories_continues_after_failure(
+    tmp_path, mock_fetch_all_branches
+):
+    """Keep updating the remaining repositories when one fails."""
+    repo_dir = tmp_path / "repos"
+    _make_bare_repo(repo_dir, "org/repo1")
+    _make_bare_repo(repo_dir, "org/repo2")
+    mock_fetch_all_branches.side_effect = [RuntimeError("boom"), None]
+
+    summary = await update_repositories(repo_dir, ("org/repo1", "org/repo2"))
+
+    assert summary.updated == ("org/repo2",)
+    assert summary.failed == ("org/repo1",)
+    assert summary.skipped == ()
+    assert summary.exit_code == 1
+    assert mock_fetch_all_branches.await_count == 2
+
+
+async def test_update_repositories_deduplicates_selectors(
+    tmp_path, mock_fetch_all_branches
+):
+    """Update a repository only once, regardless of its notation."""
+    repo_dir = tmp_path / "repos"
+    _make_bare_repo(repo_dir, "org/repo1")
+
+    summary = await update_repositories(repo_dir, ("org/repo1", "gh://org/repo1"))
+
+    assert summary.updated == ("org/repo1",)
+    mock_fetch_all_branches.assert_awaited_once()
+
+
+async def test_update_repositories_all_uses_local_directories(
+    tmp_path, mock_fetch_all_branches, monkeypatch
+):
+    """Update all repositories found in the permanent directory."""
+    repo_dir = tmp_path / "repos"
+    first = _make_bare_repo(repo_dir, "org/repo1")
+    second = _make_bare_repo(repo_dir, "org/repo2")
+    urls = AsyncMock(
+        side_effect=[
+            "https://github.com/org/repo1.git",
+            "https://github.com/org/repo2.git",
+        ]
+    )
+    monkeypatch.setattr(repo_module, "_read_origin_url", urls)
+
+    summary = await update_repositories(repo_dir)
+
+    assert summary.updated == ("org/repo1", "org/repo2")
+    assert summary.exit_code == 0
+    fetched = [call.args[0] for call in mock_fetch_all_branches.await_args_list]
+    assert fetched == [first, second]
+
+
+async def test_update_repositories_all_falls_back_to_dir_name(
+    tmp_path, mock_fetch_all_branches, monkeypatch
+):
+    """Use the directory name when the remote URL cannot be read."""
+    repo_dir = tmp_path / "repos"
+    _make_bare_repo(repo_dir, "org/repo1")
+    monkeypatch.setattr(
+        repo_module, "_read_origin_url", AsyncMock(return_value=None)
+    )
+
+    summary = await update_repositories(repo_dir)
+
+    expected = Repo("org/repo1").slug
+    assert summary.updated == (expected,)
+
+
+async def test_update_repositories_all_falls_back_for_unparsable_remote(
+    tmp_path, mock_fetch_all_branches, monkeypatch
+):
+    """Use the directory name when the remote URL is not a known notation."""
+    repo_dir = tmp_path / "repos"
+    _make_bare_repo(repo_dir, "org/repo1")
+    monkeypatch.setattr(
+        repo_module,
+        "_read_origin_url",
+        AsyncMock(return_value="/home/user/some/local/repo"),
+    )
+
+    summary = await update_repositories(repo_dir)
+
+    expected = Repo("org/repo1").slug
+    assert summary.updated == (expected,)
+
+
+async def test_update_repositories_all_ignores_hidden_entries(
+    tmp_path, mock_fetch_all_branches, monkeypatch
+):
+    """Ignore hidden directories and plain files, like 'repo list' does."""
+    repo_dir = tmp_path / "repos"
+    repo_dir.mkdir()
+    (repo_dir / ".hidden").mkdir()
+    (repo_dir / "plain-file").write_text("not a repo")
+    monkeypatch.setattr(
+        repo_module, "_read_origin_url", AsyncMock(return_value=None)
+    )
+
+    summary = await update_repositories(repo_dir)
+
+    assert summary == RepoUpdateSummary()
+    mock_fetch_all_branches.assert_not_awaited()
+
+
+async def test_update_repositories_all_without_repo_dir(
+    tmp_path, mock_fetch_all_branches
+):
+    """Return an empty summary if the permanent directory does not exist."""
+    summary = await update_repositories(tmp_path / "missing")
+
+    assert summary == RepoUpdateSummary()
+    mock_fetch_all_branches.assert_not_awaited()
+
+
+async def test_read_origin_url_returns_url(tmp_path, monkeypatch):
+    """Return the configured remote URL of a bare repository."""
+    mock_execute_git = AsyncMock(
+        return_value=CompletedProcess(
+            args=[],
+            returncode=0,
+            stdout="https://github.com/org/repo.git\n",
+            stderr="",
+        )
+    )
+    monkeypatch.setattr(repo_module, "execute_git_command", mock_execute_git)
+
+    result = await repo_module._read_origin_url(tmp_path)
+
+    assert result == "https://github.com/org/repo.git"
+    mock_execute_git.assert_awaited_once_with(
+        "config", "--get", "remote.origin.url", cwd=tmp_path
+    )
+
+
+async def test_read_origin_url_returns_none_on_error(tmp_path, monkeypatch):
+    """Return None if Git cannot read the remote URL."""
+    mock_execute_git = AsyncMock(side_effect=RuntimeError("no config"))
+    monkeypatch.setattr(repo_module, "execute_git_command", mock_execute_git)
+
+    result = await repo_module._read_origin_url(tmp_path)
+
+    assert result is None
+
+
+@pytest.mark.parametrize(
+    ("summary", "expected"),
+    [
+        (RepoUpdateSummary(updated=("a/b",)), 0),
+        (RepoUpdateSummary(), 0),
+        (RepoUpdateSummary(updated=("a/b",), failed=("c/d",)), 1),
+        (RepoUpdateSummary(skipped=("e/f",)), 1),
+    ],
+    ids=["all_updated", "nothing_to_do", "one_failed", "one_skipped"],
+)
+def test_repo_update_summary_exit_code(summary, expected):
+    """Return a non-zero exit code if a repository failed or was skipped."""
+    assert summary.exit_code == expected
+

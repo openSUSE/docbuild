@@ -13,6 +13,33 @@ from ..utils.shell import execute_git_command
 log = logging.getLogger(GITLOGGER_NAME)
 
 
+async def fetch_all_branches(
+    bare_repo_path: Path,
+    gitconfig: Path | None = None,
+) -> CompletedProcess[str]:
+    """Fetch every branch from ``origin`` into a bare repository.
+
+    :param bare_repo_path: Path to the bare repository to update.
+    :param gitconfig: The path to a separate Git configuration file
+        (=None, use the default config from etc/gitconfig)
+    :return: The completed :command:`git fetch` process.
+    :raises RuntimeError: If the :command:`git fetch` command fails.
+    :raises FileNotFoundError: If ``bare_repo_path`` does not exist.
+    """
+    log.info("Trying to fetch updates for '%s'", bare_repo_path)
+    # To update *every* branch in the bare Git repo, we need to use
+    # this weird 'git fetch' command:
+    return await execute_git_command(
+        "fetch",
+        "origin",
+        "+refs/heads/*:refs/heads/*",
+        "-v",
+        "--prune",
+        cwd=bare_repo_path,
+        gitconfig=gitconfig,
+    )
+
+
 class ManagedGitRepo:
     """Manages a bare repository and its temporary worktrees."""
 
@@ -200,16 +227,8 @@ class ManagedGitRepo:
 
         log.info("Trying to fetch updates for '%s'", self.slug)
         try:
-            # To update *every* branch in the bare Git repo, we need to use
-            # this weird 'git fetch' command:
-            self.result = await execute_git_command(
-                "fetch",
-                "origin",
-                "+refs/heads/*:refs/heads/*",
-                "-v",
-                "--prune",
-                cwd=self.bare_repo_path,
-                gitconfig=self._gitconfig,
+            self.result = await fetch_all_branches(
+                self.bare_repo_path, self._gitconfig
             )
             log.info("Successfully fetched updates for '%s'", self.slug)
             return True
