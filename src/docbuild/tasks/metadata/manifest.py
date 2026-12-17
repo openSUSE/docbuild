@@ -329,8 +329,20 @@ def store_productdocset_json(
     :param json_cache_dir: Path to the output directory for the final JSON
         manifests.
     """
-    # 1. Get all deliverable objects from the stitched XML, honoring doctype filters
-    resolved_doctypes = [dt for doctype in doctypes for dt in doctype.iter_doctypes(stitchnode.getroot())]
+    # 1. Get all deliverable objects from the stitched XML.
+    # Strip any deliverable-level filter so a partial rebuild refreshes the
+    # full docset manifest from cached metadata instead of dropping siblings.
+    manifest_doctypes = [
+        dt.model_copy(update={"deliverables": []}) if dt.deliverables else dt
+        for dt in doctypes
+    ]
+    resolved_doctypes = list(
+        dict.fromkeys(
+            dt
+            for doctype in manifest_doctypes
+            for dt in doctype.iter_doctypes(stitchnode.getroot())
+        )
+    )
     all_deliverables = []
     for dt in resolved_doctypes:
         all_deliverables.extend(get_deliverable_from_doctype(stitchnode, dt))

@@ -72,6 +72,94 @@ def dt(s: str) -> Doctype:
             ["sles/*/en-us", "sles/*/de-de", "sles/16-SP0/zh-cn"],
             ["sles/*/de-de,en-us", "sles/16-SP0/zh-cn"],
         ),
+        # Deliverables: union on identical scope & deduplication
+        (
+            ["sles/16.1/en-us:DC-foo", "sles/16.1/en-us:DC-bar"],
+            ["sles/16.1/en-us:DC-bar,DC-foo"],
+        ),
+        (
+            ["sles/16.1/en-us:DC-foo,DC-bar", "sles/16.1/en-us:DC-bar,DC-baz"],
+            ["sles/16.1/en-us:DC-bar,DC-baz,DC-foo"],
+        ),
+        (
+            ["sles/16.1/en-us:DC-foo", "sles/16.1/en-us:DC-foo"],
+            ["sles/16.1/en-us:DC-foo"],
+        ),
+        # Deliverables: unfiltered absorbs filtered
+        (["sles/16.1/en-us", "sles/16.1/en-us:DC-foo"], ["sles/16.1/en-us"]),
+        (["sles/16.1/en-us:DC-foo", "sles/16.1/en-us"], ["sles/16.1/en-us"]),
+        (["sles/*/en-us", "sles/16.1/en-us:DC-foo"], ["sles/*/en-us"]),
+        (["sles/16.1/en-us:DC-foo", "sles/*/en-us"], ["sles/*/en-us"]),
+        (["sles/16.1/*", "sles/16.1/en-us:DC-foo"], ["sles/16.1/*"]),
+        (
+            ["sles/16.1/en-us,de-de", "sles/16.1/en-us:DC-foo"],
+            ["sles/16.1/de-de,en-us"],
+        ),
+        # Deliverables: same selector list merges langs or docsets
+        (
+            ["sles/16.1/en-us:DC-foo", "sles/16.1/de-de:DC-foo"],
+            ["sles/16.1/de-de,en-us:DC-foo"],
+        ),
+        (
+            ["sles/16.0/en-us:DC-foo", "sles/16.1/en-us:DC-foo"],
+            ["sles/16.0,16.1/en-us:DC-foo"],
+        ),
+        (
+            ["sles/*/en-us:DC-foo", "sles/16.1/en-us:DC-foo"],
+            ["sles/*/en-us:DC-foo"],
+        ),
+        # Deliverables: mismatched scope + mismatched filter must NOT merge
+        (
+            ["sles/16.1/en-us:DC-foo", "sles/16.1/de-de:DC-bar"],
+            ["sles/16.1/en-us:DC-foo", "sles/16.1/de-de:DC-bar"],
+        ),
+        (
+            ["sles/16.1/en-us:DC-foo", "sles/16.0/en-us:DC-bar"],
+            ["sles/16.1/en-us:DC-foo", "sles/16.0/en-us:DC-bar"],
+        ),
+        (
+            ["sles/16.1/en-us", "sles/16.0/en-us:DC-foo"],
+            ["sles/16.1/en-us", "sles/16.0/en-us:DC-foo"],
+        ),
+        (
+            ["sles/16.1/en-us", "sles/16.1/de-de:DC-foo"],
+            ["sles/16.1/en-us", "sles/16.1/de-de:DC-foo"],
+        ),
+        # Deliverables: wildcard docset split preserves filters and wildcard langs
+        (
+            ["sles/*/en-us:DC-foo", "sles/16.1/en-us:DC-bar"],
+            ["sles/*/en-us:DC-foo", "sles/16.1/en-us:DC-bar"],
+        ),
+        (
+            ["sles/*/en-us:DC-foo", "sles/16.1/en-us"],
+            ["sles/*/en-us:DC-foo", "sles/16.1/en-us"],
+        ),
+        (
+            ["sles/*/en-us", "sles/16.1/en-us,de-de:DC-foo"],
+            ["sles/*/en-us", "sles/16.1/de-de:DC-foo"],
+        ),
+        (
+            ["sles/*/en-us,fr-fr", "sles/16.1/en-us,de-de:DC-foo"],
+            ["sles/*/en-us,fr-fr", "sles/16.1/de-de:DC-foo"],
+        ),
+        (
+            ["sles/*/en-us:DC-foo", "sles/16.1/en-us,de-de:DC-foo"],
+            ["sles/*/en-us:DC-foo", "sles/16.1/de-de:DC-foo"],
+        ),
+        # Deliverables: transitive fixed-point merges
+        (
+            [
+                "sles/16.1/en-us:DC-a",
+                "sles/16.1/en-us:DC-b",
+                "sles/16.1/de-de:DC-a",
+                "sles/16.1/de-de:DC-b",
+            ],
+            ["sles/16.1/de-de,en-us:DC-a,DC-b"],
+        ),
+        (
+            ["sles/16.1/en-us:DC-a", "sles/16.1/de-de", "sles/16.1/en-us"],
+            ["sles/16.1/de-de,en-us"],
+        ),
     ],
 )
 def test_merge_doctypes(inputs, expected):

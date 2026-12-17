@@ -1032,3 +1032,67 @@ def test_store_productdocset_json_unsupported_docset(tmp_path: Path) -> None:
 
     assert data["lifecycle"] == "unsupported"
     assert data["documents"] == []
+
+
+def test_store_productdocset_json_ignores_deliverable_filter_and_dedups(
+    tmp_path: Path,
+) -> None:
+    """Partial rebuilds keep sibling cached documents and avoid duplicates."""
+    xml_string = """
+    <docservconfig>
+      <product xml:id="sles">
+        <name>SUSE Linux Enterprise Server</name>
+        <acronym>SLES</acronym>
+        <docset xml:id="sles.16.1" path="16.1" lifecycle="supported">
+          <resources>
+            <git remote="https://github.com/SUSE/doc-sle.git"/>
+            <locale lang="en-us">
+              <branch>main</branch>
+              <deliverable xml:id="doc1"><dc file="DC-first"/></deliverable>
+              <deliverable xml:id="doc2"><dc file="DC-second"/></deliverable>
+            </locale>
+          </resources>
+        </docset>
+      </product>
+    </docservconfig>
+    """
+    stitchnode = etree.ElementTree(etree.fromstring(xml_string))
+    meta_cache_dir = tmp_path / "cache" / "metadata"
+    json_cache_dir = tmp_path / "cache" / "json"
+    json_cache_dir.mkdir(parents=True)
+
+    deliv_dir = meta_cache_dir / "en-us" / "sles" / "16.1"
+    deliv_dir.mkdir(parents=True)
+    for dcfile, title in (("DC-first", "First"), ("DC-second", "Second")):
+        (deliv_dir / dcfile).write_text(
+            json.dumps(
+                {
+                    "docs": [
+                        {
+                            "title": title,
+                            "dcfile": dcfile,
+                            "lang": "en-us",
+                            "description": f"{title} doc",
+                            "dateModified": "2026-01-01",
+                            "format": {"html": f"/{dcfile}/"},
+                        }
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+
+    store_productdocset_json(
+        doctypes=[
+            Doctype.from_str("sles/16.1@supported/en-us:DC-first"),
+            Doctype.from_str("sles/16.1@supported/en-us:DC-second"),
+        ],
+        stitchnode=stitchnode,
+        meta_cache_dir=meta_cache_dir,
+        json_cache_dir=json_cache_dir,
+    )
+
+    out_file = json_cache_dir / "sles" / "16.1.json"
+    data = json.loads(out_file.read_text(encoding="utf-8"))
+    titles = [doc["docs"][0]["title"] for doc in data["documents"]]
+    assert titles == ["First", "Second"]

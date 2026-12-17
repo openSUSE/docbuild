@@ -29,7 +29,7 @@ class Doctype(BaseModel):
 
     .. code-block:: text
 
-       [/]?[PRODUCT]/[DOCSET...][@LIFECYCLES...]/[LANGS...]
+       [/]?[PRODUCT]/[DOCSET...][@LIFECYCLES...][/[LANGS...]][:DELIVERABLES...]
 
     The placeholders mean the following:
 
@@ -39,6 +39,8 @@ class Doctype(BaseModel):
       Default to ``unknown`` if omitted.
     * ``LANGS``: zero or more languages, separated by comma.
       Default to English (``en-us``) if omitted.
+    * ``DELIVERABLES``: zero or more deliverable IDs or DC filenames, separated
+      by comma. Omit to select all deliverables.
 
     :raises pydantic_core.ValidationError: if the input values are invalid.
 
@@ -97,15 +99,29 @@ class Doctype(BaseModel):
     )
     """A natural language containing language and country"""
 
+    deliverables: list[str] = Field(
+        title="Specific deliverables to select",
+        default_factory=list,
+        description=(
+            "Optional deliverable IDs or DC filenames, separated by commas. "
+            "After validation, deliverables are deduplicated and sorted. "
+            "An empty list selects all deliverables."
+        ),
+        examples=["DC-sles-admin", "sles.16.1.admin"],
+    )
+    """Optional deliverable IDs or DC filenames (empty means all deliverables)"""
+
     # Pre-compile regex for efficiency
     # The regex contains non-capturing groups on purpose
     # This leads to None in the result if that group isn't matched
+    _DELIVERABLE_ITEM_REGEX: ClassVar[re.Pattern] = re.compile(r"^[\w.+-]+$")
     _DOCTYPE_REGEX: ClassVar[re.Pattern] = re.compile(
         r"^"                                 # start
-        r"(?:/?([^/@]+|\*))?"                # optional product (group 1)
-        r"/(?:([^/@]+|\*))?"                 # optional docset (group 2)
+        r"(?:/?([^/@:]+|\*))?"               # optional product (group 1)
+        r"/(?:([^/@:]+|\*))?"                # optional docset (group 2)
         r"(?:@([a-z]+(?:[,|][a-z]+)*))?"     # optional lifecycle (group 3)
-        r"(?:/(\*|[\w-]+(?:,[\w-]+)*)?)?$",  # optional langs (group 4)
+        r"(?:/(\*|[\w-]+(?:,[\w-]+)*)?)?"    # optional langs (group 4)
+        r"(?::([\w.+-]+(?:,[\w.+-]+)*))?$",  # optional deliverables (group 5)
     )
 
     # dunder methods
@@ -131,13 +147,14 @@ class Doctype(BaseModel):
             and self.lifecycle == other.lifecycle
             and set(self.docset) == set(other.docset)
             and set(self.langs) == set(other.langs)
+            and set(self.deliverables) == set(other.deliverables)
         )
 
     def __lt__(self: Self, other: object) -> bool:
         """Check if this Doctype is less than another Doctype.
 
-        The doctypes are compared by product, then lifecycle, then docsets
-        and then languages.
+        The doctypes are compared by product, then lifecycle, then docsets,
+        then languages, and then deliverables.
 
         :param other: The object to compare with.
         :return: ``True`` if this doctype sorts before ``other``.
@@ -149,42 +166,61 @@ class Doctype(BaseModel):
         if not isinstance(other, Doctype):
             return NotImplemented
 
-        # Define sort priority: product > lifecycle > docset > langs
+        # Define sort priority: product > lifecycle > docset > langs > deliverables
         return (
             self.product,
             self.lifecycle,
             self.docset,  # we rely on a sorted docset
             self.langs,  # we rely on sorted languages
-        ) < (other.product, other.lifecycle, other.docset, other.langs)
+            self.deliverables,  # we rely on sorted deliverables
+        ) < (
+            other.product,
+            other.lifecycle,
+            other.docset,
+            other.langs,
+            other.deliverables,
+        )
 
     def __str__(self: Self) -> str:
         """Implement str(self).
 
-        :return: The doctype in the format ``PRODUCT/DOCSETS@LIFECYCLES/LANGS``.
+        :return: The doctype in the format
+            ``PRODUCT/DOCSETS@LIFECYCLES/LANGS[:DELIVERABLES]``.
 
         >>> str(Doctype.from_str("sles/16.0"))
         'sles/16.0@unknown/en-us'
+        >>> str(Doctype.from_str("sles/16.0/en-us:DC-foo,DC-bar"))
+        'sles/16.0@unknown/en-us:DC-bar,DC-foo'
         """
         langs_str = ",".join(lang.language for lang in self.langs)
         docset_str = ",".join(self.docset)
-        return f"{self.product.acronym}/{docset_str}@{self.lifecycle.name}/{langs_str}"
+        base = f"{self.product.acronym}/{docset_str}@{self.lifecycle.name}/{langs_str}"
+        if self.deliverables:
+            return f"{base}:{','.join(self.deliverables)}"
+        return base
 
     def __repr__(self: Self) -> str:
         """Implement repr(self).
 
-        :return: The class name with the product, the docsets, the lifecycle
-            and the languages.
+        :return: The class name with the product, the docsets, the lifecycle,
+            the languages, and any requested deliverables.
 
         >>> Doctype.from_str("sles/15-SP6@supported/en-us,de-de")
         Doctype(product='sles', docset=[15-SP6], lifecycle='supported', langs=[de-de,en-us])
         """
         langs_str = ",".join(lang.language for lang in self.langs)
         docset_str = ",".join(self.docset)
+        deliv_part = (
+            f", deliverables=[{','.join(self.deliverables)}]"
+            if self.deliverables
+            else ""
+        )
         return (
             f"{self.__class__.__name__}(product={self.product.acronym!r}, "
             f"docset=[{docset_str}], "
             f"lifecycle={self.lifecycle.name!r}, "
             f"langs=[{langs_str}]"
+            f"{deliv_part}"
             f")"
         )
 
@@ -193,7 +229,8 @@ class Doctype(BaseModel):
 
         Every part of a Doctype is compared element-wise.
         A ``*`` for the product, the docsets or the languages of this doctype
-        matches every value.
+        matches every value. An empty ``deliverables`` list matches every
+        deliverable selection.
 
         :param other: The doctype to look for.
         :return: ``True`` if every part of ``other`` is part of this doctype.
@@ -214,14 +251,19 @@ class Doctype(BaseModel):
                 set(other.docset).issubset(self.docset) or "*" in self.docset,
                 other.lifecycle in self.lifecycle,
                 set(other.langs).issubset(self.langs) or "*" in self.langs,
+                not self.deliverables
+                or (
+                    bool(other.deliverables)
+                    and set(other.deliverables).issubset(self.deliverables)
+                ),
             ],
         )
 
     def __hash__(self: Self) -> int:
         """Implement hash(self).
 
-        :return: The hash of the product, the docsets and the languages.
-            The lifecycle is not part of the hash.
+        :return: The hash of the product, the docsets, the languages, and the
+            deliverables. The lifecycle is not part of the hash.
 
         >>> a = Doctype.from_str("sles/16.0@supported")
         >>> hash(a) == hash(Doctype.from_str("sles/16.0@beta"))
@@ -232,6 +274,7 @@ class Doctype(BaseModel):
                 self.product,
                 tuple(self.docset),
                 tuple(self.langs),
+                tuple(self.deliverables),
             ),
         )
 
@@ -387,6 +430,29 @@ class Doctype(BaseModel):
             ]
         )
 
+    @field_validator("deliverables", mode="before")
+    @classmethod
+    def coerce_deliverables(cls, value: str | list[str] | None) -> list[str]:
+        """Convert a comma-separated string or list into sorted unique IDs.
+
+        :param value: Deliverable IDs or DC filenames as a comma-separated
+            string, a list, or ``None``.
+        :return: The sorted, deduplicated list of deliverable identifiers.
+        :raises ValueError: If any deliverable identifier is empty or invalid.
+
+        >>> Doctype.coerce_deliverables("DC-foo,DC-bar,DC-foo")
+        ['DC-bar', 'DC-foo']
+        """
+        if value is None or value == "":
+            return []
+        raw_items = value.split(",") if isinstance(value, str) else list(value)
+        cleaned: list[str] = []
+        for item in raw_items:
+            if not isinstance(item, str) or not cls._DELIVERABLE_ITEM_REGEX.match(item):
+                raise ValueError(f"Invalid deliverable identifier: {item!r}")
+            cleaned.append(item)
+        return sorted(set(cleaned))
+
     @classmethod
     def from_str(cls: type["Doctype"],
                  doctype_str: str,
@@ -401,10 +467,15 @@ class Doctype(BaseModel):
 
         The language segment is optional: ``sles/16`` and ``sles/16/`` all select
         English (``en-us``) by default, while ``sles/16/*`` and ``sles/16@supported/*``
-        are all equivalent and select *all* languages.
+        are all equivalent and select *all* languages. An optional
+        ``:DELIVERABLE[,DELIVERABLE...]`` suffix restricts the selection to
+        specific deliverable IDs or DC filenames (and also works when the
+        language is omitted, e.g. ``sles/16:DC-foo``).
 
         >>> str(Doctype.from_str("sles/16.0"))
         'sles/16.0@unknown/en-us'
+        >>> str(Doctype.from_str("sles/16.0:DC-foo"))
+        'sles/16.0@unknown/en-us:DC-foo'
         >>> Doctype.from_str("sles")
         Traceback (most recent call last):
         ...
@@ -415,16 +486,17 @@ class Doctype(BaseModel):
         if not match:
             raise ValueError(f"Invalid doctype string format: {doctype_str!r}")
 
-        product, docset, lifecycle, langs = match.groups()
+        product, docset, lifecycle, langs, deliverables = match.groups()
         product = "*" if not product else product
         docset = "*" if not docset else docset
         lifecycle = "unknown" if lifecycle is None else lifecycle
-        langs = default_lang if langs is None else langs
+        langs = default_lang if not langs else langs
         return cls(
             product=cls.coerce_product(product),
             docset=docset,
             lifecycle=lifecycle,
             langs=langs,
+            deliverables=[] if deliverables is None else deliverables,
         )
 
     def xpath(self: Self, absolute:bool=False) -> str:
