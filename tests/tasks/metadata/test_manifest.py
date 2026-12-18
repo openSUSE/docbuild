@@ -1034,8 +1034,25 @@ def test_store_productdocset_json_unsupported_docset(tmp_path: Path) -> None:
     assert data["documents"] == []
 
 
+@pytest.mark.parametrize(
+    "doctype_specs",
+    [
+        pytest.param(
+            ["sles/16.1@supported/en-us:DC-first"],
+            id="single-selector",
+        ),
+        pytest.param(
+            [
+                "sles/16.1@supported/en-us:DC-first",
+                "sles/16.1@supported/en-us:DC-second",
+            ],
+            id="multiple-selectors-deduped",
+        ),
+    ],
+)
 def test_store_productdocset_json_ignores_deliverable_filter_and_dedups(
     tmp_path: Path,
+    doctype_specs: list[str],
 ) -> None:
     """Partial rebuilds keep sibling cached documents and avoid duplicates."""
     xml_string = """
@@ -1083,10 +1100,7 @@ def test_store_productdocset_json_ignores_deliverable_filter_and_dedups(
         )
 
     store_productdocset_json(
-        doctypes=[
-            Doctype.from_str("sles/16.1@supported/en-us:DC-first"),
-            Doctype.from_str("sles/16.1@supported/en-us:DC-second"),
-        ],
+        doctypes=[Doctype.from_str(spec) for spec in doctype_specs],
         stitchnode=stitchnode,
         meta_cache_dir=meta_cache_dir,
         json_cache_dir=json_cache_dir,

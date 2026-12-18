@@ -240,6 +240,13 @@ def test_hash_with_doctype():
     assert hash(dt1) == hash(dt2)
 
 
+def test_hash_includes_lifecycle():
+    dt_supported = Doctype.from_str("sles/16.0@supported")
+    dt_beta = Doctype.from_str("sles/16.0@beta")
+    assert dt_supported != dt_beta
+    assert hash(dt_supported) != hash(dt_beta)
+
+
 def test_iter_returns_doctype_items():
     doctype = Doctype.from_str("sles/15-SP6,15-SP7/en-us,de-de")
 

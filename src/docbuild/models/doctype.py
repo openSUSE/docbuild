@@ -16,6 +16,7 @@ from typing import ClassVar, Self, cast
 from lxml import etree  # type: ignore
 from pydantic import BaseModel, Field, field_validator
 
+from ..constants import DEFAULT_LANG
 from .language import LanguageCode
 from .lifecycle import LifecycleFlag
 from .product import Product
@@ -262,16 +263,19 @@ class Doctype(BaseModel):
     def __hash__(self: Self) -> int:
         """Implement hash(self).
 
-        :return: The hash of the product, the docsets, the languages, and the
-            deliverables. The lifecycle is not part of the hash.
+        :return: The hash of the product, the lifecycle, the docsets, the
+            languages, and the deliverables.
 
         >>> a = Doctype.from_str("sles/16.0@supported")
-        >>> hash(a) == hash(Doctype.from_str("sles/16.0@beta"))
+        >>> hash(a) == hash(Doctype.from_str("sles/16.0@supported"))
         True
+        >>> hash(a) == hash(Doctype.from_str("sles/16.0@beta"))
+        False
         """
         return hash(
             (
                 self.product,
+                self.lifecycle,
                 tuple(self.docset),
                 tuple(self.langs),
                 tuple(self.deliverables),
@@ -457,7 +461,7 @@ class Doctype(BaseModel):
     def from_str(cls: type["Doctype"],
                  doctype_str: str,
                  *,
-                 default_lang: str="en-us") -> "Doctype":
+                 default_lang: str=DEFAULT_LANG) -> "Doctype":
         """Parse a string that adheres to the doctype format.
 
         :param doctype_str: A string that adheres to the doctype format.
