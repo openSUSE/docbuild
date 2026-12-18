@@ -62,8 +62,7 @@ def update(ctx: click.Context, repos: tuple[str, ...], all_repos: bool) -> None:
 
     context: DocBuildContext = ctx.obj
     # Type guard: Ensure envconfig is loaded before accessing its attributes
-    if context.envconfig is None:
-        raise click.ClickException("Environment configuration is missing.")
+    assert context.envconfig is not None, "Environment configuration is missing."
 
     repo_dir = context.envconfig.paths.repo_dir
 
