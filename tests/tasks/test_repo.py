@@ -212,6 +212,29 @@ async def test_update_repositories_deduplicates_selectors(
     mock_fetch_all_branches.assert_awaited_once()
 
 
+@pytest.mark.parametrize(
+    "selector",
+    [
+        "org/repo1",
+        "gh://org/repo1",
+        "https://github.com/org/repo1.git",
+        "git@github.com:org/repo1.git",
+    ],
+    ids=["abbreviated", "service", "https", "ssh"],
+)
+async def test_update_repositories_labels_use_abbreviated_name(
+    tmp_path, mock_fetch_all_branches, selector
+):
+    """Label explicit repos by 'org/repo', never by the typed notation."""
+    repo_dir = tmp_path / "repos"
+    _make_bare_repo(repo_dir, "org/repo1")
+
+    summary = await update_repositories(repo_dir, (selector,))
+
+    assert summary.updated == ("org/repo1",)
+    assert summary.exit_code == 0
+
+
 async def test_update_repositories_all_uses_local_directories(
     tmp_path, mock_fetch_all_branches, monkeypatch
 ):

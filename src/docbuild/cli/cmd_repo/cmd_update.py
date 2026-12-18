@@ -16,13 +16,10 @@ import click
 
 from ...cli.console import console, console_err
 from ...cli.context import DocBuildContext
-from ...constants import GITLOGGER_NAME
 from ...tasks.repo import RepoUpdateSummary, update_repositories
 from ...utils.concurrency import run_named
 
 log = logging.getLogger(__name__)
-
-git_logger = logging.getLogger(GITLOGGER_NAME)
 
 
 @click.command()
@@ -62,7 +59,8 @@ def update(ctx: click.Context, repos: tuple[str, ...], all_repos: bool) -> None:
 
     context: DocBuildContext = ctx.obj
     # Type guard: Ensure envconfig is loaded before accessing its attributes
-    assert context.envconfig is not None, "Environment configuration is missing."
+    if context.envconfig is None:
+        raise click.ClickException("Environment configuration is missing.")
 
     repo_dir = context.envconfig.paths.repo_dir
 
