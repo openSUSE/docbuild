@@ -1,4 +1,21 @@
-"""Product definitions and read-only catalog for the docbuild application."""
+"""Product definitions and read-only catalog for the docbuild application.
+
+A product has a short acronym, for example ``sles``, and a full display
+name, for example ``SUSE Linux Enterprise Server``. The acronym is used
+in doctypes and in the product IDs of the XML configuration.
+
+This module has two ways to work with products:
+
+* :class:`~docbuild.models.product.Product` is an enum with all
+  built-in products.
+* :class:`~docbuild.models.product.ProductCatalog` is a read-only
+  collection of :class:`~docbuild.models.product.ProductInfo` entries.
+  It can be built from the ``[products]`` table in :file:`env.toml`
+  or from :data:`~docbuild.models.product.DEFAULT_PRODUCT_NAMES`.
+
+:func:`~docbuild.models.product.normalize_product_acronym` brings an
+acronym into the form that both use.
+"""
 
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
@@ -44,22 +61,52 @@ DEFAULT_PRODUCT_NAMES: dict[str, str] = {
     "suse-telco": "SUSE Telco Cloud",
     "trd": "Technical Reference Documentation",
 }
+"""The built-in mapping of product acronyms to full display names.
+
+The key ``*`` is a wildcard for all products.
+"""
 
 
 @dataclass(frozen=True, slots=True)
 class ProductInfo:
-    """Immutable representation of a single product."""
+    """Immutable representation of a single product.
+
+    >>> info = ProductInfo(acronym="sles", name="SUSE Linux Enterprise Server")
+    >>> info.acronym
+    'sles'
+    >>> str(info)
+    'SUSE Linux Enterprise Server'
+    """
 
     acronym: str
+    """The canonical product acronym, for example ``sles``."""
+
     name: str
+    """The full display name, for example ``SUSE Linux Enterprise Server``."""
 
     def __str__(self) -> str:
-        """Return the product's full display name."""
+        """Return the product's full display name.
+
+        :return: The value of :attr:`name`.
+        """
         return self.name
 
 
 def normalize_product_acronym(acronym: str) -> str:
-    """Normalize a product acronym to canonical lowercase hyphenated form."""
+    """Normalize a product acronym to canonical lowercase hyphenated form.
+
+    Spaces around the acronym are removed, all letters are made lowercase,
+    and underscores are replaced with hyphens. The wildcard ``*`` stays
+    as it is.
+
+    :param acronym: The acronym to normalize, for example ``SLE_HA``.
+    :return: The normalized acronym, for example ``sle-ha``.
+
+    >>> normalize_product_acronym(" SLE_HA ")
+    'sle-ha'
+    >>> normalize_product_acronym("*")
+    '*'
+    """
     normalized = acronym.strip().lower().replace("_", "-")
     if normalized == "*":
         return "*"
@@ -68,12 +115,34 @@ def normalize_product_acronym(acronym: str) -> str:
 
 @dataclass(frozen=True, slots=True)
 class ProductCatalog:
-    """Read-only collection of known products keyed by canonical acronym."""
+    """Read-only collection of known products keyed by canonical acronym.
+
+    All lookups normalize the acronym first with
+    :func:`normalize_product_acronym`, so ``SLE_HA`` and ``sle-ha`` find
+    the same product. The order of the products is the order of the
+    mapping that was used to build the catalog.
+
+    Use :meth:`from_mapping` or :meth:`default` to create a catalog.
+
+    >>> catalog = ProductCatalog.from_mapping({
+    ...     "sles": "SUSE Linux Enterprise Server",
+    ...     "sle_ha": "SUSE Linux Enterprise High Availability",
+    ... })
+    >>> catalog.acronyms
+    ('sles', 'sle-ha')
+    >>> catalog["SLE_HA"]
+    ProductInfo(acronym='sle-ha', name='SUSE Linux Enterprise High Availability')
+    """
 
     _products: Mapping[str, ProductInfo]
 
     def __post_init__(self) -> None:
-        """Ensure internal mapping cannot be mutated after construction."""
+        """Ensure internal mapping cannot be mutated after construction.
+
+        If the given mapping is not a :class:`~types.MappingProxyType`
+        yet, it is copied into one. A later change to the original
+        mapping does not change the catalog.
+        """
         if not isinstance(self._products, MappingProxyType):
             object.__setattr__(
                 self,
@@ -83,7 +152,24 @@ class ProductCatalog:
 
     @classmethod
     def from_mapping(cls, mapping: Mapping[str, str]) -> "ProductCatalog":
-        """Build a read-only catalog from an ``{acronym: name}`` mapping."""
+        """Build a read-only catalog from an ``{acronym: name}`` mapping.
+
+        Each acronym is normalized with :func:`normalize_product_acronym`
+        and spaces around each name are removed.
+
+        :param mapping: A mapping of acronyms to full display names.
+        :return: A new catalog with one :class:`ProductInfo` for each entry.
+        :raises ValueError: If an acronym or a name is empty after
+            normalizing.
+
+        >>> catalog = ProductCatalog.from_mapping({"SLES": " SUSE Linux Enterprise Server "})
+        >>> catalog.get("sles")
+        ProductInfo(acronym='sles', name='SUSE Linux Enterprise Server')
+        >>> ProductCatalog.from_mapping({"sles": " "})
+        Traceback (most recent call last):
+          ...
+        ValueError: Invalid product entry 'sles'=' ': acronym and name must be non-empty.
+        """
         entries: dict[str, ProductInfo] = {}
         for raw_acronym, raw_name in mapping.items():
             acronym = normalize_product_acronym(raw_acronym)
@@ -98,15 +184,48 @@ class ProductCatalog:
 
     @classmethod
     def default(cls) -> "ProductCatalog":
-        """Return the built-in default product catalog."""
+        """Return the built-in default product catalog.
+
+        :return: A catalog built from :data:`DEFAULT_PRODUCT_NAMES`.
+
+        >>> catalog = ProductCatalog.default()
+        >>> "sles" in catalog
+        True
+        >>> str(catalog["sle-micro"])
+        'SUSE Linux Micro'
+        """
         return cls.from_mapping(DEFAULT_PRODUCT_NAMES)
 
     def get(self, acronym: str) -> ProductInfo | None:
-        """Look up a product by acronym, returning ``None`` if absent."""
+        """Look up a product by acronym, returning ``None`` if absent.
+
+        :param acronym: The product acronym. It is normalized first.
+        :return: The matching product, or ``None``.
+
+        >>> catalog = ProductCatalog.default()
+        >>> catalog.get("SLES")
+        ProductInfo(acronym='sles', name='SUSE Linux Enterprise Server')
+        >>> catalog.get("unknown") is None
+        True
+        """
         return self._products.get(normalize_product_acronym(acronym))
 
     def __getitem__(self, acronym: str) -> ProductInfo:
-        """Look up a product by acronym or raise ``KeyError`` with hints."""
+        """Look up a product by acronym or raise ``KeyError`` with hints.
+
+        :param acronym: The product acronym. It is normalized first.
+        :return: The matching product.
+        :raises KeyError: If the catalog has no product with this acronym.
+            The message lists all allowed acronyms.
+
+        >>> catalog = ProductCatalog.from_mapping({"sles": "SUSE Linux Enterprise Server"})
+        >>> catalog["sles"].name
+        'SUSE Linux Enterprise Server'
+        >>> catalog["slse"]
+        Traceback (most recent call last):
+          ...
+        KeyError: "'slse' is not a valid product acronym. Allowed: 'sles'"
+        """
         key = normalize_product_acronym(acronym)
         if key in self._products:
             return self._products[key]
@@ -116,26 +235,74 @@ class ProductCatalog:
         )
 
     def __contains__(self, acronym: object) -> bool:
-        """Return whether *acronym* is present in the catalog."""
+        """Return whether *acronym* is present in the catalog.
+
+        :param acronym: The product acronym. It is normalized first.
+        :return: ``True`` if the catalog has this product. Always
+            ``False`` if *acronym* is not a string.
+
+        >>> catalog = ProductCatalog.default()
+        >>> "SLE_HA" in catalog
+        True
+        >>> 42 in catalog
+        False
+        """
         if not isinstance(acronym, str):
             return False
         return normalize_product_acronym(acronym) in self._products
 
     def __iter__(self) -> Iterator[ProductInfo]:
-        """Iterate over :class:`ProductInfo` entries in insertion order."""
+        """Iterate over :class:`ProductInfo` entries in insertion order.
+
+        :return: An iterator over all products in the catalog.
+
+        >>> catalog = ProductCatalog.from_mapping({
+        ...     "sles": "SUSE Linux Enterprise Server",
+        ...     "sled": "SUSE Linux Enterprise Desktop",
+        ... })
+        >>> [info.acronym for info in catalog]
+        ['sles', 'sled']
+        """
         return iter(self._products.values())
 
     def __len__(self) -> int:
-        """Return number of products in the catalog."""
+        """Return number of products in the catalog.
+
+        :return: The number of products.
+
+        >>> len(ProductCatalog.from_mapping({"sles": "SUSE Linux Enterprise Server"}))
+        1
+        """
         return len(self._products)
 
     @property
     def acronyms(self) -> tuple[str, ...]:
-        """Return all configured product acronyms as an immutable tuple."""
+        """Return all configured product acronyms as an immutable tuple.
+
+        :return: The normalized acronyms in insertion order.
+
+        >>> ProductCatalog.default().acronyms[:3]
+        ('*', 'appliance', 'cloudnative')
+        """
         return tuple(self._products.keys())
 
     def suggest(self, acronym: str, limit: int = 3) -> list[str]:
-        """Return close-match product acronyms for typo reporting."""
+        """Return close-match product acronyms for typo reporting.
+
+        The wildcard ``*`` is never suggested. The matching uses
+        :func:`difflib.get_close_matches`.
+
+        :param acronym: The acronym that was not found. It is
+            normalized first.
+        :param limit: The maximum number of suggestions.
+        :return: The closest acronyms, best match first. The list is
+            empty if no acronym is close enough.
+
+        >>> ProductCatalog.default().suggest("sle-hpa")
+        ['sle-ha', 'sle-hpc', 'sles-sap']
+        >>> ProductCatalog.default().suggest("xyz")
+        []
+        """
         candidates = [k for k in self._products if k != "*"]
         return get_close_matches(normalize_product_acronym(acronym), candidates, n=limit)
 
@@ -170,7 +337,12 @@ class StrEnumMeta(EnumMeta):
 
 
 class BaseProductEnum(StrEnum, metaclass=StrEnumMeta):
-    """Base class for product enums with custom error handling."""
+    """Base class for product enums with custom error handling.
+
+    An unknown value raises a :class:`ValueError` that lists all
+    allowed values. Through :class:`StrEnumMeta`, members can also be
+    looked up by a name with dashes, for example ``Product["sle-ha"]``.
+    """
 
     @classmethod
     def _missing_(cls, value: object) -> Self | None:
@@ -190,6 +362,15 @@ class Product(BaseProductEnum):
 
     The enum value stores the full product name, while :attr:`acronym` exposes
     the canonical short ID used in doctypes and XML product IDs.
+
+    A member can be created from the full name or from the acronym:
+
+    >>> Product("SUSE Linux Enterprise Server")
+    <Product.sles: 'SUSE Linux Enterprise Server'>
+    >>> Product("sles")
+    <Product.sles: 'SUSE Linux Enterprise Server'>
+    >>> str(Product.sles)
+    'SUSE Linux Enterprise Server'
     """
 
     # Acronoym = Name
@@ -230,7 +411,16 @@ class Product(BaseProductEnum):
 
     @property
     def acronym(self) -> str:
-        """Return the canonical product acronym used in doctypes and XML IDs."""
+        """Return the canonical product acronym used in doctypes and XML IDs.
+
+        :return: The member name with underscores replaced by hyphens,
+            or ``*`` for :attr:`ALL`.
+
+        >>> Product.sle_ha.acronym
+        'sle-ha'
+        >>> Product.ALL.acronym
+        '*'
+        """
         if self is Product.ALL:
             return "*"
         return self.name.replace("_", "-")
