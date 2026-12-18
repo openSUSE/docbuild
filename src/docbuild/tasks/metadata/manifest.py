@@ -89,22 +89,27 @@ def read_and_project_json(
         document = Document.model_validate(loaded_doc_data)
 
         owner = d
-        # 3. If this was an xref, project the JSON metadata into the referencing language
-        if d.xml.is_xref:
-            if document.docs:
-                document.docs[0].lang = str(d.xml.lang)
-                document.docs[0].default = d.lang_is_default
-
-            # Override category if the xref or target sets one
-            if category := d.xml.categoryid:
-                document.category = category
-
-        return document
+        return project_document(document, d)
 
     except (json.JSONDecodeError, ValidationError, OSError) as e:
         record_failure("Manifest generation", e, owner)
         log.error("Error processing metadata file %s: %s", actual_file, e)
         return None
+
+
+def project_document(document: Document, d: Deliverable) -> Document:
+    """Apply the referencing locale to a document owned by the caller."""
+    # 3. If this was an xref, project the JSON metadata into the referencing language
+    if d.xml.is_xref:
+        if document.docs:
+            document.docs[0].lang = str(d.xml.lang)
+            document.docs[0].default = d.lang_is_default
+
+        # Override category if the xref or target sets one
+        if category := d.xml.categoryid:
+            document.category = category
+
+    return document
 
 
 def apply_parity_fixes(
@@ -179,14 +184,36 @@ def merge_documents_by_dcfile(documents: list[Document]) -> list[Document]:
     return list(groups.values())
 
 
+def metadata_path(deliverable: Deliverable, meta_cache_dir: Path) -> Path | None:
+    """Locate the per-deliverable document used by manifest generation."""
+    name = deliverable.xml.dcfile
+    if not name and deliverable.xml.resolved_prebuilt_html_url:
+        name = Path(deliverable.xml.resolved_prebuilt_html_url).stem + ".json"
+    return meta_cache_dir / deliverable.paths.relpath / name if name else None
+
+
+def load_cached_document(
+    d: Deliverable, target_d: Deliverable, meta_cache_dir: Path
+) -> Document | None:
+    """Read the metadata file for a standalone manifest build."""
+    actual_file = metadata_path(target_d, meta_cache_dir)
+    if actual_file is None or not actual_file.is_file():
+        return None
+
+    stdout.print(f"  | {actual_file.stem} [{d.xml.lang}]", markup=False)
+
+    # 3. Read and project the JSON data
+    return read_and_project_json(actual_file, d, source=target_d)
+
+
 def load_documents_from_deliverables(
     deliverables: list[Deliverable],
     meta_cache_dir: Path,
+    documents_by_id: dict[str, Document] | None = None,
 ) -> list[Document]:
     """Load JSON metadata and return validated Document models from deliverables."""
     loaded_docs = []
     for d in deliverables:
-        actual_file = None
         target_d = d
 
         if d.xml.is_xref:
@@ -202,21 +229,12 @@ def load_documents_from_deliverables(
                 # For concrete targets, read the metadata from the TARGET's cache path
                 target_d = Deliverable(_node=target_node)
 
-        # 1. Determine the expected JSON filename using the target deliverable
-        if target_d.xml.dcfile:
-            actual_file = meta_cache_dir / target_d.paths.relpath / target_d.xml.dcfile
-        elif target_d.xml.resolved_prebuilt_html_url:
-            stem = Path(target_d.xml.resolved_prebuilt_html_url).stem
-            actual_file = meta_cache_dir / target_d.paths.relpath / f"{stem}.json"
-
-        # 2. Skip if we couldn't resolve a file name or if it doesn't exist
-        if not actual_file or not actual_file.is_file():
+        if documents_by_id is not None:
+            if document := documents_by_id.get(target_d.full_id):
+                loaded_docs.append(project_document(document.model_copy(deep=True), d))
             continue
 
-        stdout.print(f"  | {actual_file.stem} [{d.xml.lang}]", markup=False)
-
-        # 3. Read and project the JSON data
-        doc_model = read_and_project_json(actual_file, d, source=target_d)
+        doc_model = load_cached_document(d, target_d, meta_cache_dir)
         if doc_model:
             loaded_docs.append(doc_model)
 
@@ -304,6 +322,7 @@ def store_productdocset_json(
     json_cache_dir: Path,
     *,
     full_categories: bool = False,
+    documents_by_id: dict[str, Document] | None = None,
 ) -> None:
     """Build and store an aggregated JSON manifest for each product/docset.
 
@@ -355,7 +374,11 @@ def store_productdocset_json(
             merged_documents = []
         else:
             # 3. Load the corresponding DC-*.json files from cache for this group
-            documents = load_documents_from_deliverables(deliverables_in_group, meta_cache_dir)
+            documents = load_documents_from_deliverables(
+                deliverables_in_group,
+                meta_cache_dir,
+                documents_by_id=documents_by_id,
+            )
             if not documents:
                 log.warning("No valid metadata files found for %s/%s", product_id, docset_id)
                 continue

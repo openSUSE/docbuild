@@ -86,3 +86,154 @@ def test_subprocess_env(monkeypatch):
     for key in ("DOCBUILD_SMTP_USERNAME", "DOCBUILD_SMTP_PASSWORD"):
         assert key not in child
         assert os.environ[key] == source[key]
+
+
+async def test_cancelled_metadata_subprocess_is_reaped():
+    import asyncio
+    from unittest.mock import AsyncMock, Mock
+
+    from docbuild.utils.shell import communicate_and_reap
+
+    proc = Mock(returncode=None)
+    proc.communicate = AsyncMock(side_effect=[asyncio.CancelledError(), (b"", b"")])
+    with pytest.raises(asyncio.CancelledError):
+        await communicate_and_reap(proc)
+    proc.kill.assert_called_once_with()
+    assert proc.communicate.await_count == 2
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX process groups")
+@pytest.mark.parametrize("leader_exits", [False, True])
+async def test_cancel_owned_process_tree(tmp_path, leader_exits):
+    """A descendant holding the pipes must not outlive bounded cleanup."""
+    import asyncio
+    import signal
+    import sys
+
+    from docbuild.utils.shell import run_command
+
+    ready = tmp_path / "ready"
+    survivor = tmp_path / "survived"
+    child = """
+import os, signal, sys, time
+from pathlib import Path
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+Path(sys.argv[1]).write_text(str(os.getpgrp()))
+time.sleep(1)
+Path(sys.argv[2]).touch()
+time.sleep(5)
+"""
+    parent = """
+import subprocess, sys, time
+subprocess.Popen([sys.executable, '-c', *sys.argv[1:]])
+""" + ("" if leader_exits else "time.sleep(6)")
+    task = asyncio.create_task(
+        run_command(
+            [sys.executable, "-c", parent, child, str(ready), str(survivor)],
+            own_group=True,
+        )
+    )
+    try:
+        async with asyncio.timeout(4):
+            while not ready.exists() or not ready.read_text():
+                await asyncio.sleep(0.01)
+            group = int(ready.read_text())
+            assert group != os.getpgrp()
+            task.cancel("strict failure")
+            with pytest.raises(asyncio.CancelledError, match="strict failure"):
+                await task
+            await asyncio.sleep(1)
+            assert not survivor.exists()
+    finally:
+        if not task.done():
+            task.cancel()
+        if ready.exists() and (pid := int(ready.read_text())) != os.getpgrp():
+            try:
+                os.killpg(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+
+async def test_cleanup_errors_preserve_cancellation():
+    import asyncio
+    from unittest.mock import AsyncMock, Mock
+
+    from docbuild.utils.shell import communicate_and_reap
+
+    proc = Mock(returncode=None)
+    proc.kill.side_effect = PermissionError("denied")
+    proc.wait = AsyncMock(return_value=-9)
+    original = asyncio.CancelledError("interrupted")
+    proc.communicate = AsyncMock(side_effect=[original, OSError("pipe closed")])
+    with pytest.raises(asyncio.CancelledError) as caught:
+        await communicate_and_reap(proc)
+    assert caught.value is original
+    proc.wait.assert_awaited_once_with()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX process groups")
+@pytest.mark.parametrize("error", [PermissionError, ProcessLookupError])
+async def test_group_signal_errors_preserve_cancellation(error, monkeypatch):
+    import asyncio
+    from unittest.mock import AsyncMock, Mock
+
+    from docbuild.utils.shell import communicate_and_reap
+
+    signal_group = Mock(side_effect=error())
+    monkeypatch.setattr(os, "killpg", signal_group)
+    proc = Mock(pid=1234, returncode=None)
+    original = asyncio.CancelledError("original")
+    proc.communicate = AsyncMock(side_effect=[original, OSError("broken pipe")])
+    proc.wait = AsyncMock(side_effect=OSError("wait failed"))
+    with pytest.raises(asyncio.CancelledError) as caught:
+        await communicate_and_reap(proc, own_group=True)
+    assert caught.value is original
+    assert signal_group.call_count == 2
+    assert proc.kill.call_count == int(error is PermissionError)
+    proc.wait.assert_awaited_once()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX process groups")
+async def test_repeated_cancellation_still_escalates(monkeypatch):
+    import asyncio
+    import signal
+    from unittest.mock import AsyncMock, Mock, call
+
+    from docbuild.utils.shell import communicate_and_reap
+
+    stopping = asyncio.Event()
+    signal_group = Mock(side_effect=lambda *_: stopping.set())
+    monkeypatch.setattr(os, "killpg", signal_group)
+    proc = Mock(pid=1234, returncode=None)
+    proc.communicate = AsyncMock(
+        side_effect=[asyncio.CancelledError("first"), (b"", b"")]
+    )
+    async with asyncio.timeout(2):
+        task = asyncio.create_task(communicate_and_reap(proc, own_group=True))
+        await stopping.wait()
+        task.cancel("second")
+        with pytest.raises(asyncio.CancelledError, match="first"):
+            await task
+    assert signal_group.call_args_list == [
+        call(proc.pid, signal.SIGTERM),
+        call(proc.pid, signal.SIGKILL),
+    ]
+
+
+async def test_stalled_cleanup_has_one_deadline():
+    import asyncio
+    from unittest.mock import Mock
+
+    from docbuild.utils.shell import communicate_and_reap
+
+    async def stall():
+        await asyncio.Future()
+
+    proc = Mock(pid=1234, returncode=None, communicate=stall, wait=stall)
+    async with asyncio.timeout(3):
+        task = asyncio.create_task(communicate_and_reap(proc))
+        await asyncio.sleep(0)
+        task.cancel("original")
+        with pytest.raises(asyncio.CancelledError, match="original"):
+            await task
+    proc.kill.assert_called_once()

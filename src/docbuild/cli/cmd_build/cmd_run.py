@@ -5,6 +5,7 @@ See :ref:`concept-doctype-syntax`
 
 import asyncio
 from datetime import UTC, datetime
+from functools import partial
 import logging
 import math
 from pathlib import Path
@@ -12,10 +13,10 @@ from pathlib import Path
 import click
 
 from ...models.doctype import Doctype
-from ...models.run import BuildRunState, RunOutcome
+from ...models.run import BuildRunState, DeliverableStatus, RunOutcome
 from ...notifications import BuildNotifications
 from ...tasks.build.runner import process as build_process
-from ...tasks.metadata.runner import process as metadata_process
+from ...tasks.metadata.runner import BuildMetadata, process as metadata_process
 from ...tasks.portal import find_unmatched_doctypes, report_unmatched_doctypes
 from ...utils.concurrency import run_named
 from ...utils.contextmgr import make_timer
@@ -92,7 +93,10 @@ def finalize_run_state(run_state: BuildRunState, exit_code: int) -> None:
     """
 )
 @click.argument(
-    "doctypes", nargs=-1, callback=validate_doctypes, shell_complete=complete_doctypes
+    "doctypes",
+    nargs=-1,
+    callback=partial(validate_doctypes, preserve_selectors=True),
+    shell_complete=complete_doctypes,
 )
 @click.option(
     "-S", "--skip-repo-update", is_flag=True, default=False, show_default=True,
@@ -110,6 +114,11 @@ def finalize_run_state(run_state: BuildRunState, exit_code: int) -> None:
     "--sitemap/--no-sitemap", is_flag=True, default=True, show_default=True,
     help="Generate a sitemap.xml in the target root after building.",
 )
+@click.option(
+    "--strict",
+    is_flag=True,
+    help="Abort the build on the first reported metadata failure.",
+)
 @click.option("-L", "--live", is_flag=True, default=False, help="Enable live progress view.")
 @requires_valid_portal
 @click.pass_context
@@ -122,6 +131,7 @@ def run(  # noqa: C901
     skip_llms: bool,
     sitemap: bool,
     live: bool,
+    strict: bool,
 ) -> None:
     """Run the build pipeline for deliverables.
 
@@ -184,6 +194,8 @@ def run(  # noqa: C901
 
     notifications = BuildNotifications(env)
 
+    metadata = BuildMetadata(selectors=ctx.meta.get("docbuild.build_selectors"))
+
     async def run_pipeline() -> int:
         unmatched = await find_unmatched_doctypes(main_portal_config, doctypes)
         if unmatched:
@@ -203,21 +215,38 @@ def run(  # noqa: C901
                     pass
         else:
             notifications.stage = "Metadata generation"
-            meta_result = await metadata_process(
-                main_portal_config=main_portal_config,
-                tmp_metadata_dir=tmp_metadata_dir,
-                repo_dir=repo_dir,
-                tmp_repo_dir=tmp_repo_dir,
-                meta_cache_dir=meta_cache_dir,
-                json_cache_dir=json_cache_dir,
-                prebuilt_dir=env.paths.prebuilt_dir,
-                dapsmetatmpl=dapsmetatmpl,
-                daps_list_srcfiles_tmpl=daps_list_srcfiles_tmpl,
-                max_workers=max_workers,
-                doctypes=list(doctypes),
-                skip_repo_update=skip_repo_update,
-            )
-
+            try:
+                meta_result = await metadata_process(
+                    main_portal_config=main_portal_config,
+                    tmp_metadata_dir=tmp_metadata_dir,
+                    repo_dir=repo_dir,
+                    tmp_repo_dir=tmp_repo_dir,
+                    meta_cache_dir=meta_cache_dir,
+                    json_cache_dir=json_cache_dir,
+                    prebuilt_dir=env.paths.prebuilt_dir,
+                    dapsmetatmpl=dapsmetatmpl,
+                    daps_list_srcfiles_tmpl=daps_list_srcfiles_tmpl,
+                    max_workers=max_workers,
+                    doctypes=list(doctypes),
+                    exitfirst=strict,
+                    build_metadata=metadata,
+                    skip_repo_update=skip_repo_update,
+                )
+            finally:
+                for deliverable, error in metadata.failures.values():
+                    console_err.print(
+                        f"Warning: {deliverable.full_id}: {error}", markup=False
+                    )
+                    run_state.record_deliverable(
+                        product=deliverable.xml.product_id,
+                        docset=deliverable.xml.docset_path,
+                        lang=str(deliverable.xml.lang),
+                        deliverable_id=deliverable.full_id,
+                        dcfile=deliverable.xml.dcfile,
+                        status=DeliverableStatus.FAILED,
+                        stage="Metadata generation",
+                        error=error,
+                    )
             if meta_result != 0:
                 console_err.print("[error]Metadata generation failed. Aborting build.[/]")
                 return meta_result
@@ -229,7 +258,7 @@ def run(  # noqa: C901
         if skip_llms:
             log.info("Skipped LLMS generation")
 
-        return await build_process(
+        build_result = await build_process(
             main_portal_config=main_portal_config,
             repo_dir=repo_dir,
             tmp_repo_dir=tmp_repo_dir,
@@ -247,7 +276,18 @@ def run(  # noqa: C901
             llms_exclude=env.llms.exclude,
             llms_exclude_extra=env.llms.exclude_extra,
             run_state=run_state,
+            eligible=None
+            if skip_metadata
+            else (metadata.documents.keys() | metadata.unsupported.keys())
+            - metadata.failures.keys(),
         )
+
+        if metadata.failures and not any(d.format for d in run_state.deliverables):
+            console_err.print(
+                "No eligible deliverables remain after metadata failures."
+            )
+            return 1
+        return build_result
 
     t = None
     try:

@@ -15,6 +15,8 @@ def validate_doctypes(
     ctx: click.Context,
     param: click.Parameter | None,
     doctypes: tuple[str, ...],
+    *,
+    preserve_selectors: bool = False,
 ) -> list[Doctype]:
     """Click callback function to validate a list of doctype strings.
 
@@ -25,6 +27,7 @@ def validate_doctypes(
 
     :param param: The click parameter that triggered this callback.
     :param doctypes: A tuple of doctype strings to validate.
+    :param preserve_selectors: Retain explicit selections for build metadata discovery.
     :return: A list of validated Doctype objects.
     :raises click.Abort: If any doctype string is invalid, the command is aborted.
     """
@@ -83,6 +86,8 @@ def validate_doctypes(
     # For now, we'll just validate each argument independently.
     # You might handle the combination logic in the main command.
 
+    if preserve_selectors:
+        ctx.meta["docbuild.build_selectors"] = processed_data
     processed_data = merge_doctypes(*processed_data)
     ctx.obj.doctypes = processed_data
     return processed_data

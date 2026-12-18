@@ -5,6 +5,7 @@ from collections.abc import Sequence
 import logging
 import os
 from pathlib import Path
+import signal
 from subprocess import CompletedProcess
 
 from ..constants import GIT_CONFIG_FILENAME, GITLOGGER_NAME
@@ -19,22 +20,71 @@ def subprocess_env(env: dict[str, str] | None = None) -> dict[str, str]:
     return {key: value for key, value in source.items() if key not in mail_keys}
 
 
+def _stop_command(
+    process: asyncio.subprocess.Process, *, own_group: bool, force: bool
+) -> None:
+    """Signal only a group created for this command, even if its leader exited."""
+    try:
+        if own_group:
+            os.killpg(process.pid, signal.SIGKILL if force else signal.SIGTERM)
+        elif process.returncode is None:
+            process.kill()
+    except ProcessLookupError:
+        pass
+    except OSError as exc:
+        log.warning("Cannot stop command %s: %s", process.pid, exc)
+        if own_group and force:
+            _stop_command(process, own_group=False, force=True)
+
+
+async def communicate_and_reap(
+    process: asyncio.subprocess.Process, *, own_group: bool = False
+) -> tuple[bytes, bytes]:
+    """Capture output and bound cleanup without masking cancellation."""
+    try:
+        return await process.communicate()
+    except asyncio.CancelledError:
+        if own_group:
+            _stop_command(process, own_group=True, force=False)
+            try:
+                await asyncio.sleep(0.25)
+            except asyncio.CancelledError:
+                pass
+        _stop_command(process, own_group=own_group, force=True)
+        deadline = asyncio.get_running_loop().time() + 2
+        try:
+            async with asyncio.timeout_at(deadline):
+                await process.communicate()
+        except (Exception, asyncio.CancelledError) as exc:
+            log.warning("Could not drain interrupted command %s: %s", process.pid, exc)
+            # A broken pipe can prevent communicate() from reaching wait().
+            try:
+                async with asyncio.timeout_at(deadline):
+                    await process.wait()
+            except (Exception, asyncio.CancelledError) as wait_error:
+                log.warning("Could not reap command %s: %s", process.pid, wait_error)
+        raise
+
+
 async def run_command(
     args: Sequence[str],
     *,
     cwd: Path | None = None,
     env: dict[str, str] | None = None,
+    own_group: bool = False,
 ) -> CompletedProcess:
     """Run an external command and capture its output.
 
     :param args: The command and its arguments separated as tuple elements.
     :param cwd: The working directory for the command.
     :param env: A dictionary of environment variables for the new process.
+    :param own_group: Isolate the command and its descendants for cancellation.
     :return: a :class:`~subprocess.CompletedProcess` object.
     :raises FileNotFoundError: if the command is not found.
     """
     # 1. Start the subprocess and connect the pipes
     # We always pipe because we must return the output strings.
+    own_group = own_group and os.name == "posix"
     process = await asyncio.create_subprocess_exec(
         args[0],
         *args[1:],
@@ -42,9 +92,10 @@ async def run_command(
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
         env=subprocess_env(env),
+        start_new_session=own_group,
     )
     # 2. Wait for the process to finish
-    bstdout, bstderr = await process.communicate()
+    bstdout, bstderr = await communicate_and_reap(process, own_group=own_group)
 
     # 3. Decode and return the result
     return CompletedProcess(
