@@ -24,7 +24,7 @@ STATUS_SKIPPED = "skipped"
 """The repository is not cloned yet and therefore was not updated."""
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class RepoUpdateSummary:
     """Summary of a run over the permanent repositories.
 
