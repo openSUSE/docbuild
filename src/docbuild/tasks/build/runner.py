@@ -315,6 +315,22 @@ def _register_deliverables_in_run_state(
             )
 
 
+def prepare_build_deliverables(
+    discovered: list[Deliverable],
+    doctype: Doctype,
+    eligible: set[str] | None,
+    run_state: BuildRunState | None,
+) -> list[Deliverable]:
+    """Register selected entries and return the DCs ready for compilation."""
+    if eligible is not None:
+        discovered = [d for d in discovered if not d.xml.is_dc or d.full_id in eligible]
+    _register_deliverables_in_run_state(discovered, run_state)
+    selected = sorted(d for d in discovered if d.xml.is_dc)
+    if not selected and eligible is None:
+        raise NoDeliverablesError(str(doctype))
+    return selected
+
+
 async def process_doctype(
     root: etree._ElementTree,
     doctype: Doctype,
@@ -335,6 +351,7 @@ async def process_doctype(
     llms_exclude: list[str] | None = None,
     llms_exclude_extra: list[str] | None = None,
     run_state: BuildRunState | None = None,
+    eligible: set[str] | None = None,
 ) -> list[Deliverable]:
     """Process a doctype and build its deliverables using grouped aiostream pipelines.
 
@@ -343,13 +360,11 @@ async def process_doctype(
     raw_deliverables: list[Deliverable] = await asyncio.to_thread(
         lambda: list(get_deliverable_from_doctype(root, doctype))
     )
-    _register_deliverables_in_run_state(raw_deliverables, run_state)
-
-    deliverables = [deli for deli in raw_deliverables if deli.xml.is_dc]
-    deliverables.sort()
-
+    deliverables = prepare_build_deliverables(
+        raw_deliverables, doctype, eligible, run_state
+    )
     if not deliverables:
-        raise NoDeliverablesError(str(doctype))
+        return []
 
     manager = get_live_manager()
     stage = manager._active if manager else None
@@ -425,6 +440,7 @@ async def process(
     llms_exclude: list[str] | None = None,
     llms_exclude_extra: list[str] | None = None,
     run_state: BuildRunState | None = None,
+    eligible: set[str] | None = None,
 ) -> int:
     """Execute the build task pipeline."""
     root = await parse_portal_config(main_portal_config)
@@ -457,6 +473,7 @@ async def process(
                     global_semaphore,
                     daps_tmpls,
                     skip_repo_update=skip_repo_update,
+                    eligible=eligible,
                     build_llmstxt=build_llmstxt,
                     llmstxt_dir=llmstxt_dir,
                     rsync_options=rsync_options,

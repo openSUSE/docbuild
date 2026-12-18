@@ -235,6 +235,164 @@ class TestProcessDeliverable:
         return paths
 
     @pytest.mark.parametrize(
+        "invalid",
+        [
+            b'{"docs":[{"format":{}}]}',
+            b"\xff",
+            b"{",
+            b'{"docs":[]}',
+            b'{"docs":[{"title":42,"format":{}}]}',
+        ],
+    )
+    async def test_validate_before_cache_publication(
+        self, deliverable, setup_paths, mock_subprocess, monkeypatch, invalid
+    ):
+        """An invalid generation must be retried, then a valid hit must be reused."""
+        from docbuild.tasks.metadata.runner import (
+            BuildMetadata,
+            _process_single_deliverable,
+        )
+
+        (setup_paths["repo_dir"] / deliverable.git.slug).mkdir()
+        output = (
+            setup_paths["meta_cache_dir"]
+            / deliverable.paths.relpath
+            / deliverable.xml.dcfile
+        )
+        cache = output.with_name(output.name + ".cache.json")
+        monkeypatch.setattr(daps_pkg, "ManagedGitRepo", Mock(return_value=AsyncMock()))
+        monkeypatch.setattr(
+            daps_pkg, "get_daps_hashes", AsyncMock(return_value={"file": "123"})
+        )
+        payloads = iter([invalid, b'{"docs":[{"title":"Guide","format":{}}]}'])
+
+        async def generate(*args, **kwargs):
+            Path(args[-1].split("=", 1)[1]).write_bytes(next(payloads))
+            return Mock(returncode=0, communicate=AsyncMock(return_value=(b"", b"")))
+
+        mock_subprocess.side_effect = generate
+        for expected in (False, True, True):
+            metadata = BuildMetadata()
+            ok, _ = await _process_single_deliverable(
+                deliverable,
+                **setup_paths,
+                prebuilt_dir=output.parent,
+                dapsmetatmpl="daps --output={output}",
+                daps_list_srcfiles_tmpl="daps",
+                skip_repo_update=True,
+                env_config_hash="same",
+                build_metadata=metadata,
+            )
+            assert ok is expected
+            assert cache.exists() is expected
+            assert (deliverable.full_id in metadata.documents) is expected
+            assert (deliverable.full_id in metadata.failures) is not expected
+        assert mock_subprocess.await_count == 2
+
+    async def test_failed_regeneration_preserves_previous_hit(
+        self, deliverable, setup_paths, tmp_path, monkeypatch
+    ):
+        """Changing A to B and back must never reuse the failed B output."""
+        import shlex
+        import sys
+
+        (setup_paths["repo_dir"] / deliverable.git.slug).mkdir()
+        monkeypatch.setattr(daps_pkg, "ManagedGitRepo", Mock(return_value=AsyncMock()))
+        hashes = AsyncMock(
+            side_effect=[
+                {"file": "A"},
+                {"file": "B"},
+                {"file": "A"},
+                json.JSONDecodeError("backend failure", "", 0),
+            ]
+        )
+        monkeypatch.setattr(daps_pkg, "get_daps_hashes", hashes)
+        script = tmp_path / "generate.py"
+        script.write_text(
+            "import json, sys\n"
+            "from pathlib import Path\n"
+            "doc = dict(title=sys.argv[2], format=dict())\n"
+            "Path(sys.argv[1]).write_text(json.dumps(dict(docs=[doc])))\n"
+            "sys.exit(int(sys.argv[3]))\n"
+        )
+        skip = Mock()
+        documents = {}
+
+        async def generate(title, code):
+            command = shlex.join(
+                [sys.executable, str(script), "{output}", title, str(code)]
+            )
+            return await process_deliverable(
+                deliverable,
+                **setup_paths,
+                prebuilt_dir=tmp_path,
+                dapstmpl=command,
+                daps_list_srcfiles_tmpl="daps",
+                skip_repo_update=True,
+                validate_output=True,
+                on_skip=skip,
+                documents=documents,
+            )
+
+        await generate("good A", 0)
+        output = (
+            setup_paths["meta_cache_dir"]
+            / deliverable.paths.relpath
+            / deliverable.xml.dcfile
+        )
+        cache = output.with_name(output.name + ".cache.json")
+        previous = output.read_bytes(), cache.read_bytes()
+        with pytest.raises(daps_pkg.MetadataError, match="DAPS failed"):
+            await generate("failed B", 1)
+        assert (output.read_bytes(), cache.read_bytes()) == previous
+        assert not list(output.parent.glob(".metadata-*"))
+        await generate("unexpected rebuild", 1)
+        skip.assert_called_once_with()
+        assert daps_pkg.validate_document(output).docs[0].title == "good A"
+        with pytest.raises(json.JSONDecodeError, match="backend failure"):
+            await generate("backend failure", 0)
+
+    @pytest.mark.parametrize("existing", [False, True])
+    async def test_build_rejects_absent_daps_output(
+        self,
+        deliverable,
+        setup_paths,
+        mock_subprocess,
+        monkeypatch,
+        existing,
+    ):
+        """A successful command must produce metadata on a cache miss."""
+        (setup_paths["repo_dir"] / deliverable.git.slug).mkdir()
+        output = (
+            setup_paths["meta_cache_dir"]
+            / deliverable.paths.relpath
+            / deliverable.xml.dcfile
+        )
+        output.parent.mkdir(parents=True)
+        if existing:
+            output.write_text('{"docs":[{"title":"Previous","format":{}}]}')
+        monkeypatch.setattr(daps_pkg, "ManagedGitRepo", Mock(return_value=AsyncMock()))
+        monkeypatch.setattr(
+            daps_pkg, "get_daps_hashes", AsyncMock(return_value={"file": "123"})
+        )
+        proc = mock_subprocess.return_value
+        proc.returncode = 0
+        proc.communicate.return_value = (b"", b"")
+        with pytest.raises(
+            daps_pkg.MetadataError, match=r"did not update|Missing metadata"
+        ):
+            await process_deliverable(
+                deliverable,
+                **setup_paths,
+                prebuilt_dir=output.parent,
+                dapstmpl="daps --output={output}",
+                daps_list_srcfiles_tmpl="daps",
+                skip_repo_update=True,
+                validate_output=True,
+            )
+        mock_subprocess.assert_awaited_once()
+
+    @pytest.mark.parametrize(
         "scenario, make_bare_repo, clone_returns, daps_returncode, expected_success, expected_log",
         [
             ("success", True, True, 0, True, None),
@@ -275,7 +433,12 @@ class TestProcessDeliverable:
         mock_daps_proc = AsyncMock()
         mock_daps_proc.communicate.return_value = (b"", b"")
         mock_daps_proc.returncode = daps_returncode
-        mock_subprocess.return_value = mock_daps_proc
+
+        async def generate(*args, **kwargs):
+            Path(args[-1].split("=", 1)[1]).write_text('{"docs":[{"format":{}}]}')
+            return mock_daps_proc
+
+        mock_subprocess.side_effect = generate
 
         mock_json_data = {"docs": [{"format": {}, "lang": ""}]}
         mock_edit_json.return_value.__enter__.return_value = mock_json_data
@@ -430,7 +593,7 @@ class TestProcessDeliverable:
         Cache("env-hash", {"source.xml": "source-hash"}).to_json(cache_file)
 
         async def fake_daps(*_args: object, **_kwargs: object) -> AsyncMock:
-            outputjson.write_text(
+            Path(str(_args[-1]).split("=", 1)[1]).write_text(
                 json.dumps({"docs": [{"format": {}}]}),
                 encoding="utf-8",
             )
@@ -526,7 +689,12 @@ class TestProcessDeliverable:
         mock_daps_proc = AsyncMock()
         mock_daps_proc.communicate.return_value = (b"", b"")
         mock_daps_proc.returncode = 0
-        mock_subprocess_exec.return_value = mock_daps_proc
+
+        async def generate(*args, **kwargs):
+            Path(args[-1].split("=", 1)[1]).write_text('{"docs":[{"format":{}}]}')
+            return mock_daps_proc
+
+        mock_subprocess_exec.side_effect = generate
 
         assert deliverable.git is not None
         (setup_paths["repo_dir"] / deliverable.git.slug).mkdir()
@@ -575,6 +743,7 @@ async def test_get_daps_hashes_success(template: str) -> None:
         mock_run.assert_called_once_with(
             ["daps", "-d", str(dcfile_path), "list-srcfiles", "--hashes"],
             cwd=worktree_dir,
+            own_group=True,
         )
         assert result == {
             "file1.xml": "hash1",
@@ -612,3 +781,16 @@ async def test_get_daps_hashes_malformed_output():
             worktree_dir, dcfile_path, "daps -d {dcfile} list-srcfiles"
         )
         assert result == {"valid.xml": "hash1"}
+
+
+@pytest.mark.parametrize("field", ["title", "lang", "html"])
+def test_blank_required_metadata(tmp_path, field):
+    doc = {"title": "Guide", "lang": "en-us", "format": {"html": "/guide/"}}
+    if field == "html":
+        doc["format"]["html"] = "  "
+    else:
+        doc[field] = "  "
+    path = tmp_path / "metadata.json"
+    path.write_text(json.dumps({"docs": [doc]}))
+    with pytest.raises(daps_pkg.MetadataError, match="Incomplete"):
+        daps_pkg.validate_document(path)

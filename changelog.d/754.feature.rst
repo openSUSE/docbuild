@@ -1,0 +1,5 @@
+Added ``--strict`` to ``docbuild build run`` to abort on metadata failures.
+By default the build warns, records the affected deliverables, and continues
+with eligible deliverables, including explicitly requested unsupported
+releases that do not require metadata. If metadata failures leave nothing
+to compile, the command exits with status 1.

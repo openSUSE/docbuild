@@ -57,3 +57,29 @@ The timeout is in seconds.
 For authenticated delivery, supply both :envvar:`DOCBUILD_SMTP_USERNAME` and
 :envvar:`DOCBUILD_SMTP_PASSWORD` in the process environment.
 Omit both variables for an unauthenticated relay.
+
+Metadata failures
+-----------------
+
+By default, a build warns with the deliverable identifier and diagnostic when
+metadata generation fails or the document metadata is missing, malformed, or
+lacks a title, language, or HTML path. The build continues with eligible deliverables.
+A cache hit is eligible after its document validates. A previous manifest
+cannot make a failed deliverable eligible. The run report records metadata
+failures even when the remaining deliverables build successfully (exit 0).
+
+With ``--strict``, the first metadata failure reported by the worker stream
+stops the build before compilation and sitemap generation (exit 1).
+In normal mode, if all eligible deliverables fail metadata validation or
+generation and nothing remains to compile, the command exits with status 1.
+An empty metadata workload alone is successful. A selector matching no
+buildable deliverables retains its existing error.
+Infrastructure errors fail the build in either mode. Interruption exits with 130.
+
+Explicitly requested unsupported releases can compile without metadata.
+Name a release or select the ``unsupported`` lifecycle to include it.
+A wildcard alone does not opt in to unsupported releases.
+
+Use ``-S`` to skip repository updates. ``-M`` bypasses the metadata stage
+entirely, including strict metadata checks. The standalone metadata command
+continues to support ``-E`` for early exit.

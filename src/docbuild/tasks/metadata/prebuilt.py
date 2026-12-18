@@ -91,7 +91,10 @@ def find_html_path(prebuilt_dir: Path, deliverable: Deliverable, html_url: str) 
 
 
 def read_json_ld(
-    html_source: Path | str | None, *, source_path: Path | None = None
+    html_source: Path | str | None,
+    *,
+    source_path: Path | None = None,
+    validate_output: bool = False,
 ) -> dict[str, Any]:
     """Read and parse the JSON-LD block from an HTML file path or raw HTML string.
 
@@ -103,6 +106,7 @@ def read_json_ld(
         a string.
     :param source_path: The path that log messages show when
         ``html_source`` is a string.
+    :param validate_output: Reject malformed JSON-LD and invalid languages in builds.
     :return: The parsed JSON-LD data. If there is no source, no JSON-LD
         block, or the block is not valid JSON, an empty dictionary.
 
@@ -129,10 +133,21 @@ def read_json_ld(
         )
 
         if match:
-            return json.loads(match.group(1))
+            data = json.loads(match.group(1))
+            if validate_output and not isinstance(data, dict):
+                raise json.JSONDecodeError(
+                    "Expected a JSON-LD object", match.group(1), 0
+                )
+            if validate_output:
+                for key in ("inLanguage", "in_language"):
+                    if key in data:
+                        LanguageCode(language=data[key])
+            return data
         log.debug("No JSON-LD block found in %s", source)
 
-    except Exception as e:
+    except (json.JSONDecodeError, UnicodeDecodeError, FileNotFoundError) as e:
+        if validate_output and not isinstance(e, FileNotFoundError):
+            raise
         log.debug("Failed to parse JSON-LD from %s: %s", source, e)
 
     return {}
@@ -230,7 +245,9 @@ def _prebuilt_projection(data: dict[str, Any]) -> JsonLD:
     return JsonLD.model_validate(fields)
 
 
-def extract_prebuilt_metadata(deliverable: Deliverable, prebuilt_dir: Path) -> dict[str, Any]:
+def extract_prebuilt_metadata(
+    deliverable: Deliverable, prebuilt_dir: Path, *, validate_output: bool = False
+) -> dict[str, Any]:
     """Extract metadata for a prebuilt (Antora) deliverable.
 
     The result has the same structure as the metadata of a DAPS
@@ -247,6 +264,7 @@ def extract_prebuilt_metadata(deliverable: Deliverable, prebuilt_dir: Path) -> d
 
     :param deliverable: The prebuilt deliverable.
     :param prebuilt_dir: The directory that holds the prebuilt files.
+    :param validate_output: Report invalid input to the integrated build worker.
     :return: A dictionary with the keys ``productname``, ``acronym``,
         ``version``, ``docs``, ``tasks``, ``products``, ``docTypes``,
         ``isGated``, ``rank`` and ``category``. The ``docs`` list holds one
@@ -258,7 +276,7 @@ def extract_prebuilt_metadata(deliverable: Deliverable, prebuilt_dir: Path) -> d
 
     # Pass deliverable so it can search translated directories
     html_path = find_html_path(prebuilt_dir, deliverable, html_url)
-    raw_json_ld = read_json_ld(html_path)
+    raw_json_ld = read_json_ld(html_path, validate_output=validate_output)
     if not isinstance(raw_json_ld, dict):
         raw_json_ld = {}
     try:

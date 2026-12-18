@@ -31,6 +31,7 @@ def test_build_run_help():
     assert "Build a documentation deliverables from source" in result.output
     assert "--skip-repo-update" in result.output
     assert "--skip-metadata" in result.output
+    assert "--strict" in result.output
     assert "-l, --skip-llms" in result.output
 
 

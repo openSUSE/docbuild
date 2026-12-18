@@ -1,8 +1,9 @@
 """Task orchestration and main entry point for metadata processing."""
 
 import asyncio
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from contextlib import nullcontext
+from dataclasses import dataclass, field
 from functools import partial
 import hashlib
 import logging
@@ -18,18 +19,36 @@ from docbuild.models.deliverable import Deliverable
 from docbuild.models.doctype import Doctype
 from docbuild.models.homepage import Homepage
 from docbuild.models.lifecycle import LifecycleFlag
+from docbuild.models.manifest import Document
 from docbuild.notifications import record_failure
 from docbuild.tasks.portal import parse_portal_config
 from docbuild.utils.display import Stage, get_live_manager
 from docbuild.utils.git import ManagedGitRepo
 
-from .daps import process_deliverable
+from .daps import MetadataError, process_deliverable, validate_document
 from .deliverables import get_deliverable_from_doctype
-from .manifest import store_productdocset_json
+from .manifest import metadata_path, store_productdocset_json
 from .repos import update_repositories
 
 log = logging.getLogger(__name__)
 stdout = console
+
+
+@dataclass
+class BuildMetadata:
+    """Current-run metadata shared by the build and manifest stages."""
+
+    documents: dict[str, Document] = field(default_factory=dict)
+    selectors: Sequence[Doctype] | None = None
+    unsupported: dict[str, Deliverable] = field(default_factory=dict)
+    failures: dict[str, tuple[Deliverable, str]] = field(default_factory=dict)
+
+    def validate(self, deliverable: Deliverable, meta_cache_dir: Path) -> None:
+        """Keep the validated document used by this build and its manifest."""
+        path = metadata_path(deliverable, meta_cache_dir)
+        if path is None:
+            raise MetadataError("Missing metadata filename")
+        self.documents[deliverable.full_id] = validate_document(path)
 
 
 def get_deliverable_worker_limit(max_workers: int, deliverable_count: int) -> int:
@@ -62,26 +81,39 @@ def is_unsupported_deliverable(d: Deliverable) -> bool:
     return LifecycleFlag.unsupported in LifecycleFlag.from_str(lifecycle_str)
 
 
+def _metadata_candidates(
+    stitchnode: etree._ElementTree,
+    doctypes: Sequence[Doctype],
+    build_metadata: BuildMetadata | None,
+) -> Iterator[Deliverable]:
+    """Separate explicitly selected unsupported DCs before expanding wildcards."""
+    # Merging a wildcard can otherwise erase an explicitly requested release.
+    selectors = build_metadata.selectors if build_metadata else None
+    for selector in selectors or doctypes:
+        explicit = (
+            LifecycleFlag.unsupported in selector.lifecycle
+            or "*" not in selector.docset
+        )
+        if build_metadata is None and LifecycleFlag.unsupported in selector.lifecycle:
+            continue
+        for dt in selector.iter_doctypes(stitchnode.getroot()):
+            for d in get_deliverable_from_doctype(stitchnode, dt):
+                if LifecycleFlag.unsupported not in d.lifecycle:
+                    yield d
+                elif build_metadata is not None and explicit and d.xml.is_dc:
+                    # Unsupported releases compile without document metadata.
+                    build_metadata.unsupported[d.full_id] = d
+
+
 def gather_build_tasks(
-    stitchnode: etree._ElementTree, doctypes: Sequence[Doctype]
+    stitchnode: etree._ElementTree,
+    doctypes: Sequence[Doctype],
+    build_metadata: BuildMetadata | None = None,
 ) -> list[Deliverable]:
     """Phase 1: Partition tasks and discover dependencies."""
-    resolved_doctypes = [
-        dt for doctype in doctypes for dt in doctype.iter_doctypes(stitchnode.getroot())
-    ]
-
-    initial_deliverables: list[Deliverable] = []
-    for dt in resolved_doctypes:
-        if LifecycleFlag.unsupported in dt.lifecycle:
-            continue
-        initial_deliverables.extend(get_deliverable_from_doctype(stitchnode, dt))
-
     build_tasks: dict[str, Deliverable] = {}
 
-    for d in initial_deliverables:
-        if LifecycleFlag.unsupported in d.lifecycle:
-            continue
-
+    for d in _metadata_candidates(stitchnode, doctypes, build_metadata):
         if not d.xml.is_xref:
             build_tasks[d.full_id] = d
         else:
@@ -98,7 +130,9 @@ def gather_build_tasks(
     return sorted(build_tasks.values())
 
 
-def generate_homepage(stitchnode: etree._ElementTree, json_cache_dir: Path) -> None:
+def generate_homepage(
+    stitchnode: etree._ElementTree, json_cache_dir: Path, *, propagate: bool = False
+) -> None:
     """Generate and save the homepage.json manifest."""
     try:
         log.info("Generating homepage.json...")
@@ -110,6 +144,8 @@ def generate_homepage(stitchnode: etree._ElementTree, json_cache_dir: Path) -> N
     except Exception as e:
         record_failure("Homepage generation", e)
         log.error("Failed to generate homepage.json: %s", e)
+        if propagate:
+            raise
 
 
 def fallback_to_english_xref(d: Deliverable, dcfile: str, dcpath: str) -> bool:
@@ -246,6 +282,7 @@ async def _process_single_deliverable(
     daps_list_srcfiles_tmpl: str,
     skip_repo_update: bool,
     env_config_hash: str,
+    build_metadata: BuildMetadata | None = None,
 ) -> tuple[bool, Deliverable]:
     """Worker function to process a single deliverable and report to the live UI."""
     manager = get_live_manager()
@@ -268,15 +305,31 @@ async def _process_single_deliverable(
                 daps_list_srcfiles_tmpl=daps_list_srcfiles_tmpl,
                 skip_repo_update=skip_repo_update,
                 env_config_hash=env_config_hash,
+                validate_output=build_metadata is not None,
+                documents=build_metadata.documents
+                if build_metadata is not None
+                else None,
                 on_skip=item.skip if item else None,
                 on_status=partial(stage.rename_item, item) if stage else None,
             )
+            if build_metadata is not None:
+                if not res[0]:
+                    raise MetadataError("Metadata generation failed")
+                if deliverable.full_id not in build_metadata.documents:
+                    build_metadata.validate(deliverable, meta_cache_dir)
             if item is not None and not res[0]:
                 item.fail()
             return res
         except Exception as e:
+            if build_metadata is not None:
+                if not isinstance(e, MetadataError):
+                    raise
+                build_metadata.documents.pop(deliverable.full_id, None)
+                build_metadata.failures[deliverable.full_id] = (deliverable, str(e))
+                log.warning("Metadata failed for %s: %s", deliverable.full_id, e)
+            else:
+                log.error("Error in task for %s: %s", deliverable.full_id, e)
             record_failure("Metadata generation", e, deliverable)
-            log.error("Error in task for %s: %s", deliverable.full_id, e)
             if item is not None:
                 item.fail()
             return False, deliverable
@@ -353,6 +406,10 @@ async def execute_build_pipeline(
     )
 
 
+class _StrictMetadataError(Exception):
+    """Unwind the live stage as aborted after an ordered worker failure."""
+
+
 async def _validate_metadata(
     deliverables_to_build: list[Deliverable],
     repo_dir: Path,
@@ -366,6 +423,7 @@ async def _validate_metadata(
     max_workers: int,
     exitfirst: bool,
     skip_metadata: bool = False,
+    build_metadata: BuildMetadata | None = None,
 ) -> list[Deliverable]:
     """Run Stage 2 metadata workers."""
     # --- Translation Metadata Git Checks ---
@@ -377,6 +435,7 @@ async def _validate_metadata(
 
     worker = partial(
         _process_single_deliverable,
+        build_metadata=build_metadata,
         repo_dir=repo_dir,
         tmp_repo_dir=tmp_repo_dir,
         meta_cache_dir=meta_cache_dir,
@@ -406,18 +465,23 @@ async def _validate_metadata(
         if manager is not None
         else nullcontext()
     )
-    with stage_context:
-        try:
-            # Evaluate the pipeline and collect results
+    try:
+        with stage_context:
             async with pipeline.stream() as streamer:
                 async for success, deliverable in streamer:
                     if not success:
                         all_failed_deliverables.append(deliverable)
                         if exitfirst:
                             break
-        except Exception as e:
-            record_failure("Metadata pipeline", e)
-            log.error("Task failed unexpectedly: %s", e)
+            if build_metadata is not None and exitfirst and all_failed_deliverables:
+                raise _StrictMetadataError
+    except _StrictMetadataError:
+        return all_failed_deliverables
+    except Exception as e:
+        if build_metadata is not None:
+            raise
+        record_failure("Metadata pipeline", e)
+        log.error("Task failed unexpectedly: %s", e)
 
     return all_failed_deliverables
 
@@ -439,6 +503,7 @@ async def process(
     skip_repo_update: bool = False,
     full_categories: bool = False,
     skip_metadata: bool = False,
+    build_metadata: BuildMetadata | None = None,
 ) -> int:
     """Asynchronous entry point for metadata retrieval."""
     manager = get_live_manager()
@@ -474,12 +539,22 @@ async def process(
                 doctypes = [Doctype.from_str(DEFAULT_DELIVERABLES, default_lang="*")]
 
             # --- Phase 1: Task Partitioning & Dependency Discovery ---
-            deliverables_to_build = gather_build_tasks(stitchnode, doctypes)
+            deliverables_to_build = gather_build_tasks(
+                stitchnode, doctypes, build_metadata
+            )
+            repositories = deliverables_to_build
+            if build_metadata and build_metadata.unsupported:
+                repositories = [
+                    *deliverables_to_build,
+                    *build_metadata.unsupported.values(),
+                ]
             await _update_stage_repositories(
-                deliverables_to_build, repo_dir, skip_repo_update, stage
+                repositories, repo_dir, skip_repo_update, stage
             )
     except RepositoryUpdateError as exc:
         log.error("Failed to update repositories: %s", exc)
+        if build_metadata is not None:
+            raise
         if exitfirst and deliverables_to_build:
             console_err.print(
                 f"[error]Exiting early due to failed deliverable:[/] {deliverables_to_build[0].full_id}"
@@ -500,6 +575,7 @@ async def process(
         max_workers,
         exitfirst,
         skip_metadata=skip_metadata,
+        build_metadata=build_metadata,
     )
 
     if exitfirst and all_failed_deliverables:
@@ -516,9 +592,20 @@ async def process(
         meta_cache_dir,
         json_cache_dir,
         full_categories=full_categories,
+        documents_by_id=build_metadata.documents
+        if build_metadata is not None
+        else None,
     )
 
-    await asyncio.to_thread(generate_homepage, stitchnode, json_cache_dir)
+    await asyncio.to_thread(
+        generate_homepage,
+        stitchnode,
+        json_cache_dir,
+        propagate=build_metadata is not None,
+    )
+
+    if all_failed_deliverables and build_metadata is not None:
+        return int(not (build_metadata.documents or build_metadata.unsupported))
 
     if all_failed_deliverables:
         console_err.print(

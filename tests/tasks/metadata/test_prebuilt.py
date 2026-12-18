@@ -395,3 +395,90 @@ def test_extract_prebuilt_description_whitespace_normalization(tmp_path: Path):
     doc = result["docs"][0]
     expected_description = "Hello troubleshooting! Second line with lots of whitespace."
     assert doc["description"] == expected_description
+
+
+def test_read_json_ld_propagates_filesystem_failure(tmp_path):
+    """A broken filesystem read must reach the build failure policy."""
+    with pytest.raises(IsADirectoryError):
+        read_json_ld(tmp_path)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        b'{"inLanguage":"zz-zz"}',
+        b'{"inLanguage":42}',
+        b'{"headline":"\xff"}',
+        b"{",
+        b"[]",
+    ],
+)
+async def test_build_rejects_invalid_prebuilt_metadata(
+    tmp_path, mock_deliverable, payload
+):
+    """Malformed input fails one worker without accepting stale metadata."""
+    from docbuild.tasks.metadata.runner import (
+        BuildMetadata,
+        _process_single_deliverable,
+    )
+
+    d = mock_deliverable
+    etree.SubElement(d.xml.node.getparent(), "branch").text = "main"
+    html = tmp_path / d.xml.prebuilt_html_url.lstrip("/")
+    html.parent.mkdir(parents=True)
+    html.write_bytes(b'<script type="application/ld+json">' + payload + b"</script>")
+    metadata = BuildMetadata()
+    ok, _ = await _process_single_deliverable(
+        d,
+        repo_dir=tmp_path,
+        tmp_repo_dir=tmp_path,
+        meta_cache_dir=tmp_path,
+        prebuilt_dir=tmp_path,
+        dapsmetatmpl="",
+        daps_list_srcfiles_tmpl="",
+        skip_repo_update=True,
+        env_config_hash="",
+        build_metadata=metadata,
+    )
+    assert not ok
+    assert "Invalid prebuilt metadata" in metadata.failures[d.full_id][1]
+    assert not metadata.documents
+
+
+@pytest.mark.parametrize("stale", [False, True])
+async def test_prebuilt_htm_uses_manifest_path(tmp_path, mock_deliverable, stale):
+    from docbuild.tasks.metadata.manifest import metadata_path
+    from docbuild.tasks.metadata.runner import (
+        BuildMetadata,
+        _process_single_deliverable,
+    )
+
+    d = mock_deliverable
+    etree.SubElement(d.xml.node.getparent(), "branch").text = "main"
+    d.xml.node.find("prebuilt/url").set("href", "/guide.htm")
+    (tmp_path / "guide.htm").write_text(
+        '<script type="application/ld+json">{"headline":"New guide"}</script>'
+    )
+    path = metadata_path(d, tmp_path)
+    assert path.name == "guide.json"
+    if stale:
+        path.parent.mkdir(parents=True)
+        path.write_text(
+            '{"docs":[{"title":"Stale","lang":"en-us","format":{"html":"/old/"}}]}'
+        )
+    metadata = BuildMetadata()
+    ok, _ = await _process_single_deliverable(
+        d,
+        repo_dir=tmp_path,
+        tmp_repo_dir=tmp_path,
+        meta_cache_dir=tmp_path,
+        prebuilt_dir=tmp_path,
+        dapsmetatmpl="",
+        daps_list_srcfiles_tmpl="",
+        skip_repo_update=True,
+        env_config_hash="",
+        build_metadata=metadata,
+    )
+    assert ok
+    assert metadata.documents[d.full_id].docs[0].title == "New guide"
+    assert json.loads(path.read_text())["docs"][0]["title"] == "New guide"

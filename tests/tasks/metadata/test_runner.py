@@ -743,3 +743,124 @@ async def test_live_metadata_counts(tmp_path, monkeypatch):
         )
     assert failed == [docs[2]]
     assert manager.stages[-1].counts == dict.fromkeys(ItemState, 1)
+
+
+async def test_strict_metadata_awaits_worker_cleanup(tmp_path, monkeypatch):
+    import asyncio
+
+    from docbuild.utils.display import ItemState, LiveProgressManager
+
+    docs = [Mock(full_id=name) for name in ("failed", "running", "queued")]
+    started = asyncio.Event()
+    cleaned = asyncio.Event()
+
+    async def worker(d, *args, **kwargs):
+        if d is docs[0]:
+            await started.wait()
+            raise runner_pkg.MetadataError("missing title")
+        started.set()
+        try:
+            await asyncio.Future()
+        finally:
+            cleaned.set()
+
+    monkeypatch.setattr(
+        runner_pkg, "resolve_translation_metadata", AsyncMock(return_value=docs)
+    )
+    monkeypatch.setattr(runner_pkg, "process_deliverable", worker)
+    with LiveProgressManager(disable=True) as manager:
+        async with asyncio.timeout(5):
+            failures = await runner_pkg._validate_metadata(
+                docs,
+                tmp_path,
+                tmp_path,
+                tmp_path,
+                tmp_path,
+                "",
+                "",
+                True,
+                "",
+                2,
+                True,
+                build_metadata=runner_pkg.BuildMetadata(),
+            )
+    assert cleaned.is_set()
+    assert failures == docs[:1]
+    assert manager.stages[-1].counts == {ItemState.FAILED: 1}
+    progress = manager._progress.tasks[-1]
+    assert (progress.completed, progress.total) == (1, len(docs))
+
+
+@pytest.mark.parametrize("strict", [False, True])
+async def test_build_metadata_empty_workload(
+    tmp_path, monkeypatch, empty_xml_root, strict
+):
+    worker = AsyncMock()
+    monkeypatch.setattr(
+        runner_pkg, "parse_portal_config", AsyncMock(return_value=empty_xml_root)
+    )
+    monkeypatch.setattr(runner_pkg, "process_deliverable", worker)
+    monkeypatch.setattr(runner_pkg, "generate_homepage", Mock())
+    metadata = runner_pkg.BuildMetadata()
+    assert (
+        await process(
+            tmp_path / "portal.xml",
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            "",
+            "",
+            1,
+            [],
+            exitfirst=strict,
+            build_metadata=metadata,
+        )
+        == 0
+    )
+    worker.assert_not_awaited()
+    assert not metadata.failures
+    assert not metadata.documents
+
+
+async def test_integrated_repository_failure_is_fatal(
+    tmp_path, monkeypatch, empty_xml_root
+):
+    monkeypatch.setattr(
+        runner_pkg, "parse_portal_config", AsyncMock(return_value=empty_xml_root)
+    )
+    monkeypatch.setattr(
+        runner_pkg, "update_repositories", AsyncMock(return_value=False)
+    )
+    with pytest.raises(runner_pkg.RepositoryUpdateError):
+        await process(
+            tmp_path / "portal.xml",
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            "",
+            "",
+            1,
+            [],
+            build_metadata=runner_pkg.BuildMetadata(),
+        )
+
+
+def test_homepage_write_error_is_fatal_for_builds(
+    tmp_path, monkeypatch, empty_xml_root
+):
+    monkeypatch.setattr(
+        runner_pkg.Homepage, "from_portal", Mock(side_effect=PermissionError("denied"))
+    )
+    with pytest.raises(PermissionError, match="denied"):
+        runner_pkg.generate_homepage(empty_xml_root, tmp_path, propagate=True)
+
+
+def test_standalone_skips_explicit_unsupported_metadata(empty_xml_root):
+    selector = Doctype.from_str("sles/*@unsupported/en-us")
+    assert not gather_build_tasks(empty_xml_root, [selector])
