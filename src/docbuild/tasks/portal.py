@@ -225,24 +225,36 @@ async def find_unmatched_doctypes(
     main_portal_config: Path,
     doctypes: tuple[Doctype, ...] | list[Doctype],
 ) -> list[Doctype]:
-    """Return the doctypes that match no buildable deliverables.
+    """Return the doctypes (or missing deliverable selectors) with no DC match.
 
     :param main_portal_config: Path to the main portal config.
     :param doctypes: The doctypes to check.
-    :return: The doctypes without any DC deliverable, in input order.
+    :return: Unmatched doctypes in input order. When a doctype specifies
+        ``deliverables`` and only some match buildable (DC) deliverables, a
+        copy containing only the missing selectors is returned.
     """
     # Local import: the metadata package imports this module.
-    from .metadata.deliverables import get_deliverable_from_doctype
+    from .metadata.deliverables import (
+        find_missing_deliverables,
+        get_deliverable_from_doctype,
+    )
 
     if not doctypes:
         return []
     # Own parse: get_deliverable_from_doctype adds synthetic nodes to the tree.
     root = await parse_portal_config(main_portal_config)
-    return [
-        dt
-        for dt in doctypes
-        if not any(d.xml.is_dc for d in get_deliverable_from_doctype(root, dt))
-    ]
+    unmatched: list[Doctype] = []
+    for dt in doctypes:
+        dc_deliverables = [
+            d for d in get_deliverable_from_doctype(root, dt) if d.xml.is_dc
+        ]
+        if not dc_deliverables:
+            unmatched.append(dt)
+        elif dt.deliverables:
+            missing = find_missing_deliverables(dc_deliverables, dt.deliverables)
+            if missing:
+                unmatched.append(dt.model_copy(update={"deliverables": missing}))
+    return unmatched
 
 
 def report_unmatched_doctypes(unmatched: list[Doctype]) -> None:

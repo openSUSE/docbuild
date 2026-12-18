@@ -12,7 +12,7 @@ The general syntax for a doctype is:
    :caption: EBNF for the Doctype syntax
    :name: ebnf-doctype-syntax
 
-   Doctype = ["/"] [PRODUCT] "/" [DOCSET {"," DOCSET}] ["@" LIFECYCLES] ["/" [LANGS]] ;
+   Doctype = ["/"] [PRODUCT] "/" [DOCSET {"," DOCSET}] ["@" LIFECYCLES] ["/" [LANGS]] [":" DELIVERABLE {"," DELIVERABLE}] ;
 
 
 The fields in the doctype have the following meanings (without any slashes):
@@ -30,6 +30,9 @@ The fields in the doctype have the following meanings (without any slashes):
   You can omit this field if the language is not relevant or you can use ``*`` to match all languages.
   If you leave this field empty, it will default to English (``en-us``).
   If you specify multiple languages, separate them with commas (e.g., ``en-us,de-de``).
+* **DELIVERABLE** (optional): One or more specific deliverable IDs or DC filenames, separated by commas after a colon (e.g., ``:DC-foo,DC-bar``).
+  For DAPS-built deliverables, you can pass either the deliverable ``xml:id`` or the DC filename; for prebuilt deliverables, only the ``xml:id`` is accepted.
+  When omitted, all deliverables in the matched scope are selected.
 
 
 Some common examples of doctypes are:
@@ -43,6 +46,8 @@ Some common examples of doctypes are:
 * ``*/@beta,supported/de-de``: Matches all deliverables in German that are in the beta or supported lifecycle, regardless of the product or docset.
 * ``//*``: Matches all deliverables in all languages, regardless of the product, docset, or lifecycle.
 * ``//``: Matches all English deliverables, regardless of the product, docset, or lifecycle. Same as ``*/*/en-us`` or ``//en-us``.
+* ``sles/16.1/en-us:DC-foo,DC-bar``: Matches only ``DC-foo`` and ``DC-bar`` for SLES 16.1 in English.
+* ``sles/16.1:DC-foo``: Same as ``sles/16.1/en-us:DC-foo`` (the omitted language defaults to ``en-us``).
 
 
 
@@ -58,9 +63,13 @@ However, docbuild tries to find overlaps in the specified doctypes and only retu
    [1] sles/*/en-us + sles/15-SP6/en-us      => sles/*/en-us
    [2] sles/*/en-us + sles/15-SP6/de-de      => sles/*/en-us,sles/15-SP6/de-de
    [3] sles/15-SP6/en-us + sles/15-SP6/de-de => sles/15-SP6/en-us,de-de
+   [4] sles/16.1/en-us:DC-a + sles/16.1/en-us:DC-b => sles/16.1/en-us:DC-a,DC-b
+   [5] sles/16.1/en-us + sles/16.1/en-us:DC-a      => sles/16.1/en-us
 
 Explanations:
 
 1. An ``*`` as docset matches all docsets. A docset 15-SP6 is included.
 2. This can't be reduced further, so it stays as it is.
 3. Both products and docsets are the same, only the languages are different. These two sets are combined into one.
+4. Both entries share the same scope, so their deliverable filters are combined.
+5. An unfiltered doctype covers all deliverables and absorbs a filtered doctype in the same scope.
