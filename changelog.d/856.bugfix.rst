@@ -1,0 +1,2 @@
+Fixed duplicate ``llms.txt`` entries and incorrect Markdown categories when
+building multiple HTML deliverables.

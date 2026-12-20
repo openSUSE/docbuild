@@ -2,11 +2,14 @@
 
 import asyncio
 from collections.abc import Sequence
+from dataclasses import dataclass
 import fnmatch
 import json
 import logging
 import os
 from pathlib import Path
+import tempfile
+from urllib.parse import urlsplit
 
 from aiostream import pipe, stream
 from justhtml import JustHTML
@@ -53,6 +56,14 @@ JSON_LD_RECOVERY_FIELDS = (
     "date_modified",
     "date_published",
 )
+
+
+@dataclass(frozen=True)
+class LLMSContribution:
+    """A deliverable section to merge into the global llms.txt file."""
+
+    deliverable_id: str
+    lines: tuple[str, ...]
 
 
 def warn_metadata(msg: str) -> None:
@@ -544,8 +555,9 @@ async def process_single_html_file(
     anchor_ids: set[str] | None = None,
     generated_markdown_paths: dict[Path, Path] | None = None,
     heading_fragments: dict[Path, dict[str, str]] | None = None,
+    output_rel_path: Path | None = None,
 ) -> str | None:
-    """Process an HTML file to generate Markdown and update HTML with link tags."""
+    """Generate Markdown for HTML and update its link tags."""
     if not (html_file.exists() or html_file.is_symlink()):
         return None
 
@@ -557,13 +569,14 @@ async def process_single_html_file(
 
     # Reconstruct the absolute correct logical path (e.g. en-us/sles/16.1/html/DELIV/index.md)
     full_rel_path = Path(deliverable_route) / local_rel_path
-    output_rel_path = resolve_llms_output_rel_path(
-        full_rel_path,
-        local_rel_path,
-        deliverable,
-        llms_result_dir_dyn,
-        target_dir_dyn=target_dir_dyn,
-    )
+    if output_rel_path is None:
+        output_rel_path = resolve_llms_output_rel_path(
+            full_rel_path,
+            local_rel_path,
+            deliverable,
+            llms_result_dir_dyn,
+            target_dir_dyn=target_dir_dyn,
+        )
 
     # Preserve symlinks without re-parsing HTML content or overwriting target files
     if html_file.is_symlink():
@@ -634,19 +647,25 @@ def resolve_generated_markdown_paths(
     deliverable: Deliverable,
     llms_result_dir_dyn: str | None,
     target_dir_dyn: str | None,
+    output_rel_paths: dict[Path, Path] | None = None,
 ) -> dict[Path, Path]:
     """Map generated HTML files to their resolved Markdown output paths."""
     markdown_paths = {}
     for html_file in html_files:
         local_rel_path = html_file.relative_to(scan_dir)
         full_rel_path = Path(deliverable_route) / local_rel_path
-        markdown_paths[html_file.resolve()] = resolve_llms_output_rel_path(
-            full_rel_path,
-            local_rel_path,
-            deliverable,
-            llms_result_dir_dyn,
-            target_dir_dyn=target_dir_dyn,
-        ).with_suffix(".md")
+        output_rel_path = (
+            output_rel_paths[html_file]
+            if output_rel_paths is not None
+            else resolve_llms_output_rel_path(
+                full_rel_path,
+                local_rel_path,
+                deliverable,
+                llms_result_dir_dyn,
+                target_dir_dyn=target_dir_dyn,
+            )
+        )
+        markdown_paths[html_file.resolve()] = output_rel_path.with_suffix(".md")
     return markdown_paths
 
 
@@ -662,7 +681,117 @@ def _set_llms_task_name(html_file: Path, scan_dir: Path, scope: str) -> None:
     task.set_name(f"build:llms:{scope}:{rel_path.as_posix()}")
 
 
-async def generate_llmstxt(
+async def _resolve_output_rel_paths(
+    html_files: list[Path],
+    scan_dir: Path,
+    deliverable_route: str,
+    deliverable: Deliverable,
+    llms_result_dir_dyn: str | None,
+    target_dir_dyn: str | None,
+    output_path_owners: dict[Path, str | None] | None,
+    output_path_lock: asyncio.Lock | None,
+    newly_owned_paths: set[Path] | None,
+) -> dict[Path, Path]:
+    """Resolve Markdown paths and namespace collisions."""
+    output_rel_paths: dict[Path, Path] = {}
+    for html_file in html_files:
+        local_rel_path = html_file.relative_to(scan_dir)
+        full_rel_path = Path(deliverable_route) / local_rel_path
+        output_rel_paths[html_file] = resolve_llms_output_rel_path(
+            full_rel_path,
+            local_rel_path,
+            deliverable,
+            llms_result_dir_dyn,
+            target_dir_dyn=target_dir_dyn,
+        )
+
+    if output_path_owners is not None and output_path_lock is not None:
+        async with output_path_lock:
+            for source_path in sorted(output_rel_paths, key=str):
+                output_path = output_rel_paths[source_path]
+                owner = output_path_owners.get(output_path)
+                if output_path in output_path_owners and owner != deliverable.full_id:
+                    namespace = deliverable.make_safe_name(deliverable.full_id)
+                    candidate = Path(namespace) / output_path
+                    suffix = 2
+                    while (
+                        candidate in output_path_owners
+                        and output_path_owners[candidate] != deliverable.full_id
+                    ):
+                        candidate = Path(f"{namespace}-{suffix}") / output_path
+                        suffix += 1
+                    output_path = candidate
+                if output_path not in output_path_owners and newly_owned_paths is not None:
+                    newly_owned_paths.add(output_path)
+                output_path_owners[output_path] = deliverable.full_id
+                output_rel_paths[source_path] = output_path
+
+    return output_rel_paths
+
+
+def _list_llms_html_files(
+    scan_dir: Path,
+    exclude_patterns: list[str],
+) -> list[Path]:
+    """Find included HTML files in the deliverable build directory."""
+    html_files = []
+    for file in scan_dir.rglob("*"):
+        if not (file.is_file() or file.is_symlink()) or file.suffix.lower() not in {
+            ".html",
+            ".htm",
+        }:
+            continue
+        if any(fnmatch.fnmatch(file.name, pattern) for pattern in exclude_patterns):
+            log.debug("Skipping ignored file during LLM generation: %s", file)
+            continue
+        html_files.append(file)
+    return html_files
+
+
+def load_llms_output_path_owners(
+    llms_dest: Path,
+) -> dict[Path, str | None]:
+    """Load Markdown path ownership from existing deliverable sections."""
+    index_path = llms_dest / "llms.txt"
+    if not index_path.is_file():
+        return {}
+
+    existing = index_path.read_text(encoding="utf-8")
+
+    owners: dict[Path, str | None] = {}
+    current_id: str | None = None
+    route_prefix = f"/{llms_dest.name}/"
+    for line in existing.splitlines():
+        if line.startswith("# "):
+            current_id = line[2:].strip()
+            continue
+        if current_id is None or "](" not in line or not line.endswith(")"):
+            continue
+
+        link = line.rsplit("](", 1)[-1].removesuffix(")")
+        url = urlsplit(link)
+        if url.scheme or url.netloc or not url.path.startswith(route_prefix):
+            continue
+
+        relative_path = Path(url.path[len(route_prefix) :])
+        if (
+            relative_path.is_absolute()
+            or ".." in relative_path.parts
+            or relative_path.suffix.lower() != ".md"
+        ):
+            continue
+
+        output_path = relative_path.with_suffix(".html")
+        owner = owners.get(output_path)
+        if output_path in owners and owner != current_id:
+            owners[output_path] = None
+        else:
+            owners[output_path] = current_id
+
+    return owners
+
+
+async def generate_llms_markdown(
     deliverable: Deliverable,
     target_base_dir: Path | str,
     build_llmstxt: bool,
@@ -674,17 +803,25 @@ async def generate_llmstxt(
     llms_result_dir_dyn: str | None = None,
     target_dir_dyn: str | None = None,
     catalog: ProductCatalog | None = None,
-) -> None:
-    """Generate Markdown and llms.txt files from the HTML output directory."""
+    *,
+    deliverable_route: str | None = None,
+    markdown_output_dir: Path | None = None,
+    output_path_owners: dict[Path, str | None] | None = None,
+    output_path_lock: asyncio.Lock | None = None,
+    newly_owned_paths: set[Path] | None = None,
+) -> LLMSContribution | None:
+    """Generate deliverable Markdown and return its index contribution."""
     if not build_llmstxt:
         log.debug("Skipping llms.txt generation, disabled by configuration.")
-        return
+        return None
 
     # Securely resolve LLMs destination (Pathlib handles absolute strings automatically)
     llms_dest = Path(target_base_dir) / str(llmstxt_dir)
 
     llms_route_prefix = llms_dest.name
     llms_dest.mkdir(parents=True, exist_ok=True)
+    markdown_dest = markdown_output_dir or llms_dest
+    markdown_dest.mkdir(parents=True, exist_ok=True)
     d_xml = deliverable.xml
     static_title = deliverable.full_id
     language = str(d_xml.lang)
@@ -697,19 +834,19 @@ async def generate_llmstxt(
     scan_dir = resolve_scan_dir(deliverable, target_base_dir, html_dir, fallback_route)
 
     # Dynamically deduce the route directly from the filesystem path, with a direct string fallback
-    deliverable_route = (
-        str(scan_dir.relative_to(target_base_dir))
-        if scan_dir.is_relative_to(target_base_dir)
-        else fallback_route
-    )
+    if deliverable_route is None:
+        deliverable_route = (
+            str(scan_dir.relative_to(target_base_dir))
+            if scan_dir.is_relative_to(target_base_dir)
+            else fallback_route
+        )
 
     if not scan_dir.exists():
         log.warning("HTML directory %s does not exist, skipping.", scan_dir)
-        return
+        return None
 
     # Resolve category IDs to human-readable titles when available
     categories = d_xml.category_titles(lang=language)
-
     try:
         index_lines = [
             f"# {static_title}",
@@ -719,25 +856,25 @@ async def generate_llmstxt(
             "## Files",
             "",
         ]
+        index_entries: list[str] = []
 
         exclude_patterns = merge_and_deduplicate_lists(llms_exclude, llms_exclude_extra)
+        html_files = _list_llms_html_files(scan_dir, exclude_patterns)
 
-        html_files = []
-        for file in scan_dir.rglob("*"):
-            if not (file.is_file() or file.is_symlink()) or file.suffix.lower() not in {
-                ".html",
-                ".htm",
-            }:
-                continue
-            if any(fnmatch.fnmatch(file.name, p) for p in exclude_patterns):
-                log.debug("Skipping ignored file during LLM generation: %s", file)
-                continue
-            html_files.append(file)
+        output_rel_paths = await _resolve_output_rel_paths(
+            html_files,
+            scan_dir,
+            deliverable_route,
+            deliverable,
+            llms_result_dir_dyn,
+            target_dir_dyn,
+            output_path_owners,
+            output_path_lock,
+            newly_owned_paths,
+        )
 
         regular_html_files = [file for file in html_files if not file.is_symlink()]
-        main_files = resolve_main_html_files(
-            deliverable, html_files=regular_html_files
-        )
+        main_files = resolve_main_html_files(deliverable, html_files=regular_html_files)
         generated_markdown_paths = resolve_generated_markdown_paths(
             regular_html_files,
             scan_dir,
@@ -745,6 +882,7 @@ async def generate_llmstxt(
             deliverable,
             llms_result_dir_dyn,
             target_dir_dyn,
+            output_rel_paths=output_rel_paths,
         )
         referenced_fragments = collect_link_fragments(
             regular_html_files, generated_markdown_paths, main_files=main_files
@@ -753,12 +891,12 @@ async def generate_llmstxt(
             regular_html_files, referenced_fragments, main_files=main_files
         )
 
-        async def process_file(html_file: Path) -> str | None:
+        async def process_file(html_file: Path, *_: Path) -> str | None:
             _set_llms_task_name(html_file, scan_dir, static_title)
             return await process_single_html_file(
                 html_file=html_file,
                 html_dir=scan_dir,
-                llms_dest=llms_dest,
+                llms_dest=markdown_dest,
                 llms_route_prefix=llms_route_prefix,
                 deliverable_route=deliverable_route,
                 static_title=static_title,
@@ -772,6 +910,7 @@ async def generate_llmstxt(
                 anchor_ids=anchor_ids.get(html_file.resolve(), set()),
                 generated_markdown_paths=generated_markdown_paths,
                 heading_fragments=heading_fragments,
+                output_rel_path=output_rel_paths[html_file],
             )
 
         pipeline = stream.iterate(html_files) | pipe.map(
@@ -781,15 +920,109 @@ async def generate_llmstxt(
         async with pipeline.stream() as streamer:
             async for result in streamer:
                 if result:
-                    index_lines.append(result)
-
-        global_llms_txt = llms_dest / "llms.txt"
-        with open(global_llms_txt, "a", encoding="utf-8") as f:
-            f.write("\n".join(index_lines) + "\n")
+                    index_entries.append(result)
 
         log.info("Successfully generated Markdown for %s", deliverable.full_id)
         log.info("LLMS Markdown output directory: %s", llms_dest / deliverable_route)
+        return LLMSContribution(
+            static_title,
+            (*index_lines, *sorted(index_entries)),
+        )
 
     except Exception as e:
         record_failure("llms.txt generation", e, deliverable, "html")
         log.error("Failed to generate llms.txt: %s", e)
+        return None
+
+
+async def generate_llmstxt(
+    deliverable: Deliverable,
+    target_base_dir: Path | str,
+    build_llmstxt: bool,
+    llmstxt_dir: str | Path,
+    llms_exclude: list[str] | None = None,
+    llms_exclude_extra: list[str] | None = None,
+    only_md: bool = False,
+    html_dir: Path | str | None = None,
+    llms_result_dir_dyn: str | None = None,
+    target_dir_dyn: str | None = None,
+    catalog: ProductCatalog | None = None,
+) -> None:
+    """Generate Markdown and append its section to llms.txt."""
+    contribution = await generate_llms_markdown(
+        deliverable=deliverable,
+        target_base_dir=target_base_dir,
+        build_llmstxt=build_llmstxt,
+        llmstxt_dir=llmstxt_dir,
+        llms_exclude=llms_exclude,
+        llms_exclude_extra=llms_exclude_extra,
+        only_md=only_md,
+        html_dir=html_dir,
+        llms_result_dir_dyn=llms_result_dir_dyn,
+        target_dir_dyn=target_dir_dyn,
+        catalog=catalog,
+    )
+    if contribution is None:
+        return
+
+    global_llms_txt = Path(target_base_dir) / str(llmstxt_dir) / "llms.txt"
+    with open(global_llms_txt, "a", encoding="utf-8") as f:
+        f.write("\n".join(contribution.lines) + "\n")
+
+
+def update_llms_txt(
+    llms_dest: Path,
+    contributions: Sequence[LLMSContribution],
+) -> None:
+    """Replace updated sections while preserving unrelated sections."""
+    if not contributions:
+        return
+
+    llms_dest.mkdir(parents=True, exist_ok=True)
+    index_path = llms_dest / "llms.txt"
+    existing = index_path.read_text(encoding="utf-8") if index_path.is_file() else ""
+    updated_ids = {contribution.deliverable_id for contribution in contributions}
+
+    retained: list[str] = []
+    current: list[str] = []
+    current_id: str | None = None
+    for line in existing.splitlines(keepends=True):
+        if line.startswith("# "):
+            if current and current_id not in updated_ids:
+                retained.extend(current)
+            current = [line]
+            current_id = line[2:].strip()
+        else:
+            current.append(line)
+    if current and current_id not in updated_ids:
+        retained.extend(current)
+
+    replacements: dict[str, LLMSContribution] = {
+        contribution.deliverable_id: contribution for contribution in contributions
+    }
+    new_sections = [
+        "\n".join(contribution.lines) + "\n"
+        for contribution in sorted(
+            replacements.values(), key=lambda item: item.deliverable_id
+        )
+    ]
+    content = "".join(retained)
+    if content and not content.endswith("\n"):
+        content += "\n"
+    if content and new_sections and not content.endswith("\n\n"):
+        content += "\n"
+    content += "\n".join(section.rstrip("\n") for section in new_sections)
+    if content:
+        content += "\n"
+    with tempfile.TemporaryDirectory(
+        prefix=".llms-index-",
+        dir=llms_dest,
+    ) as temp_dir:
+        temporary_index = Path(temp_dir) / "llms.txt"
+        with temporary_index.open("w", encoding="utf-8") as index_file:
+            index_file.write(content)
+            index_file.flush()
+            os.fsync(index_file.fileno())
+        if index_path.exists():
+            temporary_index.chmod(index_path.stat().st_mode)
+        temporary_index.replace(index_path)
