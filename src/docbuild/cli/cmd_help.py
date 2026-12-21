@@ -69,8 +69,10 @@ def doctypes() -> None:
     show_topic(
         "Doctype syntax",
         "A doctype selects documentation by product, docset, optional "
-        "lifecycle, and language: PRODUCT/DOCSET[@LIFECYCLE]/LANGUAGE.\n\n"
+        "lifecycle, language, and optional deliverables: "
+        "PRODUCT/DOCSET[@LIFECYCLE][/LANGUAGE][:DELIVERABLES].\n\n"
         "sles/15-SP6/en-us selects the English deliverables for SLES 15-SP6.\n"
+        "sles/16.1/en-us:DC-foo,DC-bar selects specific deliverables.\n"
         "*/*/de-de selects German deliverables across products and releases.\n"
         "sles/@supported/en-us selects supported English SLES deliverables.",
         "user/concepts/doctypes.html",
