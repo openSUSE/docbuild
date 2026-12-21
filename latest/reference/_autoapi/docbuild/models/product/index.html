@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.product &#8212; Docbuild Documentation 0.33.1.dev11+g4055634f4.d20261221</title>
+    <title>docbuild.models.product &#8212; Docbuild Documentation 0.33.1.dev12+g9560d4a62.d20261221</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=1263ce10"></script>
+    <script src="../../../../../_static/documentation_options.js?v=1f601b1a"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -754,6 +754,37 @@
   <section id="module-docbuild.models.product">
 <span id="docbuild-models-product"></span><h1>docbuild.models.product<a class="headerlink" href="#module-docbuild.models.product" title="Link to this heading">#</a></h1>
 <p>Product definitions and read-only catalog for the docbuild application.</p>
+<p>A product has a short acronym, for example <code class="docutils literal notranslate"><span class="pre">sles</span></code>, and a full display
+name, for example <code class="docutils literal notranslate"><span class="pre">SUSE</span> <span class="pre">Linux</span> <span class="pre">Enterprise</span> <span class="pre">Server</span></code>. The acronym is used
+in doctypes and in the product IDs of the XML configuration.</p>
+<p>The products are not hard-coded. They come from the <code class="docutils literal notranslate"><span class="pre">[products]</span></code>
+table of the ENV config. If the ENV config has no such table,
+docbuild uses <a class="reference internal" href="#docbuild.models.product.DEFAULT_PRODUCT_NAMES" title="docbuild.models.product.DEFAULT_PRODUCT_NAMES"><code class="xref py py-data docutils literal notranslate"><span class="pre">DEFAULT_PRODUCT_NAMES</span></code></a>.</p>
+<p>This module has these parts:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="ProductCatalog.html#docbuild.models.product.ProductCatalog" title="docbuild.models.product.ProductCatalog"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProductCatalog</span></code></a> is a read-only
+collection of <a class="reference internal" href="ProductInfo.html#docbuild.models.product.ProductInfo" title="docbuild.models.product.ProductInfo"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProductInfo</span></code></a> entries.
+<a class="reference internal" href="../config/env/EnvConfig.html#docbuild.models.config.env.EnvConfig.product_catalog" title="docbuild.models.config.env.EnvConfig.product_catalog"><code class="xref py py-attr docutils literal notranslate"><span class="pre">product_catalog</span></code></a> builds
+it from the ENV config. docbuild checks product IDs against it, for
+example the product IDs in the portal config.</p></li>
+<li><p><a class="reference internal" href="#docbuild.models.product.DEFAULT_PRODUCT_NAMES" title="docbuild.models.product.DEFAULT_PRODUCT_NAMES"><code class="xref py py-data docutils literal notranslate"><span class="pre">DEFAULT_PRODUCT_NAMES</span></code></a> is the default
+list of products.</p></li>
+<li><p><a class="reference internal" href="Product.html#docbuild.models.product.Product" title="docbuild.models.product.Product"><code class="xref py py-class docutils literal notranslate"><span class="pre">Product</span></code></a> is an enum with the products
+that are known in the code. Doctypes use it.</p></li>
+<li><p><a class="reference internal" href="#docbuild.models.product.normalize_product_acronym" title="docbuild.models.product.normalize_product_acronym"><code class="xref py py-func docutils literal notranslate"><span class="pre">normalize_product_acronym()</span></code></a> brings an
+acronym into the form that all of them use.</p></li>
+</ul>
+<section id="attributes">
+<h2>Attributes<a class="headerlink" href="#attributes" title="Link to this heading">#</a></h2>
+<div class="pst-scrollable-table-container"><table class="autosummary longtable table">
+<tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.models.product.DEFAULT_PRODUCT_NAMES" title="docbuild.models.product.DEFAULT_PRODUCT_NAMES"><code class="xref py py-obj docutils literal notranslate"><span class="pre">DEFAULT_PRODUCT_NAMES</span></code></a></p></td>
+<td><p>The default mapping of product acronyms to full display names.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <div class="toctree-wrapper compound">
@@ -792,10 +823,36 @@
 </section>
 <section id="module-contents">
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
+<dl class="py data">
+<dt class="sig sig-object py" id="docbuild.models.product.DEFAULT_PRODUCT_NAMES">
+<span class="sig-prename descclassname"><span class="pre">docbuild.models.product.</span></span><span class="sig-name descname"><span class="pre">DEFAULT_PRODUCT_NAMES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#docbuild.models.product.DEFAULT_PRODUCT_NAMES" title="Link to this definition">#</a></dt>
+<dd><p>The default mapping of product acronyms to full display names.</p>
+<p>It is used when the ENV config has no <code class="docutils literal notranslate"><span class="pre">[products]</span></code> table, and by
+<a class="reference internal" href="ProductCatalog.html#docbuild.models.product.ProductCatalog.default" title="docbuild.models.product.ProductCatalog.default"><code class="xref py py-meth docutils literal notranslate"><span class="pre">ProductCatalog.default()</span></code></a>. The key <code class="docutils literal notranslate"><span class="pre">*</span></code> is a wildcard for all
+products.</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="docbuild.models.product.normalize_product_acronym">
 <span class="sig-prename descclassname"><span class="pre">docbuild.models.product.</span></span><span class="sig-name descname"><span class="pre">normalize_product_acronym</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">acronym</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.product.normalize_product_acronym" title="Link to this definition">#</a></dt>
 <dd><p>Normalize a product acronym to canonical lowercase hyphenated form.</p>
+<p>Spaces around the acronym are removed, all letters are made lowercase,
+and underscores are replaced with hyphens. The wildcard <code class="docutils literal notranslate"><span class="pre">*</span></code> stays
+as it is.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>acronym</strong> – The acronym to normalize, for example <code class="docutils literal notranslate"><span class="pre">SLE_HA</span></code>.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The normalized acronym, for example <code class="docutils literal notranslate"><span class="pre">sle-ha</span></code>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">normalize_product_acronym</span><span class="p">(</span><span class="s2">&quot; SLE_HA &quot;</span><span class="p">)</span>
+<span class="go">&#39;sle-ha&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">normalize_product_acronym</span><span class="p">(</span><span class="s2">&quot;*&quot;</span><span class="p">)</span>
+<span class="go">&#39;*&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 </section>
@@ -848,9 +905,11 @@
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#attributes">Attributes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#classes">Classes</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.product.DEFAULT_PRODUCT_NAMES"><code class="docutils literal notranslate"><span class="pre">DEFAULT_PRODUCT_NAMES</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.models.product.normalize_product_acronym"><code class="docutils literal notranslate"><span class="pre">normalize_product_acronym()</span></code></a></li>
 </ul>
 </li>

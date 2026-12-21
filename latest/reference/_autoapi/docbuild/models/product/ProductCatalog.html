@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.product.ProductCatalog &#8212; Docbuild Documentation 0.33.1.dev11+g4055634f4.d20261221</title>
+    <title>docbuild.models.product.ProductCatalog &#8212; Docbuild Documentation 0.33.1.dev12+g9560d4a62.d20261221</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=1263ce10"></script>
+    <script src="../../../../../_static/documentation_options.js?v=1f601b1a"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -760,64 +760,227 @@
 <dt class="sig sig-object py" id="docbuild.models.product.ProductCatalog">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">docbuild.models.product.</span></span><span class="sig-name descname"><span class="pre">ProductCatalog</span></span><a class="headerlink" href="#docbuild.models.product.ProductCatalog" title="Link to this definition">#</a></dt>
 <dd><p>Read-only collection of known products keyed by canonical acronym.</p>
+<p>All lookups normalize the acronym first with
+<code class="xref py py-func docutils literal notranslate"><span class="pre">normalize_product_acronym()</span></code>, so <code class="docutils literal notranslate"><span class="pre">SLE_HA</span></code> and <code class="docutils literal notranslate"><span class="pre">sle-ha</span></code> find
+the same product. The order of the products is the order of the
+mapping that was used to build the catalog.</p>
+<p>In docbuild, the catalog usually comes from the <code class="docutils literal notranslate"><span class="pre">[products]</span></code> table
+of the ENV config, see
+<a class="reference internal" href="../config/env/EnvConfig.html#docbuild.models.config.env.EnvConfig.product_catalog" title="docbuild.models.config.env.EnvConfig.product_catalog"><code class="xref py py-attr docutils literal notranslate"><span class="pre">product_catalog</span></code></a>.
+To create a catalog yourself, use <a class="reference internal" href="#docbuild.models.product.ProductCatalog.from_mapping" title="docbuild.models.product.ProductCatalog.from_mapping"><code class="xref py py-meth docutils literal notranslate"><span class="pre">from_mapping()</span></code></a> or
+<a class="reference internal" href="#docbuild.models.product.ProductCatalog.default" title="docbuild.models.product.ProductCatalog.default"><code class="xref py py-meth docutils literal notranslate"><span class="pre">default()</span></code></a>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span> <span class="o">=</span> <span class="n">ProductCatalog</span><span class="o">.</span><span class="n">from_mapping</span><span class="p">({</span>
+<span class="gp">... </span>    <span class="s2">&quot;sles&quot;</span><span class="p">:</span> <span class="s2">&quot;SUSE Linux Enterprise Server&quot;</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="s2">&quot;sle_ha&quot;</span><span class="p">:</span> <span class="s2">&quot;SUSE Linux Enterprise High Availability&quot;</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span><span class="o">.</span><span class="n">acronyms</span>
+<span class="go">(&#39;sles&#39;, &#39;sle-ha&#39;)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span><span class="p">[</span><span class="s2">&quot;SLE_HA&quot;</span><span class="p">]</span>
+<span class="go">ProductInfo(acronym=&#39;sle-ha&#39;, name=&#39;SUSE Linux Enterprise High Availability&#39;)</span>
+</pre></div>
+</div>
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.product.ProductCatalog.__post_init__">
 <span class="sig-name descname"><span class="pre">__post_init__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#docbuild.models.product.ProductCatalog.__post_init__" title="Link to this definition">#</a></dt>
 <dd><p>Ensure internal mapping cannot be mutated after construction.</p>
+<p>If the given mapping is not a <a class="reference external" href="https://docs.python.org/3/library/types.html#types.MappingProxyType" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">MappingProxyType</span></code></a>
+yet, it is copied into one. A later change to the original
+mapping does not change the catalog.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.product.ProductCatalog.from_mapping">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_mapping</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mapping</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping" title="(in Python v3.15)"><span class="pre">collections.abc.Mapping</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#docbuild.models.product.ProductCatalog" title="docbuild.models.product.ProductCatalog"><span class="pre">ProductCatalog</span></a></span></span><a class="headerlink" href="#docbuild.models.product.ProductCatalog.from_mapping" title="Link to this definition">#</a></dt>
 <dd><p>Build a read-only catalog from an <code class="docutils literal notranslate"><span class="pre">{acronym:</span> <span class="pre">name}</span></code> mapping.</p>
+<p>Each acronym is normalized with <code class="xref py py-func docutils literal notranslate"><span class="pre">normalize_product_acronym()</span></code>
+and spaces around each name are removed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>mapping</strong> – A mapping of acronyms to full display names.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A new catalog with one <code class="xref py py-class docutils literal notranslate"><span class="pre">ProductInfo</span></code> for each entry.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If an acronym or a name is empty after
+normalizing.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span> <span class="o">=</span> <span class="n">ProductCatalog</span><span class="o">.</span><span class="n">from_mapping</span><span class="p">({</span><span class="s2">&quot;SLES&quot;</span><span class="p">:</span> <span class="s2">&quot; SUSE Linux Enterprise Server &quot;</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;sles&quot;</span><span class="p">)</span>
+<span class="go">ProductInfo(acronym=&#39;sles&#39;, name=&#39;SUSE Linux Enterprise Server&#39;)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ProductCatalog</span><span class="o">.</span><span class="n">from_mapping</span><span class="p">({</span><span class="s2">&quot;sles&quot;</span><span class="p">:</span> <span class="s2">&quot; &quot;</span><span class="p">})</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="w">  </span><span class="c">...</span>
+<span class="gr">ValueError</span>: <span class="n">Invalid product entry &#39;sles&#39;=&#39; &#39;: acronym and name must be non-empty.</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.product.ProductCatalog.default">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">default</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#docbuild.models.product.ProductCatalog" title="docbuild.models.product.ProductCatalog"><span class="pre">ProductCatalog</span></a></span></span><a class="headerlink" href="#docbuild.models.product.ProductCatalog.default" title="Link to this definition">#</a></dt>
 <dd><p>Return the built-in default product catalog.</p>
+<p>docbuild uses this catalog when no ENV config is available,
+for example for the shell completion.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A catalog built from <code class="xref py py-data docutils literal notranslate"><span class="pre">DEFAULT_PRODUCT_NAMES</span></code>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span> <span class="o">=</span> <span class="n">ProductCatalog</span><span class="o">.</span><span class="n">default</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="s2">&quot;sles&quot;</span> <span class="ow">in</span> <span class="n">catalog</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">str</span><span class="p">(</span><span class="n">catalog</span><span class="p">[</span><span class="s2">&quot;sle-micro&quot;</span><span class="p">])</span>
+<span class="go">&#39;SUSE Linux Micro&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.product.ProductCatalog.get">
 <span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">acronym</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="ProductInfo.html#docbuild.models.product.ProductInfo" title="docbuild.models.product.ProductInfo"><span class="pre">ProductInfo</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span></span><a class="headerlink" href="#docbuild.models.product.ProductCatalog.get" title="Link to this definition">#</a></dt>
 <dd><p>Look up a product by acronym, returning <code class="docutils literal notranslate"><span class="pre">None</span></code> if absent.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>acronym</strong> – The product acronym. It is normalized first.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The matching product, or <code class="docutils literal notranslate"><span class="pre">None</span></code>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span> <span class="o">=</span> <span class="n">ProductCatalog</span><span class="o">.</span><span class="n">default</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;SLES&quot;</span><span class="p">)</span>
+<span class="go">ProductInfo(acronym=&#39;sles&#39;, name=&#39;SUSE Linux Enterprise Server&#39;)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;unknown&quot;</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
+<span class="go">True</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.product.ProductCatalog.__getitem__">
 <span class="sig-name descname"><span class="pre">__getitem__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">acronym</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="ProductInfo.html#docbuild.models.product.ProductInfo" title="docbuild.models.product.ProductInfo"><span class="pre">ProductInfo</span></a></span></span><a class="headerlink" href="#docbuild.models.product.ProductCatalog.__getitem__" title="Link to this definition">#</a></dt>
 <dd><p>Look up a product by acronym or raise <code class="docutils literal notranslate"><span class="pre">KeyError</span></code> with hints.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>acronym</strong> – The product acronym. It is normalized first.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The matching product.</p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#KeyError" title="(in Python v3.15)"><strong>KeyError</strong></a> – If the catalog has no product with this acronym.
+The message lists all allowed acronyms.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span> <span class="o">=</span> <span class="n">ProductCatalog</span><span class="o">.</span><span class="n">from_mapping</span><span class="p">({</span><span class="s2">&quot;sles&quot;</span><span class="p">:</span> <span class="s2">&quot;SUSE Linux Enterprise Server&quot;</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span><span class="p">[</span><span class="s2">&quot;sles&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">name</span>
+<span class="go">&#39;SUSE Linux Enterprise Server&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span><span class="p">[</span><span class="s2">&quot;slse&quot;</span><span class="p">]</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="w">  </span><span class="c">...</span>
+<span class="gr">KeyError</span>: <span class="n">&quot;&#39;slse&#39; is not a valid product acronym. Allowed: &#39;sles&#39;&quot;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.product.ProductCatalog.__contains__">
 <span class="sig-name descname"><span class="pre">__contains__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">acronym</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#docbuild.models.product.ProductCatalog.__contains__" title="Link to this definition">#</a></dt>
 <dd><p>Return whether <em>acronym</em> is present in the catalog.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>acronym</strong> – The product acronym. It is normalized first.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if the catalog has this product. Always
+<code class="docutils literal notranslate"><span class="pre">False</span></code> if <em>acronym</em> is not a string.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span> <span class="o">=</span> <span class="n">ProductCatalog</span><span class="o">.</span><span class="n">default</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="s2">&quot;SLE_HA&quot;</span> <span class="ow">in</span> <span class="n">catalog</span>
+<span class="go">True</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="mi">42</span> <span class="ow">in</span> <span class="n">catalog</span>
+<span class="go">False</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.product.ProductCatalog.__iter__">
 <span class="sig-name descname"><span class="pre">__iter__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><span class="pre">collections.abc.Iterator</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="ProductInfo.html#docbuild.models.product.ProductInfo" title="docbuild.models.product.ProductInfo"><span class="pre">ProductInfo</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.models.product.ProductCatalog.__iter__" title="Link to this definition">#</a></dt>
 <dd><p>Iterate over <code class="xref py py-class docutils literal notranslate"><span class="pre">ProductInfo</span></code> entries in insertion order.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>An iterator over all products in the catalog.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">catalog</span> <span class="o">=</span> <span class="n">ProductCatalog</span><span class="o">.</span><span class="n">from_mapping</span><span class="p">({</span>
+<span class="gp">... </span>    <span class="s2">&quot;sles&quot;</span><span class="p">:</span> <span class="s2">&quot;SUSE Linux Enterprise Server&quot;</span><span class="p">,</span>
+<span class="gp">... </span>    <span class="s2">&quot;sled&quot;</span><span class="p">:</span> <span class="s2">&quot;SUSE Linux Enterprise Desktop&quot;</span><span class="p">,</span>
+<span class="gp">... </span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="p">[</span><span class="n">info</span><span class="o">.</span><span class="n">acronym</span> <span class="k">for</span> <span class="n">info</span> <span class="ow">in</span> <span class="n">catalog</span><span class="p">]</span>
+<span class="go">[&#39;sles&#39;, &#39;sled&#39;]</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.product.ProductCatalog.__len__">
 <span class="sig-name descname"><span class="pre">__len__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></span><a class="headerlink" href="#docbuild.models.product.ProductCatalog.__len__" title="Link to this definition">#</a></dt>
 <dd><p>Return number of products in the catalog.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The number of products.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">ProductCatalog</span><span class="o">.</span><span class="n">from_mapping</span><span class="p">({</span><span class="s2">&quot;sles&quot;</span><span class="p">:</span> <span class="s2">&quot;SUSE Linux Enterprise Server&quot;</span><span class="p">}))</span>
+<span class="go">1</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.product.ProductCatalog.acronyms">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">acronyms</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#docbuild.models.product.ProductCatalog.acronyms" title="Link to this definition">#</a></dt>
 <dd><p>Return all configured product acronyms as an immutable tuple.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The normalized acronyms in insertion order.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">ProductCatalog</span><span class="o">.</span><span class="n">default</span><span class="p">()</span><span class="o">.</span><span class="n">acronyms</span><span class="p">[:</span><span class="mi">3</span><span class="p">]</span>
+<span class="go">(&#39;*&#39;, &#39;appliance&#39;, &#39;cloudnative&#39;)</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.product.ProductCatalog.suggest">
 <span class="sig-name descname"><span class="pre">suggest</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">acronym</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">limit</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">3</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.models.product.ProductCatalog.suggest" title="Link to this definition">#</a></dt>
 <dd><p>Return close-match product acronyms for typo reporting.</p>
+<p>The wildcard <code class="docutils literal notranslate"><span class="pre">*</span></code> is never suggested. The matching uses
+<a class="reference external" href="https://docs.python.org/3/library/difflib.html#difflib.get_close_matches" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">difflib.get_close_matches()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>acronym</strong> – The acronym that was not found. It is
+normalized first.</p></li>
+<li><p><strong>limit</strong> – The maximum number of suggestions.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The closest acronyms, best match first. The list is
+empty if no acronym is close enough.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">ProductCatalog</span><span class="o">.</span><span class="n">default</span><span class="p">()</span><span class="o">.</span><span class="n">suggest</span><span class="p">(</span><span class="s2">&quot;sle-hpa&quot;</span><span class="p">)</span>
+<span class="go">[&#39;sle-ha&#39;, &#39;sle-hpc&#39;, &#39;sles-sap&#39;]</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">ProductCatalog</span><span class="o">.</span><span class="n">default</span><span class="p">()</span><span class="o">.</span><span class="n">suggest</span><span class="p">(</span><span class="s2">&quot;xyz&quot;</span><span class="p">)</span>
+<span class="go">[]</span>
+</pre></div>
+</div>
 </dd></dl>
 
 </dd></dl>

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.product.Product &#8212; Docbuild Documentation 0.33.1.dev11+g4055634f4.d20261221</title>
+    <title>docbuild.models.product.Product &#8212; Docbuild Documentation 0.33.1.dev12+g9560d4a62.d20261221</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=1263ce10"></script>
+    <script src="../../../../../_static/documentation_options.js?v=1f601b1a"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -770,10 +770,34 @@
 </map><p>A <a class="reference external" href="https://docs.python.org/3/library/enum.html#enum.StrEnum" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">StrEnum</span></code></a> for all known products, including wildcard <code class="docutils literal notranslate"><span class="pre">*</span></code>.</p>
 <p>The enum value stores the full product name, while <a class="reference internal" href="#docbuild.models.product.Product.acronym" title="docbuild.models.product.Product.acronym"><code class="xref py py-attr docutils literal notranslate"><span class="pre">acronym</span></code></a> exposes
 the canonical short ID used in doctypes and XML product IDs.</p>
+<p>The members of this enum are fixed in the code. The products of an
+environment come from the ENV config instead, see
+<code class="xref py py-class docutils literal notranslate"><span class="pre">ProductCatalog</span></code>.</p>
+<p>A member can be created from the full name or from the acronym:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Product</span><span class="p">(</span><span class="s2">&quot;SUSE Linux Enterprise Server&quot;</span><span class="p">)</span>
+<span class="go">&lt;Product.sles: &#39;SUSE Linux Enterprise Server&#39;&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Product</span><span class="p">(</span><span class="s2">&quot;sles&quot;</span><span class="p">)</span>
+<span class="go">&lt;Product.sles: &#39;SUSE Linux Enterprise Server&#39;&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">str</span><span class="p">(</span><span class="n">Product</span><span class="o">.</span><span class="n">sles</span><span class="p">)</span>
+<span class="go">&#39;SUSE Linux Enterprise Server&#39;</span>
+</pre></div>
+</div>
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.product.Product.acronym">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">acronym</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.product.Product.acronym" title="Link to this definition">#</a></dt>
 <dd><p>Return the canonical product acronym used in doctypes and XML IDs.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The member name with underscores replaced by hyphens,
+or <code class="docutils literal notranslate"><span class="pre">*</span></code> for <code class="xref py py-attr docutils literal notranslate"><span class="pre">ALL</span></code>.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Product</span><span class="o">.</span><span class="n">sle_ha</span><span class="o">.</span><span class="n">acronym</span>
+<span class="go">&#39;sle-ha&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Product</span><span class="o">.</span><span class="n">ALL</span><span class="o">.</span><span class="n">acronym</span>
+<span class="go">&#39;*&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 </dd></dl>

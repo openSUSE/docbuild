@@ -7,6 +7,36 @@ docbuild.models.product
 
    Product definitions and read-only catalog for the docbuild application.
 
+   A product has a short acronym, for example ``sles``, and a full display
+   name, for example ``SUSE Linux Enterprise Server``. The acronym is used
+   in doctypes and in the product IDs of the XML configuration.
+
+   The products are not hard-coded. They come from the ``[products]``
+   table of the ENV config. If the ENV config has no such table,
+   docbuild uses :data:`~docbuild.models.product.DEFAULT_PRODUCT_NAMES`.
+
+   This module has these parts:
+
+   * :class:`~docbuild.models.product.ProductCatalog` is a read-only
+     collection of :class:`~docbuild.models.product.ProductInfo` entries.
+     :attr:`~docbuild.models.config.env.EnvConfig.product_catalog` builds
+     it from the ENV config. docbuild checks product IDs against it, for
+     example the product IDs in the portal config.
+   * :data:`~docbuild.models.product.DEFAULT_PRODUCT_NAMES` is the default
+     list of products.
+   * :class:`~docbuild.models.product.Product` is an enum with the products
+     that are known in the code. Doctypes use it.
+   * :func:`~docbuild.models.product.normalize_product_acronym` brings an
+     acronym into the form that all of them use.
+
+
+
+Attributes
+----------
+
+.. autoapisummary::
+
+   docbuild.models.product.DEFAULT_PRODUCT_NAMES
 
 
 Classes
@@ -41,8 +71,30 @@ Functions
 Module Contents
 ---------------
 
+.. py:data:: DEFAULT_PRODUCT_NAMES
+   :type:  dict[str, str]
+
+   The default mapping of product acronyms to full display names.
+
+   It is used when the ENV config has no ``[products]`` table, and by
+   :meth:`ProductCatalog.default`. The key ``*`` is a wildcard for all
+   products.
+
+
 .. py:function:: normalize_product_acronym(acronym: str) -> str
 
    Normalize a product acronym to canonical lowercase hyphenated form.
+
+   Spaces around the acronym are removed, all letters are made lowercase,
+   and underscores are replaced with hyphens. The wildcard ``*`` stays
+   as it is.
+
+   :param acronym: The acronym to normalize, for example ``SLE_HA``.
+   :return: The normalized acronym, for example ``sle-ha``.
+
+   >>> normalize_product_acronym(" SLE_HA ")
+   'sle-ha'
+   >>> normalize_product_acronym("*")
+   '*'
 
 
