@@ -400,7 +400,7 @@ def test_extract_json_ld_warns_about_unordered_dates(
     html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
 
     with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
-        assert extract_json_ld(html, html_file) is None
+        assert extract_json_ld(JustHTML(html, sanitize=False), html_file) is None
 
     assert str(html_file) in caplog.text
     assert "dateCreated must be on or before dateModified" in caplog.text
@@ -432,7 +432,10 @@ def test_json_ld_rejects_unsupported_dates(field: str, value: str) -> None:
 def test_extract_json_ld_from_daps_article() -> None:
     """Extract typed nested metadata from the DAPS article fixture."""
     html_file = DATA_DIR / "daps_article.html"
-    metadata = extract_json_ld(html_file.read_text(encoding="utf-8"), html_file)
+    metadata = extract_json_ld(
+        JustHTML(html_file.read_text(encoding="utf-8"), sanitize=False),
+        html_file,
+    )
 
     assert metadata is not None
     assert metadata.type == ["TechArticle"]
@@ -454,7 +457,10 @@ def test_extract_json_ld_from_daps_article() -> None:
 def test_extract_json_ld_from_antora_article() -> None:
     """Extract typed nested metadata from the Antora article fixture."""
     html_file = DATA_DIR / "antora_sample.html"
-    metadata = extract_json_ld(html_file.read_text(encoding="utf-8"), html_file)
+    metadata = extract_json_ld(
+        JustHTML(html_file.read_text(encoding="utf-8"), sanitize=False),
+        html_file,
+    )
 
     assert metadata is not None
     assert metadata.type == "TechArticle"
@@ -478,7 +484,7 @@ def test_extract_json_ld_with_schema_context_and_image(tmp_path: Path) -> None:
     }
     html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
 
-    metadata = extract_json_ld(html, tmp_path / "article.html")
+    metadata = extract_json_ld(JustHTML(html, sanitize=False), tmp_path / "article.html")
 
     assert metadata is not None
     assert metadata.context == "https://schema.org"
@@ -520,7 +526,7 @@ def test_extract_json_ld_warns_about_inline_context(
     html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
 
     with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
-        metadata = extract_json_ld(html, html_file)
+        metadata = extract_json_ld(JustHTML(html, sanitize=False), html_file)
 
     assert metadata is not None
     assert metadata.name == "Article"
@@ -562,7 +568,7 @@ async def test_json_ld_extensions_warn_and_do_not_expand_frontmatter(
     html_file.write_text(html, encoding="utf-8")
 
     with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
-        metadata = extract_json_ld(html, html_file)
+        metadata = extract_json_ld(JustHTML(html, sanitize=False), html_file)
         await process_single_html_file(
             html_file, tmp_path, tmp_path / "docs", "docs", "guides", "Fallback",
             only_md=True,
@@ -689,7 +695,7 @@ def test_json_ld_reports_likely_typos_with_invalid_values(
     html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
 
     with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
-        assert extract_json_ld(html, html_file) is None
+        assert extract_json_ld(JustHTML(html, sanitize=False), html_file) is None
 
     assert "descripton" in caplog.text
     assert "publisher.logo.urll" in caplog.text
@@ -711,7 +717,7 @@ def test_json_ld_schema_extensions_do_not_trigger_typo_warnings(
     html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
 
     with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
-        assert extract_json_ld(html, tmp_path / "article.html") is not None
+        assert extract_json_ld(JustHTML(html, sanitize=False), tmp_path / "article.html") is not None
 
     assert "Possible JSON-LD field typo" not in caplog.text
 
@@ -756,7 +762,7 @@ def test_json_ld_skip_logs_detected_generator(
     html_file = tmp_path / "article.html"
 
     with caplog.at_level("DEBUG", logger="docbuild.tasks.build.llms.generator"):
-        assert extract_json_ld(html, html_file) is None
+        assert extract_json_ld(JustHTML(html, sanitize=False), html_file) is None
 
     assert "Detected daps HTML generator" in caplog.text
     assert "Skipping JSON-LD metadata" in caplog.text
@@ -778,7 +784,7 @@ def test_daps_keeps_existing_completeness_warnings(
     )
 
     with caplog.at_level("WARNING", logger="docbuild.tasks.build.llms.generator"):
-        assert extract_json_ld(html, tmp_path / "article.html") is not None
+        assert extract_json_ld(JustHTML(html, sanitize=False), tmp_path / "article.html") is not None
 
     assert "Missing JSON-LD field(s)" in caplog.text
     assert "name" in caplog.text
@@ -790,7 +796,7 @@ def test_json_ld_invalid_core_field_name_uses_fallback(tmp_path: Path) -> None:
     payload = {"name": "Title", "date_modified": "invalid"}
     html = f'<script type="application/ld+json">{json.dumps(payload)}</script>'
 
-    metadata = extract_json_ld(html, tmp_path / "article.html")
+    metadata = extract_json_ld(JustHTML(html, sanitize=False), tmp_path / "article.html")
 
     assert metadata is not None
     assert metadata.name == "Title"
@@ -833,7 +839,7 @@ def test_clean_and_convert_daps_page_chrome(generator_meta: str) -> None:
     </html>"""
 
     assert isinstance(get_cleaner(JustHTML(html, sanitize=False)), DocBookHTMLCleaner)
-    md = clean_and_convert(html)
+    md = clean_and_convert(JustHTML(html, sanitize=False))
 
     assert md.lstrip().startswith("# Introduction to Valkey")
     assert md.count("Introduction to Valkey") == 1
@@ -857,7 +863,7 @@ def test_clean_and_convert_daps_article() -> None:
     assert not doc.query("footer")
     assert not doc.query("aside")
 
-    md = clean_and_convert(daps_html)
+    md = clean_and_convert(JustHTML(daps_html, sanitize=False))
     assert md.lstrip().startswith("# Identifying Operating Systems")
     assert "<table" not in md
     assert "<img" not in md
@@ -883,7 +889,7 @@ def test_clean_and_convert_daps_book() -> None:
     assert not doc.query("footer")
     assert not doc.query("aside")
 
-    md = clean_and_convert(daps_html)
+    md = clean_and_convert(JustHTML(daps_html, sanitize=False))
     assert md.lstrip().startswith("# 8 Boot parameters")
     assert "<table" not in md
     assert "<img" not in md
@@ -907,7 +913,7 @@ def test_clean_and_convert_antora() -> None:
     assert not doc.query("footer")
     assert not doc.query("aside")
 
-    md = clean_and_convert(antora_html)
+    md = clean_and_convert(JustHTML(antora_html, sanitize=False))
     assert "<table" not in md
     assert "[](#" not in md
     assert "> [!WARNING]\n> After you set the Rancher Server URL" in md
@@ -937,7 +943,7 @@ def test_heading_number_spacing_and_admonition_fallbacks() -> None:
   <table><tr><td>A | B</td><td><img src="img/figure 1.png" alt="icon"></td></tr><tr><td>Only1</td></tr></table>
 </body>
 </html>"""
-    md = clean_and_convert(html)
+    md = clean_and_convert(JustHTML(html, sanitize=False))
     assert "## 1 What is node fencing?" in md
     assert "- Nested paragraph item" in md
     assert "> [!CAUTION]\n> Plain text content" in md
@@ -1049,7 +1055,7 @@ def test_clean_and_convert_full_flow() -> None:
     <main><h1>Title</h1><p>Body paragraph.</p></main>
 </body>
 </html>"""
-    md = clean_and_convert(html)
+    md = clean_and_convert(JustHTML(html, sanitize=False))
     assert "Title" in md
     assert "Body paragraph." in md
     assert "Toolbar" not in md
@@ -1074,7 +1080,7 @@ def test_clean_and_convert_rewrites_html_links_and_preserves_ids(
 </body></html>"""
 
     md = clean_and_convert(
-        html,
+        JustHTML(html, sanitize=False),
         source_html=source_html,
         anchor_ids={"body-id", "example-id", "section-id", "empty-target"},
         generated_markdown_paths={
@@ -1108,7 +1114,7 @@ def test_clean_and_convert_keeps_block_anchor_separate() -> None:
 </body></html>"""
 
     md = clean_and_convert(
-        html,
+        JustHTML(html, sanitize=False),
         anchor_ids={"section-id", "table-id", "term-id"},
     )
 
@@ -1176,13 +1182,13 @@ def test_main_page_keeps_in_article_toc_and_strips_sidebars() -> None:
         </body>
     </html>"""
 
-    main_md = clean_and_convert(html, keep_toc=True)
+    main_md = clean_and_convert(JustHTML(html, sanitize=False), keep_toc=True)
     assert "[1 Planning](cha-planning.html)" in main_md
     assert "[9 Installation steps](cha-install.html)" in main_md
     assert "Sidebar Preface" not in main_md
     assert "On this page" not in main_md
 
-    subpage_md = clean_and_convert(html, keep_toc=False)
+    subpage_md = clean_and_convert(JustHTML(html, sanitize=False), keep_toc=False)
     assert "[1 Planning](cha-planning.html)" not in subpage_md
     assert "[9 Installation steps](cha-install.html)" not in subpage_md
 
@@ -1228,7 +1234,7 @@ def test_antora_main_page_keeps_body_toc_and_strips_sidebar() -> None:
     doc = JustHTML(html, sanitize=False)
     assert is_main_html_doc(doc) is True
 
-    md = clean_and_convert(html, keep_toc=True)
+    md = clean_and_convert(JustHTML(html, sanitize=False), keep_toc=True)
     assert "[Getting Started](#getting-started)" in md
     assert "Sidebar TOC" not in md
 
@@ -1407,7 +1413,7 @@ def test_clean_and_convert_heading_anchors_and_list_spacing() -> None:
       </body>
     </html>"""
 
-    md = clean_and_convert(html)
+    md = clean_and_convert(JustHTML(html, sanitize=False))
 
     assert "## Components" in md
     assert "[](#_components)" not in md
@@ -1485,7 +1491,7 @@ def test_resolve_document_title(
 ) -> None:
     """Resolve malformed titles and preserve existing fallback behavior."""
     assert resolve_document_title(
-        html_content,
+        JustHTML(html_content, sanitize=False),
         title,
         "Static Title",
     ) == expected
@@ -1495,7 +1501,7 @@ def test_resolve_document_title_whitespace_only() -> None:
     """Fall back to the static title for whitespace-only metadata."""
     assert (
         resolve_document_title(
-            "<main><h1>Installation Guide</h1></main>",
+            JustHTML("<main><h1>Installation Guide</h1></main>", sanitize=False),
             "   ",
             "Static Title",
         )
@@ -1557,3 +1563,129 @@ async def test_generate_llmstxt_names_worker_tasks(
         f"build:llms:{deliverable.full_id}:index.html",
         f"build:llms:{deliverable.full_id}:nested/page.html",
     }
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("only_md", [True, False])
+async def test_process_single_html_file_reuses_dom(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    only_md: bool,
+) -> None:
+    """Reuse one raw DOM while preserving metadata and original HTML."""
+    from docbuild.tasks.build.llms import core, generator
+
+    html = (
+        '<html><head>'
+        '<meta name="description" content="Article summary">'
+        '<script type="application/ld+json">'
+        '{"name": "| SUSE Linux"}'
+        '</script></head>'
+        '<body><main><h1>Article title</h1>'
+        '<p>Article content</p>'
+        '</main></body></html>'
+    )
+    html_file = tmp_path / "article.html"
+    html_file.write_text(html, encoding="utf-8")
+
+    full_parses = []
+
+    def counting_parser(*args, **kwargs):
+        if not kwargs.get("fragment", False):
+            full_parses.append(args[0])
+        return JustHTML(*args, **kwargs)
+
+    monkeypatch.setattr(generator, "JustHTML", counting_parser)
+    monkeypatch.setattr(core, "JustHTML", counting_parser)
+
+    result = await process_single_html_file(
+        html_file,
+        tmp_path,
+        tmp_path / "docs",
+        "docs",
+        "guides",
+        "Fallback title",
+        only_md=only_md,
+    )
+
+    markdown = (
+        tmp_path / "docs/guides/article.md"
+    ).read_text(encoding="utf-8")
+
+    frontmatter = yaml.safe_load(markdown.split("---")[1])
+    assert frontmatter["title"] == "Article title"
+    assert frontmatter["description"] == "Article summary"
+    assert "Article content" in markdown
+    assert result == "- [Article title](/docs/guides/article.md)"
+
+    updated_html = html_file.read_text(encoding="utf-8")
+
+    if only_md:
+        assert full_parses == [html]
+        assert updated_html == html
+    else:
+        assert full_parses == [html, html]
+        doc = JustHTML(updated_html, sanitize=False)
+        assert doc.query_one(
+            'script[type="application/ld+json"]'
+        ) is not None
+        assert doc.query_one("main h1") is not None
+        assert "/docs/guides/article.md" in updated_html
+        assert "/docs/llms.txt" in updated_html
+
+
+@pytest.mark.parametrize(
+    "filename",
+    ["antora_sample.html", "daps_article.html", "daps_book.html"],
+)
+def test_build_frontmatter_reuses_dom(
+    filename: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Produce identical frontmatter without reparsing an existing DOM."""
+    from docbuild.tasks.build.llms import generator
+
+    path = DATA_DIR / filename
+    html = path.read_text(encoding="utf-8")
+    doc = JustHTML(html, sanitize=False)
+    rel_path = Path("en-us/sles/15-SP7/html") / filename
+
+    expected = generator.build_frontmatter(
+        path, JustHTML(html, sanitize=False), rel_path, "Fallback title"
+    )
+
+    def unexpected_parse(*args, **kwargs):
+        pytest.fail("An existing DOM must not be parsed again")
+
+    monkeypatch.setattr(generator, "JustHTML", unexpected_parse)
+
+    assert generator.build_frontmatter(
+        path, doc, rel_path, "Fallback title"
+    ) == expected
+
+
+@pytest.mark.parametrize(
+    "filename",
+    ["antora_sample.html", "daps_article.html", "daps_book.html"],
+)
+@pytest.mark.parametrize("keep_toc", [False, True])
+def test_clean_and_convert_reuses_dom(
+    filename: str,
+    keep_toc: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Convert an existing DOM without reparsing or changing Markdown."""
+    from docbuild.tasks.build.llms import core
+
+    html = (DATA_DIR / filename).read_text(encoding="utf-8")
+    doc = JustHTML(html, sanitize=False)
+    expected = clean_and_convert(JustHTML(html, sanitize=False), keep_toc=keep_toc)
+
+    def unexpected_parse(*args, **kwargs):
+        pytest.fail("An existing DOM must not be parsed again")
+
+    monkeypatch.setattr(core, "JustHTML", unexpected_parse)
+
+    assert clean_and_convert(
+        doc, keep_toc=keep_toc
+    ) == expected

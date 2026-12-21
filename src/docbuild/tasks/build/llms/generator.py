@@ -120,10 +120,11 @@ def _missing_json_ld_fields(
 
 
 def extract_json_ld(
-    html_content: str, html_file: Path, fallback_description: str = ""
+    doc: JustHTML,
+    html_file: Path,
+    fallback_description: str = "",
 ) -> JsonLD | None:
     """Extract and validate JSON-LD metadata from an HTML document."""
-    doc = JustHTML(html_content, sanitize=False)
     generator = _detect_html_generator(doc, html_file)
 
     ld_script = doc.query_one('script[type="application/ld+json"]')
@@ -173,9 +174,8 @@ def extract_json_ld(
     return metadata
 
 
-def extract_meta_description(html_content: str) -> str:
+def extract_meta_description(doc: JustHTML) -> str:
     """Return the non-empty HTML meta description, if present."""
-    doc = JustHTML(html_content, sanitize=False)
     for meta in doc.query("meta"):
         attrs = get_attrs(meta)
         if attrs.get("name", "").strip().lower() == "description":
@@ -186,7 +186,7 @@ def extract_meta_description(html_content: str) -> str:
 
 
 def resolve_document_title(
-    html_content: str,
+    doc: JustHTML,
     title: str | None,
     fallback_title: str,
 ) -> str:
@@ -196,8 +196,6 @@ def resolve_document_title(
 
     if not title.strip().startswith("|"):
         return title
-
-    doc = JustHTML(html_content, sanitize=False)
 
     for selector in ("main h1", "h1"):
         heading = doc.query_one(selector)
@@ -441,7 +439,7 @@ def resolve_main_html_files(
 
 def is_main_html_file(
     html_file: Path,
-    html_content: str,
+    doc: JustHTML,
     main_files: set[str] | None = None,
 ) -> bool:
     """Return True if *html_file* is a main entry HTML page."""
@@ -449,7 +447,6 @@ def is_main_html_file(
         return True
     if main_files is not None and html_file.name in main_files:
         return True
-    doc = JustHTML(html_content, sanitize=False)
     return is_main_html_doc(doc)
 
 
@@ -484,15 +481,15 @@ def preserve_symlink(
 
 def build_frontmatter(
     html_file: Path,
-    html_content: str,
+    doc: JustHTML,
     full_rel_path: Path,
     static_title: str,
     categories: list[str] | None = None,
     catalog: ProductCatalog | None = None,
 ) -> dict[str, object]:
     """Build YAML frontmatter metadata for a generated Markdown document."""
-    meta_description = extract_meta_description(html_content)
-    ld_data = extract_json_ld(html_content, html_file, meta_description)
+    meta_description = extract_meta_description(doc)
+    ld_data = extract_json_ld(doc, html_file, meta_description)
 
     frontmatter: dict[str, object] = {
         "title": static_title,
@@ -510,7 +507,7 @@ def build_frontmatter(
 
     if ld_data:
         frontmatter["title"] = resolve_document_title(
-            html_content,
+            doc,
             ld_data.name or ld_data.headline,
             static_title,
         )
@@ -574,9 +571,10 @@ async def process_single_html_file(
     md_file.parent.mkdir(parents=True, exist_ok=True)
 
     html_content = html_file.read_text(encoding="utf-8")
+    doc = JustHTML(html_content, sanitize=False)
     frontmatter = build_frontmatter(
         html_file,
-        html_content,
+        doc,
         full_rel_path,
         static_title,
         categories=categories,
@@ -586,9 +584,9 @@ async def process_single_html_file(
     yaml_block = yaml.safe_dump(
         frontmatter, default_flow_style=False, sort_keys=False, allow_unicode=True, width=float("inf")
     )
-    keep_toc = is_main_html_file(html_file, html_content, main_files=main_files)
+    keep_toc = is_main_html_file(html_file, doc, main_files=main_files)
     md_content = clean_and_convert(
-        html_content,
+        doc,
         keep_toc=keep_toc,
         source_html=html_file,
         anchor_ids=anchor_ids,
