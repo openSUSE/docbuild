@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.33.1.dev10+g7f9aeae52.d20261221</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.33.1.dev11+g4055634f4.d20261221</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=e5cdf542"></script>
+    <script src="_static/documentation_options.js?v=1263ce10"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -491,6 +491,9 @@ and report likely field typos with per-file debug diagnostics. (<a class="extlin
 <h3>Code Refactoring<a class="headerlink" href="#code-refactoring" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Assigned descriptive names to asyncio tasks in the LLMs HTML processing and shared worktree pipelines, and wrapped top-level CLI <code class="docutils literal notranslate"><span class="pre">asyncio.run</span></code> entrypoints with named tasks using <a class="reference internal" href="reference/_autoapi/docbuild/utils/concurrency/index.html#docbuild.utils.concurrency.run_named" title="docbuild.utils.concurrency.run_named"><code class="xref py py-func docutils literal notranslate"><span class="pre">run_named()</span></code></a> so log lines show meaningful <code class="docutils literal notranslate"><span class="pre">taskName</span></code> values instead of generic <code class="docutils literal notranslate"><span class="pre">Task-N</span></code> IDs. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/878">GH #878</a>)</p></li>
+<li><p>Improved LLM documentation generation performance by reusing parsed HTML
+DOM trees across processing stages, avoiding redundant parsing while
+preserving generated Markdown and HTML output. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/886">GH #886</a>)</p></li>
 </ul>
 </section>
 </section>
