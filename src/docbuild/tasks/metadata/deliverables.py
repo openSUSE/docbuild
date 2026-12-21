@@ -1,6 +1,6 @@
 """Deliverable collection helpers for metadata processing."""
 
-from collections.abc import Iterator
+from collections.abc import Collection, Iterable, Iterator, Sequence
 import logging
 
 from lxml import etree
@@ -10,6 +10,58 @@ from docbuild.models.deliverable import Deliverable
 from docbuild.models.doctype import Doctype
 
 log = logging.getLogger(__name__)
+
+
+def matched_deliverable_selectors(
+    deliverable: Deliverable,
+    selectors: Collection[str],
+) -> set[str]:
+    """Return the subset of ``selectors`` matching ``deliverable``.
+
+    DAPS (DC) deliverables (and xrefs targeting them) match by ``xml:id``,
+    ``target_id`` (xref ``linkend``), or ``dcfile``. Prebuilt deliverables
+    match by ``xml:id`` or ``target_id`` only.
+
+    :param deliverable: Deliverable to inspect.
+    :param selectors: Requested deliverable IDs or DC filenames.
+    :return: Selectors that match ``deliverable``.
+    """
+    if not selectors:
+        return set()
+    candidates: set[str] = set()
+    if deliverable.xml.xml_id:
+        candidates.add(deliverable.xml.xml_id)
+    if deliverable.xml.target_id:
+        candidates.add(deliverable.xml.target_id)
+    if not deliverable.xml.is_prebuilt and deliverable.xml.dcfile:
+        candidates.add(deliverable.xml.dcfile)
+    return candidates.intersection(selectors)
+
+
+def deliverable_matches_selectors(
+    deliverable: Deliverable,
+    selectors: Collection[str],
+) -> bool:
+    """Return True if ``selectors`` is empty or matches ``deliverable``."""
+    return not selectors or bool(matched_deliverable_selectors(deliverable, selectors))
+
+
+def find_missing_deliverables(
+    deliverables: Iterable[Deliverable],
+    selectors: Sequence[str],
+) -> list[str]:
+    """Return requested deliverable selectors not matched by ``deliverables``.
+
+    :param deliverables: Candidate deliverables in the matched scope.
+    :param selectors: Requested deliverable IDs or DC filenames.
+    :return: Unmatched selectors in input order.
+    """
+    if not selectors:
+        return []
+    matched: set[str] = set()
+    for deliverable in deliverables:
+        matched.update(matched_deliverable_selectors(deliverable, selectors))
+    return [selector for selector in selectors if selector not in matched]
 
 
 def get_deliverable_from_doctype(
@@ -23,18 +75,28 @@ def get_deliverable_from_doctype(
     instead. Inherited entries are added to the locale element in ``root`` as
     synthetic ``<deliverable>`` nodes, which is a side effect on ``root``.
 
+    When ``doctype.deliverables`` is non-empty, only matching deliverables are
+    yielded.
+
     :param root: The stitched XML node containing configuration.
     :param doctype: The Doctype object to process.
-    :return: A list of deliverables for the given doctype.
+    :return: An iterator of deliverables for the given doctype.
     """
     languages = root.getroot().xpath(f"./{doctype.xpath()}")
+    selectors = set(doctype.deliverables)
 
     for language in languages:
         nodes = language.findall("deliverable")
         if nodes:
-            yield from (Deliverable(node) for node in nodes)
+            deliverables: Iterator[Deliverable] = (Deliverable(node) for node in nodes)
         elif not is_default_lang(language):
-            yield from inherit_default_blueprint(language)
+            deliverables = inherit_default_blueprint(language)
+        else:
+            continue
+
+        for deliverable in deliverables:
+            if deliverable_matches_selectors(deliverable, selectors):
+                yield deliverable
 
 
 def is_default_lang(language: etree._Element) -> bool:

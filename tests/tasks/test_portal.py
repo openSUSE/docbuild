@@ -71,6 +71,43 @@ def test_report_unmatched_doctypes() -> None:
     assert "17.0" in messages[1]
 
 
+async def test_find_unmatched_doctypes_specific_deliverables(tmp_path: Path) -> None:
+    """Report missing deliverable selectors and non-DC (prebuilt) targets."""
+    portal = tmp_path / "portal.xml"
+    portal.write_text("""
+        <portal schemaversion="7.0">
+            <product xml:id="sles">
+                <docset xml:id="sles.16.1" path="16.1">
+                    <resources>
+                        <locale lang="en-us">
+                            <deliverable xml:id="sles.16.1.admin">
+                                <dc file="DC-admin"><format html="1"/></dc>
+                            </deliverable>
+                            <deliverable xml:id="sles.16.1.pb" type="prebuilt">
+                                <prebuilt><url format="html" href="/pb/"/></prebuilt>
+                            </deliverable>
+                        </locale>
+                    </resources>
+                </docset>
+            </product>
+        </portal>
+    """)
+    doctypes = [
+        Doctype.from_str("sles/16.1/en-us:DC-admin,sles.16.1.admin"),
+        Doctype.from_str("sles/16.1/en-us:DC-admin,DC-missing"),
+        Doctype.from_str("sles/16.1/en-us:sles.16.1.pb"),
+        Doctype.from_str("sles/16.1/en-us:DC-nope,DC-also-nope"),
+    ]
+
+    unmatched = await portal_task.find_unmatched_doctypes(portal, doctypes)
+
+    assert unmatched == [
+        Doctype.from_str("sles/16.1/en-us:DC-missing"),
+        Doctype.from_str("sles/16.1/en-us:sles.16.1.pb"),
+        Doctype.from_str("sles/16.1/en-us:DC-also-nope,DC-nope"),
+    ]
+
+
 # --- Core Logic & Parsing Tests ---
 
 @patch.object(portal_task, "run_validation", new_callable=AsyncMock)
