@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.tasks.portal &#8212; Docbuild Documentation 0.33.1.dev8+g32d0dda6d.d20261221</title>
+    <title>docbuild.tasks.portal &#8212; Docbuild Documentation 0.33.1.dev9+g67d8a6674.d20261221</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=829cf4a0"></script>
+    <script src="../../../../../_static/documentation_options.js?v=3c6f3c77"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -790,7 +790,7 @@
 <td><p>Parse XML file using lxml in a background thread.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.tasks.portal.find_unmatched_doctypes" title="docbuild.tasks.portal.find_unmatched_doctypes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_unmatched_doctypes</span></code></a>(main_portal_config, doctypes) → list[docbuild.models.doctype.Doctype]</p></td>
-<td><p>Return the doctypes that match no buildable deliverables.</p></td>
+<td><p>Return the doctypes (or missing deliverable selectors) with no DC match.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#docbuild.tasks.portal.report_unmatched_doctypes" title="docbuild.tasks.portal.report_unmatched_doctypes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">report_unmatched_doctypes</span></code></a>(unmatched) → None</p></td>
 <td><p>Print an error for each doctype that matches no DC deliverables.</p></td>
@@ -908,7 +908,7 @@ It supports both RNC and RNG formats.</p></li>
 <dl class="py function">
 <dt class="sig sig-object py" id="docbuild.tasks.portal.find_unmatched_doctypes">
 <span class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">docbuild.tasks.portal.</span></span><span class="sig-name descname"><span class="pre">find_unmatched_doctypes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">main_portal_config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/pathlib.html#pathlib.Path" title="(in Python v3.15)"><span class="pre">pathlib.Path</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">doctypes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../../models/doctype/Doctype.html#docbuild.models.doctype.Doctype" title="docbuild.models.doctype.Doctype"><span class="pre">docbuild.models.doctype.Doctype</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../../models/doctype/Doctype.html#docbuild.models.doctype.Doctype" title="docbuild.models.doctype.Doctype"><span class="pre">docbuild.models.doctype.Doctype</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../../models/doctype/Doctype.html#docbuild.models.doctype.Doctype" title="docbuild.models.doctype.Doctype"><span class="pre">docbuild.models.doctype.Doctype</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.tasks.portal.find_unmatched_doctypes" title="Link to this definition">#</a></dt>
-<dd><p>Return the doctypes that match no buildable deliverables.</p>
+<dd><p>Return the doctypes (or missing deliverable selectors) with no DC match.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -917,7 +917,9 @@ It supports both RNC and RNG formats.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The doctypes without any DC deliverable, in input order.</p>
+<dd class="field-even"><p>Unmatched doctypes in input order. When a doctype specifies
+<code class="docutils literal notranslate"><span class="pre">deliverables</span></code> and only some match buildable (DC) deliverables, a
+copy containing only the missing selectors is returned.</p>
 </dd>
 </dl>
 </dd></dl>

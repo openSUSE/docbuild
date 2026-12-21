@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.33.1.dev8+g32d0dda6d.d20261221</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.33.1.dev9+g67d8a6674.d20261221</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=829cf4a0"></script>
+    <script src="_static/documentation_options.js?v=3c6f3c77"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -474,6 +474,7 @@ and adheres to <a class="reference external" href="https://semver.org/spec/v2.0.
 <section id="features">
 <h3>Features<a class="headerlink" href="#features" title="Link to this heading">#</a></h3>
 <ul class="simple">
+<li><p>Extend doctype syntax with optional deliverable selectors (<code class="docutils literal notranslate"><span class="pre">:ID_OR_DC[,ID_OR_DC...]</span></code>) so builds and related commands can target specific deliverables, deduplicate deliverable filters when merging doctypes, preserve sibling entries in docset JSON manifests during partial rebuilds, and fail early with unmatched selector errors. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/797">GH #797</a>)</p></li>
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">-l</span></code> and <code class="docutils literal notranslate"><span class="pre">--skip-llms</span></code> to <code class="docutils literal notranslate"><span class="pre">docbuild</span> <span class="pre">build</span> <span class="pre">run</span></code> to skip
 generating Markdown files and <code class="docutils literal notranslate"><span class="pre">llms.txt</span></code> for a single build without
 changing the environment configuration. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/877">GH #877</a>)</p></li>

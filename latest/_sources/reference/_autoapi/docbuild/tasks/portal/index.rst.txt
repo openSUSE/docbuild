@@ -116,11 +116,13 @@ Module Contents
    :async:
 
 
-   Return the doctypes that match no buildable deliverables.
+   Return the doctypes (or missing deliverable selectors) with no DC match.
 
    :param main_portal_config: Path to the main portal config.
    :param doctypes: The doctypes to check.
-   :return: The doctypes without any DC deliverable, in input order.
+   :return: Unmatched doctypes in input order. When a doctype specifies
+       ``deliverables`` and only some match buildable (DC) deliverables, a
+       copy containing only the missing selectors is returned.
 
 
 .. py:function:: report_unmatched_doctypes(unmatched: list[docbuild.models.doctype.Doctype]) -> None

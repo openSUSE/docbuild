@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>The Doctype Syntax &#8212; Docbuild Documentation 0.33.1.dev8+g32d0dda6d.d20261221</title>
+    <title>The Doctype Syntax &#8212; Docbuild Documentation 0.33.1.dev9+g67d8a6674.d20261221</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=829cf4a0"></script>
+    <script src="../../_static/documentation_options.js?v=3c6f3c77"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -511,7 +511,7 @@ describes the documents that are going to be processed.</p>
 <p>The general syntax for a doctype is:</p>
 <div class="literal-block-wrapper docutils container" id="ebnf-doctype-syntax">
 <div class="code-block-caption"><span class="caption-text">EBNF for the Doctype syntax</span><a class="headerlink" href="#ebnf-doctype-syntax" title="Link to this code">#</a></div>
-<div class="highlight-ebnf notranslate"><div class="highlight"><pre><span></span><span class="k">Doctype </span><span class="o">=</span> <span class="p">[</span><span class="s2">&quot;/&quot;</span><span class="p">]</span> <span class="p">[</span><span class="k">PRODUCT</span><span class="p">]</span> <span class="s2">&quot;/&quot;</span> <span class="p">[</span><span class="k">DOCSET </span><span class="p">{</span><span class="s2">&quot;,&quot;</span> <span class="k">DOCSET</span><span class="p">}]</span> <span class="p">[</span><span class="s2">&quot;@&quot;</span> <span class="k">LIFECYCLES</span><span class="p">]</span> <span class="p">[</span><span class="s2">&quot;/&quot;</span> <span class="p">[</span><span class="k">LANGS</span><span class="p">]]</span> <span class="p">;</span>
+<div class="highlight-ebnf notranslate"><div class="highlight"><pre><span></span><span class="k">Doctype </span><span class="o">=</span> <span class="p">[</span><span class="s2">&quot;/&quot;</span><span class="p">]</span> <span class="p">[</span><span class="k">PRODUCT</span><span class="p">]</span> <span class="s2">&quot;/&quot;</span> <span class="p">[</span><span class="k">DOCSET </span><span class="p">{</span><span class="s2">&quot;,&quot;</span> <span class="k">DOCSET</span><span class="p">}]</span> <span class="p">[</span><span class="s2">&quot;@&quot;</span> <span class="k">LIFECYCLES</span><span class="p">]</span> <span class="p">[</span><span class="s2">&quot;/&quot;</span> <span class="p">[</span><span class="k">LANGS</span><span class="p">]]</span> <span class="p">[</span><span class="s2">&quot;:&quot;</span> <span class="k">DELIVERABLE </span><span class="p">{</span><span class="s2">&quot;,&quot;</span> <span class="k">DELIVERABLE</span><span class="p">}]</span> <span class="p">;</span>
 </pre></div>
 </div>
 </div>
@@ -530,6 +530,9 @@ If you specify multiple lifecycles, separate them with commas (e.g., <code class
 You can omit this field if the language is not relevant or you can use <code class="docutils literal notranslate"><span class="pre">*</span></code> to match all languages.
 If you leave this field empty, it will default to English (<code class="docutils literal notranslate"><span class="pre">en-us</span></code>).
 If you specify multiple languages, separate them with commas (e.g., <code class="docutils literal notranslate"><span class="pre">en-us,de-de</span></code>).</p></li>
+<li><p><strong>DELIVERABLE</strong> (optional): One or more specific deliverable IDs or DC filenames, separated by commas after a colon (e.g., <code class="docutils literal notranslate"><span class="pre">:DC-foo,DC-bar</span></code>).
+For DAPS-built deliverables, you can pass either the deliverable <code class="docutils literal notranslate"><span class="pre">xml:id</span></code> or the DC filename; for prebuilt deliverables, only the <code class="docutils literal notranslate"><span class="pre">xml:id</span></code> is accepted.
+When omitted, all deliverables in the matched scope are selected.</p></li>
 </ul>
 <p>Some common examples of doctypes are:</p>
 <ul class="simple">
@@ -542,6 +545,8 @@ If you specify multiple languages, separate them with commas (e.g., <code class=
 <li><p><code class="docutils literal notranslate"><span class="pre">*/&#64;beta,supported/de-de</span></code>: Matches all deliverables in German that are in the beta or supported lifecycle, regardless of the product or docset.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">//*</span></code>: Matches all deliverables in all languages, regardless of the product, docset, or lifecycle.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">//</span></code>: Matches all English deliverables, regardless of the product, docset, or lifecycle. Same as <code class="docutils literal notranslate"><span class="pre">*/*/en-us</span></code> or <code class="docutils literal notranslate"><span class="pre">//en-us</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sles/16.1/en-us:DC-foo,DC-bar</span></code>: Matches only <code class="docutils literal notranslate"><span class="pre">DC-foo</span></code> and <code class="docutils literal notranslate"><span class="pre">DC-bar</span></code> for SLES 16.1 in English.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sles/16.1:DC-foo</span></code>: Same as <code class="docutils literal notranslate"><span class="pre">sles/16.1/en-us:DC-foo</span></code> (the omitted language defaults to <code class="docutils literal notranslate"><span class="pre">en-us</span></code>).</p></li>
 </ul>
 <section id="minimal-set-of-doctypes">
 <h2>Minimal Set of Doctypes<a class="headerlink" href="#minimal-set-of-doctypes" title="Link to this heading">#</a></h2>
@@ -552,6 +557,8 @@ However, docbuild tries to find overlaps in the specified doctypes and only retu
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[1] sles/*/en-us + sles/15-SP6/en-us      =&gt; sles/*/en-us
 [2] sles/*/en-us + sles/15-SP6/de-de      =&gt; sles/*/en-us,sles/15-SP6/de-de
 [3] sles/15-SP6/en-us + sles/15-SP6/de-de =&gt; sles/15-SP6/en-us,de-de
+[4] sles/16.1/en-us:DC-a + sles/16.1/en-us:DC-b =&gt; sles/16.1/en-us:DC-a,DC-b
+[5] sles/16.1/en-us + sles/16.1/en-us:DC-a      =&gt; sles/16.1/en-us
 </pre></div>
 </div>
 </div>
@@ -560,6 +567,8 @@ However, docbuild tries to find overlaps in the specified doctypes and only retu
 <li><p>An <code class="docutils literal notranslate"><span class="pre">*</span></code> as docset matches all docsets. A docset 15-SP6 is included.</p></li>
 <li><p>This can’t be reduced further, so it stays as it is.</p></li>
 <li><p>Both products and docsets are the same, only the languages are different. These two sets are combined into one.</p></li>
+<li><p>Both entries share the same scope, so their deliverable filters are combined.</p></li>
+<li><p>An unfiltered doctype covers all deliverables and absorbs a filtered doctype in the same scope.</p></li>
 </ol>
 </section>
 </section>

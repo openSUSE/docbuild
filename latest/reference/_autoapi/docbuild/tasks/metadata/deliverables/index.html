@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.tasks.metadata.deliverables &#8212; Docbuild Documentation 0.33.1.dev8+g32d0dda6d.d20261221</title>
+    <title>docbuild.tasks.metadata.deliverables &#8212; Docbuild Documentation 0.33.1.dev9+g67d8a6674.d20261221</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../../_static/documentation_options.js?v=829cf4a0"></script>
+    <script src="../../../../../../_static/documentation_options.js?v=3c6f3c77"></script>
     <script src="../../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -761,13 +761,22 @@
 <h2>Functions<a class="headerlink" href="#functions" title="Link to this heading">#</a></h2>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
-<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.tasks.metadata.deliverables.get_deliverable_from_doctype" title="docbuild.tasks.metadata.deliverables.get_deliverable_from_doctype"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_deliverable_from_doctype</span></code></a>(root, doctype) → collections.abc.Iterator[docbuild.models.deliverable.Deliverable]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.tasks.metadata.deliverables.matched_deliverable_selectors" title="docbuild.tasks.metadata.deliverables.matched_deliverable_selectors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">matched_deliverable_selectors</span></code></a>(deliverable, selectors) → set[str]</p></td>
+<td><p>Return the subset of <code class="docutils literal notranslate"><span class="pre">selectors</span></code> matching <code class="docutils literal notranslate"><span class="pre">deliverable</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.tasks.metadata.deliverables.deliverable_matches_selectors" title="docbuild.tasks.metadata.deliverables.deliverable_matches_selectors"><code class="xref py py-obj docutils literal notranslate"><span class="pre">deliverable_matches_selectors</span></code></a>(deliverable, selectors) → bool</p></td>
+<td><p>Return True if <code class="docutils literal notranslate"><span class="pre">selectors</span></code> is empty or matches <code class="docutils literal notranslate"><span class="pre">deliverable</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.tasks.metadata.deliverables.find_missing_deliverables" title="docbuild.tasks.metadata.deliverables.find_missing_deliverables"><code class="xref py py-obj docutils literal notranslate"><span class="pre">find_missing_deliverables</span></code></a>(deliverables, selectors) → list[str]</p></td>
+<td><p>Return requested deliverable selectors not matched by <code class="docutils literal notranslate"><span class="pre">deliverables</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.tasks.metadata.deliverables.get_deliverable_from_doctype" title="docbuild.tasks.metadata.deliverables.get_deliverable_from_doctype"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_deliverable_from_doctype</span></code></a>(root, doctype) → collections.abc.Iterator[docbuild.models.deliverable.Deliverable]</p></td>
 <td><p>Get deliverable from doctype.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.tasks.metadata.deliverables.is_default_lang" title="docbuild.tasks.metadata.deliverables.is_default_lang"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_default_lang</span></code></a>(language) → bool</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.tasks.metadata.deliverables.is_default_lang" title="docbuild.tasks.metadata.deliverables.is_default_lang"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_default_lang</span></code></a>(language) → bool</p></td>
 <td><p>Return True if the locale element is for a default language.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.tasks.metadata.deliverables.inherit_default_blueprint" title="docbuild.tasks.metadata.deliverables.inherit_default_blueprint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inherit_default_blueprint</span></code></a>(language) → collections.abc.Iterator[docbuild.models.deliverable.Deliverable]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.tasks.metadata.deliverables.inherit_default_blueprint" title="docbuild.tasks.metadata.deliverables.inherit_default_blueprint"><code class="xref py py-obj docutils literal notranslate"><span class="pre">inherit_default_blueprint</span></code></a>(language) → collections.abc.Iterator[docbuild.models.deliverable.Deliverable]</p></td>
 <td><p>Create deliverables for <code class="docutils literal notranslate"><span class="pre">language</span></code> from the default-language blueprint.</p></td>
 </tr>
 </tbody>
@@ -777,6 +786,49 @@
 <section id="module-contents">
 <h2>Module Contents<a class="headerlink" href="#module-contents" title="Link to this heading">#</a></h2>
 <dl class="py function">
+<dt class="sig sig-object py" id="docbuild.tasks.metadata.deliverables.matched_deliverable_selectors">
+<span class="sig-prename descclassname"><span class="pre">docbuild.tasks.metadata.deliverables.</span></span><span class="sig-name descname"><span class="pre">matched_deliverable_selectors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">deliverable</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../../models/deliverable/Deliverable.html#docbuild.models.deliverable.Deliverable" title="docbuild.models.deliverable.Deliverable"><span class="pre">docbuild.models.deliverable.Deliverable</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">selectors</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Collection" title="(in Python v3.15)"><span class="pre">collections.abc.Collection</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#set" title="(in Python v3.15)"><span class="pre">set</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.tasks.metadata.deliverables.matched_deliverable_selectors" title="Link to this definition">#</a></dt>
+<dd><p>Return the subset of <code class="docutils literal notranslate"><span class="pre">selectors</span></code> matching <code class="docutils literal notranslate"><span class="pre">deliverable</span></code>.</p>
+<p>DAPS (DC) deliverables (and xrefs targeting them) match by <code class="docutils literal notranslate"><span class="pre">xml:id</span></code>,
+<code class="docutils literal notranslate"><span class="pre">target_id</span></code> (xref <code class="docutils literal notranslate"><span class="pre">linkend</span></code>), or <code class="docutils literal notranslate"><span class="pre">dcfile</span></code>. Prebuilt deliverables
+match by <code class="docutils literal notranslate"><span class="pre">xml:id</span></code> or <code class="docutils literal notranslate"><span class="pre">target_id</span></code> only.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>deliverable</strong> – Deliverable to inspect.</p></li>
+<li><p><strong>selectors</strong> – Requested deliverable IDs or DC filenames.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Selectors that match <code class="docutils literal notranslate"><span class="pre">deliverable</span></code>.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="docbuild.tasks.metadata.deliverables.deliverable_matches_selectors">
+<span class="sig-prename descclassname"><span class="pre">docbuild.tasks.metadata.deliverables.</span></span><span class="sig-name descname"><span class="pre">deliverable_matches_selectors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">deliverable</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../../models/deliverable/Deliverable.html#docbuild.models.deliverable.Deliverable" title="docbuild.models.deliverable.Deliverable"><span class="pre">docbuild.models.deliverable.Deliverable</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">selectors</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Collection" title="(in Python v3.15)"><span class="pre">collections.abc.Collection</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#docbuild.tasks.metadata.deliverables.deliverable_matches_selectors" title="Link to this definition">#</a></dt>
+<dd><p>Return True if <code class="docutils literal notranslate"><span class="pre">selectors</span></code> is empty or matches <code class="docutils literal notranslate"><span class="pre">deliverable</span></code>.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="docbuild.tasks.metadata.deliverables.find_missing_deliverables">
+<span class="sig-prename descclassname"><span class="pre">docbuild.tasks.metadata.deliverables.</span></span><span class="sig-name descname"><span class="pre">find_missing_deliverables</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">deliverables</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable" title="(in Python v3.15)"><span class="pre">collections.abc.Iterable</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../../../models/deliverable/Deliverable.html#docbuild.models.deliverable.Deliverable" title="docbuild.models.deliverable.Deliverable"><span class="pre">docbuild.models.deliverable.Deliverable</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">selectors</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><span class="pre">collections.abc.Sequence</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.tasks.metadata.deliverables.find_missing_deliverables" title="Link to this definition">#</a></dt>
+<dd><p>Return requested deliverable selectors not matched by <code class="docutils literal notranslate"><span class="pre">deliverables</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>deliverables</strong> – Candidate deliverables in the matched scope.</p></li>
+<li><p><strong>selectors</strong> – Requested deliverable IDs or DC filenames.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Unmatched selectors in input order.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="docbuild.tasks.metadata.deliverables.get_deliverable_from_doctype">
 <span class="sig-prename descclassname"><span class="pre">docbuild.tasks.metadata.deliverables.</span></span><span class="sig-name descname"><span class="pre">get_deliverable_from_doctype</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">lxml.etree._ElementTree</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">doctype</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../../../models/doctype/Doctype.html#docbuild.models.doctype.Doctype" title="docbuild.models.doctype.Doctype"><span class="pre">docbuild.models.doctype.Doctype</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><span class="pre">collections.abc.Iterator</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../../../models/deliverable/Deliverable.html#docbuild.models.deliverable.Deliverable" title="docbuild.models.deliverable.Deliverable"><span class="pre">docbuild.models.deliverable.Deliverable</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.tasks.metadata.deliverables.get_deliverable_from_doctype" title="Link to this definition">#</a></dt>
 <dd><p>Get deliverable from doctype.</p>
@@ -784,6 +836,8 @@
 non-default locale without any inherits the default-language blueprint
 instead. Inherited entries are added to the locale element in <code class="docutils literal notranslate"><span class="pre">root</span></code> as
 synthetic <code class="docutils literal notranslate"><span class="pre">&lt;deliverable&gt;</span></code> nodes, which is a side effect on <code class="docutils literal notranslate"><span class="pre">root</span></code>.</p>
+<p>When <code class="docutils literal notranslate"><span class="pre">doctype.deliverables</span></code> is non-empty, only matching deliverables are
+yielded.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -792,7 +846,7 @@ synthetic <code class="docutils literal notranslate"><span class="pre">&lt;deliv
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>A list of deliverables for the given doctype.</p>
+<dd class="field-even"><p>An iterator of deliverables for the given doctype.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -872,6 +926,9 @@ ancestors resolve.</p>
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#functions">Functions</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.tasks.metadata.deliverables.matched_deliverable_selectors"><code class="docutils literal notranslate"><span class="pre">matched_deliverable_selectors()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.tasks.metadata.deliverables.deliverable_matches_selectors"><code class="docutils literal notranslate"><span class="pre">deliverable_matches_selectors()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.tasks.metadata.deliverables.find_missing_deliverables"><code class="docutils literal notranslate"><span class="pre">find_missing_deliverables()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.tasks.metadata.deliverables.get_deliverable_from_doctype"><code class="docutils literal notranslate"><span class="pre">get_deliverable_from_doctype()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.tasks.metadata.deliverables.is_default_lang"><code class="docutils literal notranslate"><span class="pre">is_default_lang()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.tasks.metadata.deliverables.inherit_default_blueprint"><code class="docutils literal notranslate"><span class="pre">inherit_default_blueprint()</span></code></a></li>

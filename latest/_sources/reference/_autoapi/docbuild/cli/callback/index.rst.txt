@@ -24,9 +24,11 @@ Module Contents
 
    Click callback function to validate a list of doctype strings.
 
-   Each string must conform to the format: PRODUCT/DOCSET@LIFECYCLE/LANGS
+   Each string must conform to the format:
+   PRODUCT/DOCSET[@LIFECYCLE][/LANGS][:DELIVERABLES]
    LANGS can be a single language code, a comma-separated list (no spaces),
-   or '*' for all.
+   or '*' for all. DELIVERABLES is an optional comma-separated list of
+   deliverable IDs or DC filenames.
    Defaults and wildcards (*) are handled.
 
    :param param: The click parameter that triggered this callback.

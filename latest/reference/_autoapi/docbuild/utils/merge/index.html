@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.utils.merge &#8212; Docbuild Documentation 0.33.1.dev8+g32d0dda6d.d20261221</title>
+    <title>docbuild.utils.merge &#8212; Docbuild Documentation 0.33.1.dev9+g67d8a6674.d20261221</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=829cf4a0"></script>
+    <script src="../../../../../_static/documentation_options.js?v=3c6f3c77"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -764,16 +764,19 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#docbuild.utils.merge.merge_langs" title="docbuild.utils.merge.merge_langs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_langs</span></code></a>(langs1, langs2) → list[docbuild.models.language.LanguageCode]</p></td>
 <td><p>Merge two lists of LanguageCode objects.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.utils.merge.dedup_doctypes" title="docbuild.utils.merge.dedup_doctypes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dedup_doctypes</span></code></a>(doctypes) → list[docbuild.models.doctype.Doctype]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.utils.merge.merge_deliverables" title="docbuild.utils.merge.merge_deliverables"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_deliverables</span></code></a>(d1, d2) → list[str]</p></td>
+<td><p>Merge two deliverable selector lists.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.utils.merge.dedup_doctypes" title="docbuild.utils.merge.dedup_doctypes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">dedup_doctypes</span></code></a>(doctypes) → list[docbuild.models.doctype.Doctype]</p></td>
 <td><p>Remove duplicate Doctype objects from a list, preserving order.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.utils.merge.split_wildcard_docset" title="docbuild.utils.merge.split_wildcard_docset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_wildcard_docset</span></code></a>(dt1, dt2) → list[docbuild.models.doctype.Doctype] | None</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.utils.merge.split_wildcard_docset" title="docbuild.utils.merge.split_wildcard_docset"><code class="xref py py-obj docutils literal notranslate"><span class="pre">split_wildcard_docset</span></code></a>(dt1, dt2) → list[docbuild.models.doctype.Doctype] | None</p></td>
 <td><p>Merge a wildcard docset with a specific docset if product and lifecycle match.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.utils.merge.merge_doctypes" title="docbuild.utils.merge.merge_doctypes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_doctypes</span></code></a>(*doctypes) → list[docbuild.models.doctype.Doctype]</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.utils.merge.merge_doctypes" title="docbuild.utils.merge.merge_doctypes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_doctypes</span></code></a>(*doctypes) → list[docbuild.models.doctype.Doctype]</p></td>
 <td><p>Merge a list of Doctype instances into a minimal set of non-redundant entries.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#docbuild.utils.merge.merge_and_deduplicate_lists" title="docbuild.utils.merge.merge_and_deduplicate_lists"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_and_deduplicate_lists</span></code></a>(*lists) → list[str]</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#docbuild.utils.merge.merge_and_deduplicate_lists" title="docbuild.utils.merge.merge_and_deduplicate_lists"><code class="xref py py-obj docutils literal notranslate"><span class="pre">merge_and_deduplicate_lists</span></code></a>(*lists) → list[str]</p></td>
 <td><p>Merge multiple lists into a single list, removing duplicates while preserving order.</p></td>
 </tr>
 </tbody>
@@ -818,6 +821,25 @@
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="docbuild.utils.merge.merge_deliverables">
+<span class="sig-prename descclassname"><span class="pre">docbuild.utils.merge.</span></span><span class="sig-name descname"><span class="pre">merge_deliverables</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">d1</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><span class="pre">collections.abc.Sequence</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">d2</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><span class="pre">collections.abc.Sequence</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.utils.merge.merge_deliverables" title="Link to this definition">#</a></dt>
+<dd><p>Merge two deliverable selector lists.</p>
+<p>An empty list means all deliverables, so combining it with any other list
+yields an empty (unfiltered) list.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>d1</strong> – First list of deliverable selectors.</p></li>
+<li><p><strong>d2</strong> – Second list of deliverable selectors.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Sorted unique deliverable selectors, or <code class="docutils literal notranslate"><span class="pre">[]</span></code> when unfiltered.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="docbuild.utils.merge.dedup_doctypes">
 <span class="sig-prename descclassname"><span class="pre">docbuild.utils.merge.</span></span><span class="sig-name descname"><span class="pre">dedup_doctypes</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">doctypes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Sequence" title="(in Python v3.15)"><span class="pre">collections.abc.Sequence</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../../models/doctype/Doctype.html#docbuild.models.doctype.Doctype" title="docbuild.models.doctype.Doctype"><span class="pre">docbuild.models.doctype.Doctype</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="(in Python v3.15)"><span class="pre">list</span></a><span class="p"><span class="pre">[</span></span><a class="reference internal" href="../../models/doctype/Doctype.html#docbuild.models.doctype.Doctype" title="docbuild.models.doctype.Doctype"><span class="pre">docbuild.models.doctype.Doctype</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="headerlink" href="#docbuild.utils.merge.dedup_doctypes" title="Link to this definition">#</a></dt>
 <dd><p>Remove duplicate Doctype objects from a list, preserving order.</p>
@@ -855,13 +877,17 @@
 <dd><p>Merge a list of Doctype instances into a minimal set of non-redundant entries.</p>
 <dl class="simple">
 <dt>Strategy:</dt><dd><ul class="simple">
-<li><p>For each incoming Doctype <cite>dt</cite>, compare it to the existing <cite>result</cite> list.</p></li>
-<li><p>If any existing Doctype can absorb <cite>dt</cite>, extend its docset/langs as needed.</p></li>
-<li><p>If <cite>dt</cite> can absorb an existing one, replace it.</p></li>
-<li><p>Otherwise, keep both.</p></li>
+<li><p>If one Doctype contains another, keep the broader one.</p></li>
+<li><p>If two Doctypes share the exact same scope (product, lifecycle,
+docset, langs), union their <code class="docutils literal notranslate"><span class="pre">deliverables</span></code> (with an empty list
+representing all deliverables).</p></li>
+<li><p>If two Doctypes share the same <code class="docutils literal notranslate"><span class="pre">deliverables</span></code> filter, merge their
+<code class="docutils literal notranslate"><span class="pre">docset</span></code> or <code class="docutils literal notranslate"><span class="pre">langs</span></code> when possible.</p></li>
 <li><p>Wildcards (“*”) are treated as “contains all” and will cause merging
 if overlap exists.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">docset</span></code> and <code class="docutils literal notranslate"><span class="pre">langs</span></code> are always sorted lists.</p></li>
+<li><p>Repeat until a fixed point is reached so transitive merges (for
+example after combining deliverables on each language) collapse.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">docset</span></code>, <code class="docutils literal notranslate"><span class="pre">langs</span></code>, and <code class="docutils literal notranslate"><span class="pre">deliverables</span></code> are always sorted lists.</p></li>
 </ul>
 </dd>
 <dt>Examples:</dt><dd><ul class="simple">
@@ -870,6 +896,8 @@ if overlap exists.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">foo/1,2/en-us</span> <span class="pre">+</span> <span class="pre">bar/1,2/en-us</span></code> =&gt; <code class="docutils literal notranslate"><span class="pre">foo/1,2/en-us,</span> <span class="pre">bar/1,2/en-us</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">foo/1/en-us</span> <span class="pre">+</span> <span class="pre">foo/2/*</span></code> =&gt; <code class="docutils literal notranslate"><span class="pre">foo/1/en-us',</span> <span class="pre">'foo/2/*</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">foo/1/en-us,de-de</span> <span class="pre">+</span> <span class="pre">foo/2/*</span></code> =&gt; <code class="docutils literal notranslate"><span class="pre">foo/1/en-us,de-de,</span> <span class="pre">foo/2/*</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">foo/1/en-us:DC-a</span> <span class="pre">+</span> <span class="pre">foo/1/en-us:DC-b</span></code> =&gt; <code class="docutils literal notranslate"><span class="pre">foo/1/en-us:DC-a,DC-b</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">foo/1/en-us</span> <span class="pre">+</span> <span class="pre">foo/1/en-us:DC-a</span></code> =&gt; <code class="docutils literal notranslate"><span class="pre">foo/1/en-us</span></code></p></li>
 </ul>
 </dd>
 </dl>
@@ -943,6 +971,7 @@ if overlap exists.</p></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#module-contents">Module Contents</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.merge.merge_docsets"><code class="docutils literal notranslate"><span class="pre">merge_docsets()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.merge.merge_langs"><code class="docutils literal notranslate"><span class="pre">merge_langs()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.merge.merge_deliverables"><code class="docutils literal notranslate"><span class="pre">merge_deliverables()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.merge.dedup_doctypes"><code class="docutils literal notranslate"><span class="pre">dedup_doctypes()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.merge.split_wildcard_docset"><code class="docutils literal notranslate"><span class="pre">split_wildcard_docset()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#docbuild.utils.merge.merge_doctypes"><code class="docutils literal notranslate"><span class="pre">merge_doctypes()</span></code></a></li>
