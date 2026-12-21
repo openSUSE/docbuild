@@ -17,7 +17,7 @@ from ..constants import XML_NS
 from ..models.doctype import Doctype
 from ..models.product import ProductCatalog
 from ..utils.decorators import RegistryDecorator
-from ..utils.shell import run_command
+from ..utils.shell import run_command, subprocess_env
 
 # Cast to help with type checking
 registry: RegistryDecorator = register_check  # type: ignore[assignment]
@@ -125,6 +125,7 @@ async def validate_rng(
 
     # Use XInclude resolution through Xerces when xinclude is True
     jing_environment = {
+        **subprocess_env(),
         # openSUSE
         "ADDITIONAL_FLAGS": XINCLUDE_PROP,
         # Fedora

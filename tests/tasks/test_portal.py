@@ -183,6 +183,24 @@ async def test_validate_rng_with_idcheck_success(mock_run_command, tmp_path):
 
 
 @patch.object(portal_task, "run_command", new_callable=AsyncMock)
+async def test_validate_rng_with_xinclude_preserves_path(
+    mock_run_command, monkeypatch, tmp_path
+):
+    monkeypatch.setenv("PATH", "test-path")
+
+    await validate_rng(tmp_path / "valid.xml", tmp_path / "schema.rng")
+
+    env = mock_run_command.call_args.kwargs["env"]
+    assert env["PATH"] == "test-path"
+    assert (
+        env["ADDITIONAL_FLAGS"]
+        == env["JAVA_OPTS"]
+        == env["JAVA_ARGS"]
+        == portal_task.XINCLUDE_PROP
+    )
+
+
+@patch.object(portal_task, "run_command", new_callable=AsyncMock)
 async def test_validate_rng_with_idcheck_duplicate_failure(mock_run_command, tmp_path):
     mock_run_command.return_value = CompletedProcess(
         args=["fake-command"], returncode=1, stdout="", stderr='error: duplicate ID "test-id"'
