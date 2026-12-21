@@ -5,10 +5,48 @@ docbuild.cli.message.Message
 
    A reusable CLI label with a semantic style and optional symbol.
 
+   A message can be printed directly with a Rich console, or turned
+   into styled text with :meth:`render`.
+
+   >>> done = Message("Done", ThemeTag.SUCCESS, symbol="✓")
+   >>> str(done)
+   'Done'
+   >>> done.render(symbols=True).plain
+   '✓ Done'
+
+
+   .. py:attribute:: label
+      :type:  str
+
+      The plain text of the message, for example ``OK``.
+
+
+
+   .. py:attribute:: style
+      :type:  docbuild.cli.theme.ThemeTag
+
+      The semantic style of the message, for example
+      :attr:`ThemeTag.SUCCESS <docbuild.cli.theme.ThemeTag.SUCCESS>`.
+
+
+
+   .. py:attribute:: symbol
+      :type:  str | None
+      :value: None
+
+
+      An optional symbol shown before the label, for example ``✓``.
+
+
 
    .. py:method:: __str__() -> str
 
       Return the plain label without styling or decoration.
+
+      :return: The value of :attr:`label`.
+
+      >>> str(ERROR)
+      'Error'
 
 
 
@@ -26,10 +64,24 @@ docbuild.cli.message.Message
           shared :func:`get_app_symbols` setting is used.
       :returns: Styled text containing the label and optional symbol.
 
+      >>> OK.render(symbols=True).plain
+      '✓ OK'
+      >>> OK.render(symbols=False).plain
+      'OK'
+      >>> INFO.render(symbols=True).plain
+      'Info'
+
 
 
    .. py:method:: __rich_console__(console: rich.console.Console, options: rich.console.ConsoleOptions) -> collections.abc.Iterator[rich.text.Text]
 
       Render using the encoding of Rich's destination console.
+
+      Rich calls this method when a :class:`Message` is printed with
+      :meth:`rich.console.Console.print`.
+
+      :param console: The Rich console that prints the message.
+      :param options: The render options from Rich. They are not used.
+      :return: An iterator with one styled text.
 
 
