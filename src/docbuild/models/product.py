@@ -4,17 +4,23 @@ A product has a short acronym, for example ``sles``, and a full display
 name, for example ``SUSE Linux Enterprise Server``. The acronym is used
 in doctypes and in the product IDs of the XML configuration.
 
-This module has two ways to work with products:
+The products are not hard-coded. They come from the ``[products]``
+table of the ENV config. If the ENV config has no such table,
+docbuild uses :data:`~docbuild.models.product.DEFAULT_PRODUCT_NAMES`.
 
-* :class:`~docbuild.models.product.Product` is an enum with all
-  built-in products.
+This module has these parts:
+
 * :class:`~docbuild.models.product.ProductCatalog` is a read-only
   collection of :class:`~docbuild.models.product.ProductInfo` entries.
-  It can be built from the ``[products]`` table in :file:`env.toml`
-  or from :data:`~docbuild.models.product.DEFAULT_PRODUCT_NAMES`.
-
-:func:`~docbuild.models.product.normalize_product_acronym` brings an
-acronym into the form that both use.
+  :attr:`~docbuild.models.config.env.EnvConfig.product_catalog` builds
+  it from the ENV config. docbuild checks product IDs against it, for
+  example the product IDs in the portal config.
+* :data:`~docbuild.models.product.DEFAULT_PRODUCT_NAMES` is the default
+  list of products.
+* :class:`~docbuild.models.product.Product` is an enum with the products
+  that are known in the code. Doctypes use it.
+* :func:`~docbuild.models.product.normalize_product_acronym` brings an
+  acronym into the form that all of them use.
 """
 
 from collections.abc import Iterator, Mapping
@@ -61,9 +67,11 @@ DEFAULT_PRODUCT_NAMES: dict[str, str] = {
     "suse-telco": "SUSE Telco Cloud",
     "trd": "Technical Reference Documentation",
 }
-"""The built-in mapping of product acronyms to full display names.
+"""The default mapping of product acronyms to full display names.
 
-The key ``*`` is a wildcard for all products.
+It is used when the ENV config has no ``[products]`` table, and by
+:meth:`ProductCatalog.default`. The key ``*`` is a wildcard for all
+products.
 """
 
 
@@ -122,7 +130,11 @@ class ProductCatalog:
     the same product. The order of the products is the order of the
     mapping that was used to build the catalog.
 
-    Use :meth:`from_mapping` or :meth:`default` to create a catalog.
+    In docbuild, the catalog usually comes from the ``[products]`` table
+    of the ENV config, see
+    :attr:`~docbuild.models.config.env.EnvConfig.product_catalog`.
+    To create a catalog yourself, use :meth:`from_mapping` or
+    :meth:`default`.
 
     >>> catalog = ProductCatalog.from_mapping({
     ...     "sles": "SUSE Linux Enterprise Server",
@@ -185,6 +197,9 @@ class ProductCatalog:
     @classmethod
     def default(cls) -> "ProductCatalog":
         """Return the built-in default product catalog.
+
+        docbuild uses this catalog when no ENV config is available,
+        for example for the shell completion.
 
         :return: A catalog built from :data:`DEFAULT_PRODUCT_NAMES`.
 
@@ -362,6 +377,10 @@ class Product(BaseProductEnum):
 
     The enum value stores the full product name, while :attr:`acronym` exposes
     the canonical short ID used in doctypes and XML product IDs.
+
+    The members of this enum are fixed in the code. The products of an
+    environment come from the ENV config instead, see
+    :class:`ProductCatalog`.
 
     A member can be created from the full name or from the acronym:
 
