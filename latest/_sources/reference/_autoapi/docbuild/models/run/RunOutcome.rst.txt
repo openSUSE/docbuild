@@ -11,3 +11,27 @@ docbuild.models.run.RunOutcome
 
    Overall outcome of an entire build run.
 
+
+   .. py:attribute:: SUCCESS
+      :value: 'success'
+
+
+      No deliverable failed.
+
+
+
+   .. py:attribute:: FAILED
+      :value: 'failed'
+
+
+      At least one deliverable failed, or the build run itself failed.
+
+
+
+   .. py:attribute:: CANCELLED
+      :value: 'cancelled'
+
+
+      The build run was stopped before it finished.
+
+

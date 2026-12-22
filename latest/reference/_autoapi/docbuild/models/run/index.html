@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.run &#8212; Docbuild Documentation 0.33.1.dev12+g9560d4a62.d20261221</title>
+    <title>docbuild.models.run &#8212; Docbuild Documentation 0.33.1.dev13+g1b29ea080.d20261222</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../../../../_static/documentation_options.js?v=1f601b1a"></script>
+    <script src="../../../../../_static/documentation_options.js?v=c2a2a7f8"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -754,6 +754,22 @@
   <section id="module-docbuild.models.run">
 <span id="docbuild-models-run"></span><h1>docbuild.models.run<a class="headerlink" href="#module-docbuild.models.run" title="Link to this heading">#</a></h1>
 <p>Data models for build run state and outcome tracking.</p>
+<p>Each <strong class="command">docbuild build run</strong> creates one
+<a class="reference internal" href="BuildRunState.html#docbuild.models.run.BuildRunState" title="docbuild.models.run.BuildRunState"><code class="xref py py-class docutils literal notranslate"><span class="pre">BuildRunState</span></code></a>. During the build, the
+tasks record the result of each deliverable in it. At the end, the
+state gets an overall outcome and is saved as <code class="file docutils literal notranslate"><span class="pre">run_state.json</span></code>
+in the directory of the build run.</p>
+<p>This module has these parts:</p>
+<ul class="simple">
+<li><p><a class="reference internal" href="DeliverableStatus.html#docbuild.models.run.DeliverableStatus" title="docbuild.models.run.DeliverableStatus"><code class="xref py py-class docutils literal notranslate"><span class="pre">DeliverableStatus</span></code></a> is the status of one
+deliverable.</p></li>
+<li><p><a class="reference internal" href="RunOutcome.html#docbuild.models.run.RunOutcome" title="docbuild.models.run.RunOutcome"><code class="xref py py-class docutils literal notranslate"><span class="pre">RunOutcome</span></code></a> is the outcome of the whole
+build run.</p></li>
+<li><p><a class="reference internal" href="DeliverableResult.html#docbuild.models.run.DeliverableResult" title="docbuild.models.run.DeliverableResult"><code class="xref py py-class docutils literal notranslate"><span class="pre">DeliverableResult</span></code></a> stores the result of
+one deliverable in one format.</p></li>
+<li><p><a class="reference internal" href="BuildRunState.html#docbuild.models.run.BuildRunState" title="docbuild.models.run.BuildRunState"><code class="xref py py-class docutils literal notranslate"><span class="pre">BuildRunState</span></code></a> collects all results of
+a build run and saves them to a JSON file.</p></li>
+</ul>
 <section id="classes">
 <h2>Classes<a class="headerlink" href="#classes" title="Link to this heading">#</a></h2>
 <div class="toctree-wrapper compound">

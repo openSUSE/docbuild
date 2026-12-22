@@ -7,6 +7,23 @@ docbuild.models.run
 
    Data models for build run state and outcome tracking.
 
+   Each :command:`docbuild build run` creates one
+   :class:`~docbuild.models.run.BuildRunState`. During the build, the
+   tasks record the result of each deliverable in it. At the end, the
+   state gets an overall outcome and is saved as :file:`run_state.json`
+   in the directory of the build run.
+
+   This module has these parts:
+
+   * :class:`~docbuild.models.run.DeliverableStatus` is the status of one
+     deliverable.
+   * :class:`~docbuild.models.run.RunOutcome` is the outcome of the whole
+     build run.
+   * :class:`~docbuild.models.run.DeliverableResult` stores the result of
+     one deliverable in one format.
+   * :class:`~docbuild.models.run.BuildRunState` collects all results of
+     a build run and saves them to a JSON file.
+
 
 
 Classes
