@@ -76,6 +76,7 @@ tests = [
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "pytest-datadir>=1.9.0",
+    "syrupy>=7.0.4",
 ]
 changelog = [
     "towncrier>=26.9.0",
