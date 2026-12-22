@@ -596,6 +596,19 @@ def _update_llms_index(
     return True
 
 
+def _resolve_unmatched_doctype(
+    dt: Doctype,
+    exc: NoDeliverablesError,
+) -> Doctype:
+    """Resolve the unmatched doctype."""
+    if dt.deliverables and exc.args:
+        try:
+            return Doctype.from_str(str(exc.args[0]))
+        except ValueError:
+            pass
+    return dt
+
+
 async def process(
     main_portal_config: Path,
     repo_dir: Path,
@@ -680,13 +693,7 @@ async def process(
                         llms_output_path_lock=llms_output_path_lock,
                     )
                 except NoDeliverablesError as exc:
-                    if dt.deliverables and exc.args:
-                        try:
-                            unmatched.append(Doctype.from_str(str(exc.args[0])))
-                        except ValueError:
-                            unmatched.append(dt)
-                    else:
-                        unmatched.append(dt)
+                    unmatched.append(_resolve_unmatched_doctype(dt, exc))
                     return []
 
 
