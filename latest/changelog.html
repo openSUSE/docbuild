@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Change Log &#8212; Docbuild Documentation 0.33.1.dev15+g1e36784d1.d20261222</title>
+    <title>Change Log &#8212; Docbuild Documentation 0.33.1.dev17+g79a312a5f</title>
   
   
   
@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/graphviz.css?v=4ae1632d" />
@@ -37,12 +37,12 @@
     <link rel="stylesheet" type="text/css" href="_static/css/custom.css?v=cfb732c6" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=5826931b"></script>
+    <script src="_static/documentation_options.js?v=e3cad837"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -50,7 +50,7 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'changelog';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://opensuse.github.io/docbuild/versions.json';
         DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'latest';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
@@ -65,7 +65,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.33.0" />
+  <meta name="docsearch:version" content="0.34.0" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -462,8 +462,8 @@
 and adheres to <a class="reference external" href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
 <p>Changes for the upcoming release can be found in the
 <a class="reference external" href="https://github.com/openSUSE/docbuild/tree/main/changelog.d">“changelog.d” directory</a> of the repository.</p>
-<section id="version-latest">
-<h2>Version latest<a class="headerlink" href="#version-latest" title="Link to this heading">#</a></h2>
+<section id="version-0-34-0">
+<h2>Version 0.34.0<a class="headerlink" href="#version-0-34-0" title="Link to this heading">#</a></h2>
 <section id="improved-documentation">
 <h3>Improved Documentation<a class="headerlink" href="#improved-documentation" title="Link to this heading">#</a></h3>
 <ul class="simple">
@@ -477,29 +477,31 @@ and adheres to <a class="reference external" href="https://semver.org/spec/v2.0.
 <section id="features">
 <h3>Features<a class="headerlink" href="#features" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>Extend doctype syntax with optional deliverable selectors (<code class="docutils literal notranslate"><span class="pre">:ID_OR_DC[,ID_OR_DC...]</span></code>) so builds and related commands can target specific deliverables, deduplicate deliverable filters when merging doctypes, preserve sibling entries in docset JSON manifests during partial rebuilds, and fail early with unmatched selector errors. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/797">GH #797</a>)</p></li>
+<li><p>Extended doctype syntax with optional deliverable selectors (<code class="docutils literal notranslate"><span class="pre">:ID_OR_DC[,ID_OR_DC...]</span></code>) so builds and related commands can target specific deliverables, deduplicate deliverable filters when merging doctypes, preserve sibling entries in docset JSON manifests during partial rebuilds, and fail early with unmatched selector errors. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/797">GH #797</a>)</p></li>
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">-l</span></code> and <code class="docutils literal notranslate"><span class="pre">--skip-llms</span></code> to <code class="docutils literal notranslate"><span class="pre">docbuild</span> <span class="pre">build</span> <span class="pre">run</span></code> to skip
 generating Markdown files and <code class="docutils literal notranslate"><span class="pre">llms.txt</span></code> for a single build without
 changing the environment configuration. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/877">GH #877</a>)</p></li>
-<li><p>Validate JSON-LD structure while preserving valid fields from imperfect metadata.
+<li><p>Validated JSON-LD structure while preserving valid fields from imperfect metadata.
 Recognize DAPS and Antora HTML, reduce noisy warnings for Schema.org extensions,
 and report likely field typos with per-file debug diagnostics. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/882">GH #882</a>)</p></li>
-<li><p>Validate the Portal Config (<code class="docutils literal notranslate"><span class="pre">paths.main_portal_config</span></code>) before executing portal-dependent CLI subcommands (<code class="docutils literal notranslate"><span class="pre">build</span> <span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">build</span> <span class="pre">zip</span></code>, <code class="docutils literal notranslate"><span class="pre">metadata</span> <span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">repo</span> <span class="pre">clone</span></code>, <code class="docutils literal notranslate"><span class="pre">check</span> <span class="pre">files</span></code>, <code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">run</span></code>, and <code class="docutils literal notranslate"><span class="pre">portal</span> <span class="pre">list</span></code>) via <code class="docutils literal notranslate"><span class="pre">&#64;requires_valid_portal</span></code>. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/884">GH #884</a>)</p></li>
-<li><p>Add the <strong class="command">docbuild config dir</strong> subcommand to display configuration file search paths and indicate whether each candidate file is <code class="docutils literal notranslate"><span class="pre">Found</span></code>, <code class="docutils literal notranslate"><span class="pre">Skipped</span></code>, or <code class="docutils literal notranslate"><span class="pre">Not</span> <span class="pre">set</span></code> (with <code class="docutils literal notranslate"><span class="pre">--app</span></code>, <code class="docutils literal notranslate"><span class="pre">--env</span></code>, <code class="docutils literal notranslate"><span class="pre">--found</span></code>, and <code class="docutils literal notranslate"><span class="pre">--missing</span></code> filtering options). (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/891">GH #891</a>)</p></li>
-<li><p>Add the <strong class="command">docbuild repo update</strong> subcommand to update permanent repositories. Pass one or more repositories (as a URL, <code class="docutils literal notranslate"><span class="pre">SERVICE://org/repo</span></code>, or <code class="docutils literal notranslate"><span class="pre">org/repo</span></code>) or use <code class="docutils literal notranslate"><span class="pre">--all</span></code> to update every repository in the permanent directory. Repositories that are not cloned yet are skipped with a hint to run <strong class="command">docbuild repo clone</strong> first. The command continues after a failed repository, prints a summary of the updated, failed, and skipped repositories, and exits with code <code class="docutils literal notranslate"><span class="pre">1</span></code> if any repository failed or was skipped. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/895">GH #895</a>)</p></li>
+<li><p>Validated the Portal Config (<code class="docutils literal notranslate"><span class="pre">paths.main_portal_config</span></code>) before executing portal-dependent CLI subcommands (<code class="docutils literal notranslate"><span class="pre">build</span> <span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">build</span> <span class="pre">zip</span></code>, <code class="docutils literal notranslate"><span class="pre">metadata</span> <span class="pre">run</span></code>, <code class="docutils literal notranslate"><span class="pre">repo</span> <span class="pre">clone</span></code>, <code class="docutils literal notranslate"><span class="pre">check</span> <span class="pre">files</span></code>, <code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">run</span></code>, and <code class="docutils literal notranslate"><span class="pre">portal</span> <span class="pre">list</span></code>) via <code class="docutils literal notranslate"><span class="pre">&#64;requires_valid_portal</span></code>. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/884">GH #884</a>)</p></li>
+<li><p>Added the <strong class="command">docbuild config dir</strong> subcommand to display configuration file search paths and indicate whether each candidate file is <code class="docutils literal notranslate"><span class="pre">Found</span></code>, <code class="docutils literal notranslate"><span class="pre">Skipped</span></code>, or <code class="docutils literal notranslate"><span class="pre">Not</span> <span class="pre">set</span></code> (with <code class="docutils literal notranslate"><span class="pre">--app</span></code>, <code class="docutils literal notranslate"><span class="pre">--env</span></code>, <code class="docutils literal notranslate"><span class="pre">--found</span></code>, and <code class="docutils literal notranslate"><span class="pre">--missing</span></code> filtering options). (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/891">GH #891</a>)</p></li>
+<li><p>Added the <strong class="command">docbuild repo update</strong> subcommand to update permanent repositories. Pass one or more repositories (as a URL, <code class="docutils literal notranslate"><span class="pre">SERVICE://org/repo</span></code>, or <code class="docutils literal notranslate"><span class="pre">org/repo</span></code>) or use <code class="docutils literal notranslate"><span class="pre">--all</span></code> to update every repository in the permanent directory. Repositories that are not cloned yet are skipped with a hint to run <strong class="command">docbuild repo clone</strong> first. The command continues after a failed repository, prints a summary of the updated, failed, and skipped repositories, and exits with code <code class="docutils literal notranslate"><span class="pre">1</span></code> if any repository failed or was skipped. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/895">GH #895</a>)</p></li>
 </ul>
 </section>
 <section id="infrastructure">
 <h3>Infrastructure<a class="headerlink" href="#infrastructure" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>Introduce snapshot testing with <code class="docutils literal notranslate"><span class="pre">syrupy</span></code> for the <code class="docutils literal notranslate"><span class="pre">portal</span> <span class="pre">list</span></code>
+<li><p>Introduced snapshot testing with <code class="docutils literal notranslate"><span class="pre">syrupy</span></code> for the <code class="docutils literal notranslate"><span class="pre">portal</span> <span class="pre">list</span></code>
 command to detect CLI output formatting regressions. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/345">GH #345</a>)</p></li>
+<li><p>Updated pydata-sphinx-theme from 0.24.0 to 0.25.0. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/899">GH #899</a>)</p></li>
+<li><p>Disabled macOS runners for regular pull requests. Only allow them on a release branch with a 5min timeout. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/910">GH #910</a>)</p></li>
 </ul>
 </section>
 <section id="code-refactoring">
 <h3>Code Refactoring<a class="headerlink" href="#code-refactoring" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>Assigned descriptive names to asyncio tasks in the LLMs HTML processing and shared worktree pipelines, and wrapped top-level CLI <code class="docutils literal notranslate"><span class="pre">asyncio.run</span></code> entrypoints with named tasks using <a class="reference internal" href="reference/_autoapi/docbuild/utils/concurrency/index.html#docbuild.utils.concurrency.run_named" title="docbuild.utils.concurrency.run_named"><code class="xref py py-func docutils literal notranslate"><span class="pre">run_named()</span></code></a> so log lines show meaningful <code class="docutils literal notranslate"><span class="pre">taskName</span></code> values instead of generic <code class="docutils literal notranslate"><span class="pre">Task-N</span></code> IDs. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/878">GH #878</a>)</p></li>
+<li><p>Assigned descriptive names to asyncio tasks in the LLMs HTML processing and shared worktree pipelines, and wrapped top-level CLI <a class="reference external" href="https://docs.python.org/3/library/asyncio-runner.html#asyncio.run" title="(in Python v3.15)"><code class="xref py py-func docutils literal notranslate"><span class="pre">asyncio.run()</span></code></a> entrypoints with named tasks using <a class="reference internal" href="reference/_autoapi/docbuild/utils/concurrency/index.html#docbuild.utils.concurrency.run_named" title="docbuild.utils.concurrency.run_named"><code class="xref py py-func docutils literal notranslate"><span class="pre">run_named()</span></code></a> so log lines show meaningful <code class="docutils literal notranslate"><span class="pre">taskName</span></code> values instead of generic <code class="docutils literal notranslate"><span class="pre">Task-N</span></code> IDs. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/878">GH #878</a>)</p></li>
 <li><p>Improved LLM documentation generation performance by reusing parsed HTML
 DOM trees across processing stages, avoiding redundant parsing while
 preserving generated Markdown and HTML output. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/886">GH #886</a>)</p></li>
@@ -545,7 +547,7 @@ and configure the SMTP relay in the environment’s <code class="docutils litera
 <li><p>Add monotonic build run ID numbering and structured outcome tracking models for deliverable results. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/767">GH #767</a>)</p></li>
 <li><p>Generated Markdown now links to generated Markdown pages instead of their HTML counterparts, preserving fragment targets. Links to excluded or omitted HTML pages are converted to readable plain text. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/808">GH #808</a>)</p></li>
 <li><p>Added <code class="docutils literal notranslate"><span class="pre">paths.llms_result_dir_dyn</span></code> to customize the Markdown output subdirectory using <code class="docutils literal notranslate"><span class="pre">{{lang}}</span></code>, <code class="docutils literal notranslate"><span class="pre">{{product}}</span></code>, <code class="docutils literal notranslate"><span class="pre">{{docset}}</span></code>, and <code class="docutils literal notranslate"><span class="pre">{{deliverable}}</span></code> placeholders with early config validation. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/819">GH #819</a>)</p></li>
-<li><p><strong class="command">docbuild build zip</strong> now creates several ZIP archives at the same time, up to <code class="docutils literal notranslate"><span class="pre">max_workers</span></code> from the app config.
+<li><p>The <strong class="command">docbuild build zip</strong> command now creates several ZIP archives at the same time, up to <code class="docutils literal notranslate"><span class="pre">max_workers</span></code> from the app config.
 If an archive fails, the other archives are still created, and all errors are reported at the end. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/871">GH #871</a>)</p></li>
 </ul>
 </section>
@@ -556,7 +558,7 @@ If an archive fails, the other archives are still created, and all errors are re
 Fixed seven doctests in <a class="reference internal" href="reference/_autoapi/docbuild/models/doctype/index.html#module-docbuild.models.doctype" title="docbuild.models.doctype"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.models.doctype</span></code></a>, <a class="reference internal" href="reference/_autoapi/docbuild/models/language/index.html#module-docbuild.models.language" title="docbuild.models.language"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.models.language</span></code></a>, <a class="reference internal" href="reference/_autoapi/docbuild/utils/concurrency/index.html#module-docbuild.utils.concurrency" title="docbuild.utils.concurrency"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.utils.concurrency</span></code></a>, <a class="reference internal" href="reference/_autoapi/docbuild/utils/decorators/index.html#module-docbuild.utils.decorators" title="docbuild.utils.decorators"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.utils.decorators</span></code></a> and <a class="reference internal" href="reference/_autoapi/docbuild/utils/paths/index.html#module-docbuild.utils.paths" title="docbuild.utils.paths"><code class="xref py py-mod docutils literal notranslate"><span class="pre">docbuild.utils.paths</span></code></a> that did not match the current code.
 Added the pytest plugin <code class="file docutils literal notranslate"><span class="pre">tests/doctest_fixtures.py</span></code> with a <code class="docutils literal notranslate"><span class="pre">doctest_namespace</span></code> fixture, so doctests can use <a class="reference external" href="https://docs.python.org/3/library/asyncio.html#module-asyncio" title="(in Python v3.15)"><code class="xref py py-mod docutils literal notranslate"><span class="pre">asyncio</span></code></a> without an import line. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/868">GH #868</a>)</p></li>
 <li><p>For <code class="file docutils literal notranslate"><span class="pre">tools/sync-cn2prebuilt.sh</span></code>: Sync HTML files recursively and preserve latest and dev links. Add repeatable <code class="docutils literal notranslate"><span class="pre">--path</span></code> as an alternative to <code class="docutils literal notranslate"><span class="pre">--from-file</span></code>. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/877">GH #877</a>)</p></li>
-<li><p>Create <code class="file docutils literal notranslate"><span class="pre">Dockerfile</span></code> and documentation (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/875">GH #875</a>).</p></li>
+<li><p>Created <code class="file docutils literal notranslate"><span class="pre">Dockerfile</span></code> and documentation (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/875">GH #875</a>).</p></li>
 </ul>
 </section>
 </section>
@@ -572,7 +574,7 @@ configuration first. If a doctype matches no deliverables, it prints an
 error message and exits with a non-zero code before updating repositories
 or generating any files. Previously, it silently reported success without
 building anything. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/830">GH #830</a>)</p></li>
-<li><p>Build transfers now omit hidden directories from target directories while
+<li><p>Built transfers now omit hidden directories from target directories while
 preserving hidden files. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/845">GH #845</a>)</p></li>
 <li><p>Fixed the HTML and PDF paths of deliverables whose DC file name starts with
 <code class="docutils literal notranslate"><span class="pre">DC-C</span></code> or <code class="docutils literal notranslate"><span class="pre">DC-D</span></code>. The <code class="docutils literal notranslate"><span class="pre">DC-</span></code> prefix was removed with <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str.lstrip" title="(in Python v3.15)"><code class="xref py py-meth docutils literal notranslate"><span class="pre">str.lstrip()</span></code></a>,
@@ -625,13 +627,13 @@ class docstrings in <a class="reference internal" href="reference/_autoapi/docbu
 configuration, portal XML, doctype syntax, and logging. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/385">GH #385</a>)</p></li>
 <li><p>Added the <code class="docutils literal notranslate"><span class="pre">archive</span></code>, <code class="docutils literal notranslate"><span class="pre">compress</span></code>, <code class="docutils literal notranslate"><span class="pre">verbose</span></code>, and <code class="docutils literal notranslate"><span class="pre">partial</span></code> settings to the
 <code class="docutils literal notranslate"><span class="pre">[rsync]</span></code> section of the ENV config (related to <a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/461">GH #461</a>). (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/461">GH #461</a>)</p></li>
-<li><p>Show live progress for portal XML parsing, repository updates, and metadata worktree creation during builds. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/720">GH #720</a>)</p></li>
+<li><p>Showed live progress for portal XML parsing, repository updates, and metadata worktree creation during builds. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/720">GH #720</a>)</p></li>
 <li><p>Fixed the YAML frontmatter in LLM Markdown files to correctly extract and display the <code class="docutils literal notranslate"><span class="pre">product</span></code> and <code class="docutils literal notranslate"><span class="pre">version</span></code> values during retroactive builds (<code class="docutils literal notranslate"><span class="pre">docbuild</span> <span class="pre">build</span> <span class="pre">llms</span></code>). The redundant <code class="docutils literal notranslate"><span class="pre">language</span></code> key has been completely removed from the output. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/799">GH #799</a>)</p></li>
-<li><p>Convert Antora and DocBook admonition boxes to GitHub-flavored Markdown alert syntax (e.g., <code class="docutils literal notranslate"><span class="pre">&gt;</span> <span class="pre">[!NOTE]</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;</span> <span class="pre">[!TIP]</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;</span> <span class="pre">[!WARNING]</span></code>) in LLM Markdown output. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/801">GH #801</a>)</p></li>
-<li><p>Log missing or invalid JSON-LD metadata fields at <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> level and display a Rich <code class="docutils literal notranslate"><span class="pre">Warning</span></code> message on stderr during LLM Markdown generation. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/802">GH #802</a>)</p></li>
-<li><p>Support configuring products via a <code class="docutils literal notranslate"><span class="pre">[products]</span></code> mapping (<code class="docutils literal notranslate"><span class="pre">acronym</span> <span class="pre">=</span> <span class="pre">&quot;Full</span> <span class="pre">Name&quot;</span></code>) in <code class="file docutils literal notranslate"><span class="pre">env.toml</span></code> with layered configuration merging and a read-only product catalog, validate portal XML product IDs with typo suggestions, and use the catalog across CLI completion, portal listing, and LLM documentation generation. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/803">GH #803</a>)</p></li>
-<li><p>Preserve table of contents links in generated Markdown for main HTML pages (such as <code class="docutils literal notranslate"><span class="pre">index.html</span></code>, subdeliverable entry pages, and book/set landing pages) while keeping navigation sidebars and non-main page TOCs stripped. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/805">GH #805</a>)</p></li>
-<li><p>Resolve human-readable category names in LLM Markdown frontmatter and normalize heading anchors, list spacing, and alert markers. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/828">GH #828</a>)</p></li>
+<li><p>Converted Antora and DocBook admonition boxes to GitHub-flavored Markdown alert syntax (e.g., <code class="docutils literal notranslate"><span class="pre">&gt;</span> <span class="pre">[!NOTE]</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;</span> <span class="pre">[!TIP]</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;</span> <span class="pre">[!WARNING]</span></code>) in LLM Markdown output. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/801">GH #801</a>)</p></li>
+<li><p>Logged missing or invalid JSON-LD metadata fields at <code class="docutils literal notranslate"><span class="pre">WARNING</span></code> level and display a Rich <code class="docutils literal notranslate"><span class="pre">Warning</span></code> message on stderr during LLM Markdown generation. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/802">GH #802</a>)</p></li>
+<li><p>Supported configuring products via a <code class="docutils literal notranslate"><span class="pre">[products]</span></code> mapping (<code class="docutils literal notranslate"><span class="pre">acronym</span> <span class="pre">=</span> <span class="pre">&quot;Full</span> <span class="pre">Name&quot;</span></code>) in <code class="file docutils literal notranslate"><span class="pre">env.toml</span></code> with layered configuration merging and a read-only product catalog, validate portal XML product IDs with typo suggestions, and use the catalog across CLI completion, portal listing, and LLM documentation generation. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/803">GH #803</a>)</p></li>
+<li><p>Preserved table of contents links in generated Markdown for main HTML pages (such as <code class="docutils literal notranslate"><span class="pre">index.html</span></code>, subdeliverable entry pages, and book/set landing pages) while keeping navigation sidebars and non-main page TOCs stripped. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/805">GH #805</a>)</p></li>
+<li><p>Resolved human-readable category names in LLM Markdown frontmatter and normalize heading anchors, list spacing, and alert markers. (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/828">GH #828</a>)</p></li>
 <li><p>Added the <strong class="command">docbuild build zip</strong> subcommand. It creates one ZIP archive of the HTML, single-HTML and PDF output for each product, docset and language (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/783">GH #783</a>). (<a class="extlink-gh reference external" href="https://github.com/openSUSE/docbuild/issues/844">GH #844</a>)</p></li>
 </ul>
 </section>
@@ -2010,7 +2012,7 @@ these are renamed:</p>
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#version-latest">Version latest</a><ul class="nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#version-0-34-0">Version 0.34.0</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#improved-documentation">Improved Documentation</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#features">Features</a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#infrastructure">Infrastructure</a></li>
@@ -2259,8 +2261,8 @@ these are renamed:</p>
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -2293,7 +2295,7 @@ these are renamed:</p>
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>
