@@ -1,0 +1,116 @@
+docbuild.tasks.metadata.runner
+==============================
+
+.. py:module:: docbuild.tasks.metadata.runner
+
+.. autoapi-nested-parse::
+
+   Task orchestration and main entry point for metadata processing.
+
+
+
+Exceptions
+----------
+
+.. toctree::
+   :hidden:
+
+   /reference/_autoapi/docbuild/tasks/metadata/runner/RepositoryUpdateError
+
+.. autoapisummary::
+
+   docbuild.tasks.metadata.runner.RepositoryUpdateError
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.tasks.metadata.runner.get_deliverable_worker_limit
+   docbuild.tasks.metadata.runner.process_doctype
+   docbuild.tasks.metadata.runner.is_deliverable_node
+   docbuild.tasks.metadata.runner.is_unsupported_deliverable
+   docbuild.tasks.metadata.runner.gather_build_tasks
+   docbuild.tasks.metadata.runner.generate_homepage
+   docbuild.tasks.metadata.runner.fallback_to_english_xref
+   docbuild.tasks.metadata.runner.promote_xref_to_dc
+   docbuild.tasks.metadata.runner.resolve_single_translation
+   docbuild.tasks.metadata.runner.resolve_translation_metadata
+   docbuild.tasks.metadata.runner.execute_build_pipeline
+   docbuild.tasks.metadata.runner.process
+
+
+Module Contents
+---------------
+
+.. py:function:: get_deliverable_worker_limit(max_workers: int, deliverable_count: int) -> int
+
+   Resolve the concurrency limit for deliverable processing.
+
+
+.. py:function:: process_doctype(*args: object, **kwargs: object) -> list[docbuild.models.deliverable.Deliverable]
+   :async:
+
+
+   Return an empty list as tasks are now partitioned globally across doctypes.
+
+
+.. py:function:: is_deliverable_node(node: lxml.etree._Element | object | None) -> bool
+
+   Safe check for deliverable nodes that degrades gracefully with test Mocks.
+
+
+.. py:function:: is_unsupported_deliverable(d: docbuild.models.deliverable.Deliverable) -> bool
+
+   Return True if the deliverable's parent docset has an unsupported lifecycle.
+
+
+.. py:function:: gather_build_tasks(stitchnode: lxml.etree._ElementTree, doctypes: collections.abc.Sequence[docbuild.models.doctype.Doctype]) -> list[docbuild.models.deliverable.Deliverable]
+
+   Phase 1: Partition tasks and discover dependencies.
+
+
+.. py:function:: generate_homepage(stitchnode: lxml.etree._ElementTree, json_cache_dir: pathlib.Path) -> None
+
+   Generate and save the homepage.json manifest.
+
+
+.. py:function:: fallback_to_english_xref(d: docbuild.models.deliverable.Deliverable, dcfile: str, dcpath: str) -> bool
+
+   Convert an explicit translation into an xref fallback to English.
+
+
+.. py:function:: promote_xref_to_dc(d: docbuild.models.deliverable.Deliverable, dcfile: str, dcpath: str) -> docbuild.models.deliverable.Deliverable
+
+   Convert a translated xref deliverable into a DC deliverable.
+
+
+.. py:function:: resolve_single_translation(d: docbuild.models.deliverable.Deliverable, repo_dir: pathlib.Path, tree_cache: dict[tuple[str, str], list[str]]) -> docbuild.models.deliverable.Deliverable | None
+   :async:
+
+
+   Check Git for a translated DC file and return the Deliverable to build (if any).
+
+
+.. py:function:: resolve_translation_metadata(deliverables: list[docbuild.models.deliverable.Deliverable], repo_dir: pathlib.Path) -> list[docbuild.models.deliverable.Deliverable]
+   :async:
+
+
+   Verify translation DC files in Git and dynamically rewrite the XML if found.
+
+
+.. py:function:: execute_build_pipeline(deliverables_to_build: list[docbuild.models.deliverable.Deliverable], repo_dir: pathlib.Path, tmp_repo_dir: pathlib.Path, meta_cache_dir: pathlib.Path, prebuilt_dir: pathlib.Path, dapsmetatmpl: str, daps_list_srcfiles_tmpl: str, skip_repo_update: bool, env_config_hash: str, max_workers: int, exitfirst: bool, skip_metadata: bool = False) -> list[docbuild.models.deliverable.Deliverable]
+   :async:
+
+
+   Update repositories and run the metadata workers.
+
+
+.. py:function:: process(main_portal_config: pathlib.Path, tmp_metadata_dir: pathlib.Path, repo_dir: pathlib.Path, tmp_repo_dir: pathlib.Path, meta_cache_dir: pathlib.Path, json_cache_dir: pathlib.Path, prebuilt_dir: pathlib.Path, dapsmetatmpl: str, daps_list_srcfiles_tmpl: str, max_workers: int, doctypes: collections.abc.Sequence[docbuild.models.doctype.Doctype] | None, *, exitfirst: bool = False, skip_repo_update: bool = False, full_categories: bool = False, skip_metadata: bool = False) -> int
+   :async:
+
+
+   Asynchronous entry point for metadata retrieval.
+
+

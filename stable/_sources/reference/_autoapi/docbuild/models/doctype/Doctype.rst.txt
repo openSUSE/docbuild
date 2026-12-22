@@ -15,7 +15,7 @@ docbuild.models.doctype.Doctype
 
    .. code-block:: text
 
-      [/]?[PRODUCT]/[DOCSET...][@LIFECYCLES...]/[LANGS...]
+      [/]?[PRODUCT]/[DOCSET...][@LIFECYCLES...][/[LANGS...]][:DELIVERABLES...]
 
    The placeholders mean the following:
 
@@ -25,6 +25,8 @@ docbuild.models.doctype.Doctype
      Default to ``unknown`` if omitted.
    * ``LANGS``: zero or more languages, separated by comma.
      Default to English (``en-us``) if omitted.
+   * ``DELIVERABLES``: zero or more deliverable IDs or DC filenames, separated
+     by comma. Omit to select all deliverables.
 
    :raises pydantic_core.ValidationError: if the input values are invalid.
 
@@ -77,6 +79,15 @@ docbuild.models.doctype.Doctype
 
 
 
+   .. py:attribute:: deliverables
+      :type:  list[str]
+      :value: None
+
+
+      Optional deliverable IDs or DC filenames (empty means all deliverables)
+
+
+
    .. py:method:: __eq__(other: object) -> bool
 
       Check equality with another Doctype, ignoring order in docset/langs.
@@ -98,8 +109,8 @@ docbuild.models.doctype.Doctype
 
       Check if this Doctype is less than another Doctype.
 
-      The doctypes are compared by product, then lifecycle, then docsets
-      and then languages.
+      The doctypes are compared by product, then lifecycle, then docsets,
+      then languages, and then deliverables.
 
       :param other: The object to compare with.
       :return: ``True`` if this doctype sorts before ``other``.
@@ -114,10 +125,13 @@ docbuild.models.doctype.Doctype
 
       Implement str(self).
 
-      :return: The doctype in the format ``PRODUCT/DOCSETS@LIFECYCLES/LANGS``.
+      :return: The doctype in the format
+          ``PRODUCT/DOCSETS@LIFECYCLES/LANGS[:DELIVERABLES]``.
 
       >>> str(Doctype.from_str("sles/16.0"))
       'sles/16.0@unknown/en-us'
+      >>> str(Doctype.from_str("sles/16.0/en-us:DC-foo,DC-bar"))
+      'sles/16.0@unknown/en-us:DC-bar,DC-foo'
 
 
 
@@ -125,8 +139,8 @@ docbuild.models.doctype.Doctype
 
       Implement repr(self).
 
-      :return: The class name with the product, the docsets, the lifecycle
-          and the languages.
+      :return: The class name with the product, the docsets, the lifecycle,
+          the languages, and any requested deliverables.
 
       >>> Doctype.from_str("sles/15-SP6@supported/en-us,de-de")
       Doctype(product='sles', docset=[15-SP6], lifecycle='supported', langs=[de-de,en-us])
@@ -139,7 +153,8 @@ docbuild.models.doctype.Doctype
 
       Every part of a Doctype is compared element-wise.
       A ``*`` for the product, the docsets or the languages of this doctype
-      matches every value.
+      matches every value. An empty ``deliverables`` list matches every
+      deliverable selection.
 
       :param other: The doctype to look for.
       :return: ``True`` if every part of ``other`` is part of this doctype.
@@ -157,12 +172,14 @@ docbuild.models.doctype.Doctype
 
       Implement hash(self).
 
-      :return: The hash of the product, the docsets and the languages.
-          The lifecycle is not part of the hash.
+      :return: The hash of the product, the lifecycle, the docsets, the
+          languages, and the deliverables.
 
       >>> a = Doctype.from_str("sles/16.0@supported")
-      >>> hash(a) == hash(Doctype.from_str("sles/16.0@beta"))
+      >>> hash(a) == hash(Doctype.from_str("sles/16.0@supported"))
       True
+      >>> hash(a) == hash(Doctype.from_str("sles/16.0@beta"))
+      False
 
 
 
@@ -243,7 +260,23 @@ docbuild.models.doctype.Doctype
 
 
 
-   .. py:method:: from_str(doctype_str: str, *, default_lang: str = 'en-us') -> Doctype
+   .. py:method:: coerce_deliverables(value: str | list[str] | None) -> list[str]
+      :classmethod:
+
+
+      Convert a comma-separated string or list into sorted unique IDs.
+
+      :param value: Deliverable IDs or DC filenames as a comma-separated
+          string, a list, or ``None``.
+      :return: The sorted, deduplicated list of deliverable identifiers.
+      :raises ValueError: If any deliverable identifier is empty or invalid.
+
+      >>> Doctype.coerce_deliverables("DC-foo,DC-bar,DC-foo")
+      ['DC-bar', 'DC-foo']
+
+
+
+   .. py:method:: from_str(doctype_str: str, *, default_lang: str = DEFAULT_LANG) -> Doctype
       :classmethod:
 
 
@@ -256,10 +289,15 @@ docbuild.models.doctype.Doctype
 
       The language segment is optional: ``sles/16`` and ``sles/16/`` all select
       English (``en-us``) by default, while ``sles/16/*`` and ``sles/16@supported/*``
-      are all equivalent and select *all* languages.
+      are all equivalent and select *all* languages. An optional
+      ``:DELIVERABLE[,DELIVERABLE...]`` suffix restricts the selection to
+      specific deliverable IDs or DC filenames (and also works when the
+      language is omitted, e.g. ``sles/16:DC-foo``).
 
       >>> str(Doctype.from_str("sles/16.0"))
       'sles/16.0@unknown/en-us'
+      >>> str(Doctype.from_str("sles/16.0:DC-foo"))
+      'sles/16.0@unknown/en-us:DC-foo'
       >>> Doctype.from_str("sles")
       Traceback (most recent call last):
       ...

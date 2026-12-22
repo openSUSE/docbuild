@@ -1,0 +1,48 @@
+docbuild.models.run.DeliverableStatus
+=====================================
+
+.. py:class:: docbuild.models.run.DeliverableStatus
+
+   Bases: :py:obj:`enum.StrEnum`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.run.DeliverableStatus
+      :parts: 1
+
+
+   Execution status for a single deliverable.
+
+   >>> DeliverableStatus("failed")
+   <DeliverableStatus.FAILED: 'failed'>
+
+
+   .. py:attribute:: SUCCESS
+      :value: 'success'
+
+
+      The deliverable was built.
+
+
+
+   .. py:attribute:: FAILED
+      :value: 'failed'
+
+
+      The build of the deliverable failed.
+
+
+
+   .. py:attribute:: SKIPPED
+      :value: 'skipped'
+
+
+      The deliverable was not built on purpose.
+
+
+
+   .. py:attribute:: UNSTARTED
+      :value: 'unstarted'
+
+
+      The build of the deliverable has not started yet.
+
+

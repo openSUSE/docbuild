@@ -1,0 +1,45 @@
+docbuild.tasks.repo.RepoUpdateSummary
+=====================================
+
+.. py:class:: docbuild.tasks.repo.RepoUpdateSummary
+
+   Summary of a run over the permanent repositories.
+
+   The labels are abbreviated repository names like ``org/repo`` or, for
+   repositories without a readable remote, the directory name.
+
+
+   .. py:attribute:: updated
+      :type:  tuple[str, ...]
+      :value: ()
+
+
+      Repositories that were fetched successfully.
+
+
+
+   .. py:attribute:: failed
+      :type:  tuple[str, ...]
+      :value: ()
+
+
+      Repositories whose update failed.
+
+
+
+   .. py:attribute:: skipped
+      :type:  tuple[str, ...]
+      :value: ()
+
+
+      Repositories that are not cloned yet and were not updated.
+
+
+
+   .. py:property:: exit_code
+      :type: int
+
+
+      Return ``0`` if every repository was updated, ``1`` otherwise.
+
+

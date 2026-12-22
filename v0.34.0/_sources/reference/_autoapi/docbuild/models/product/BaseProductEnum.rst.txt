@@ -1,0 +1,17 @@
+docbuild.models.product.BaseProductEnum
+=======================================
+
+.. py:class:: docbuild.models.product.BaseProductEnum
+
+   Bases: :py:obj:`enum.StrEnum`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.product.BaseProductEnum
+      :parts: 1
+
+
+   Base class for product enums with custom error handling.
+
+   An unknown value raises a :class:`ValueError` that lists all
+   allowed values. Through :class:`StrEnumMeta`, members can also be
+   looked up by a name with dashes, for example ``Product["sle-ha"]``.
+

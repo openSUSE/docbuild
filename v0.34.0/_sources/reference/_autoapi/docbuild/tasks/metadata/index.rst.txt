@@ -1,0 +1,29 @@
+docbuild.tasks.metadata
+=======================
+
+.. py:module:: docbuild.tasks.metadata
+
+.. autoapi-nested-parse::
+
+   Metadata processing tasks.
+
+   Public API for the metadata task package. Import :func:`process` to run the
+   full metadata extraction pipeline, or :func:`process_doctype` for a single
+   doctype.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /reference/_autoapi/docbuild/tasks/metadata/daps/index
+   /reference/_autoapi/docbuild/tasks/metadata/deliverables/index
+   /reference/_autoapi/docbuild/tasks/metadata/manifest/index
+   /reference/_autoapi/docbuild/tasks/metadata/prebuilt/index
+   /reference/_autoapi/docbuild/tasks/metadata/repos/index
+   /reference/_autoapi/docbuild/tasks/metadata/runner/index
+
+

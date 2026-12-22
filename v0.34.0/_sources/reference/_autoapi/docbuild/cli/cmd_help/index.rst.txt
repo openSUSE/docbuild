@@ -1,0 +1,63 @@
+docbuild.cli.cmd_help
+=====================
+
+.. py:module:: docbuild.cli.cmd_help
+
+.. autoapi-nested-parse::
+
+   Show short help topics with links to the full documentation.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.cli.cmd_help.show_topic
+   docbuild.cli.cmd_help.help_topics
+   docbuild.cli.cmd_help.envconfig
+   docbuild.cli.cmd_help.appconfig
+   docbuild.cli.cmd_help.portalxml
+   docbuild.cli.cmd_help.doctypes
+   docbuild.cli.cmd_help.logs
+
+
+Module Contents
+---------------
+
+.. py:function:: show_topic(title: str, description: str, doc_path: str) -> None
+
+   Print a help topic and its documentation link.
+
+
+.. py:function:: help_topics(ctx: click.Context) -> None
+
+   Show quick guides to common Docbuild topics.
+
+
+.. py:function:: envconfig() -> None
+
+   Find and inspect environment configuration files.
+
+
+.. py:function:: appconfig() -> None
+
+   Find and inspect application configuration files.
+
+
+.. py:function:: portalxml() -> None
+
+   Explain how the portal XML file is organized.
+
+
+.. py:function:: doctypes() -> None
+
+   Show how to select documents with a doctype.
+
+
+.. py:function:: logs() -> None
+
+   Find log settings and increase console verbosity.
+
+

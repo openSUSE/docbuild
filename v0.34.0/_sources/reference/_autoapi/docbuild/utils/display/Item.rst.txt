@@ -1,0 +1,36 @@
+docbuild.utils.display.Item
+===========================
+
+.. py:class:: docbuild.utils.display.Item
+
+   Handle for one item; it succeeds unless skipped, failed, or raising.
+
+   :param state: The outcome of the item. It is ``None`` while the item
+       is running.
+
+   >>> item = Item()
+   >>> item.skip()
+   >>> item.state
+   <ItemState.SKIPPED: '[skipped]↷'>
+
+
+   .. py:attribute:: state
+      :type:  ItemState | None
+      :value: None
+
+
+      The outcome of the item, or ``None`` while it is running.
+
+
+
+   .. py:method:: skip() -> None
+
+      Mark the item as skipped.
+
+
+
+   .. py:method:: fail() -> None
+
+      Mark the item as failed without raising.
+
+

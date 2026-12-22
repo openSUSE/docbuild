@@ -16,6 +16,7 @@ Functions
 
    docbuild.utils.merge.merge_docsets
    docbuild.utils.merge.merge_langs
+   docbuild.utils.merge.merge_deliverables
    docbuild.utils.merge.dedup_doctypes
    docbuild.utils.merge.split_wildcard_docset
    docbuild.utils.merge.merge_doctypes
@@ -45,6 +46,18 @@ Module Contents
    :return: Merged sorted list of LanguageCode objects.
 
 
+.. py:function:: merge_deliverables(d1: collections.abc.Sequence[str], d2: collections.abc.Sequence[str]) -> list[str]
+
+   Merge two deliverable selector lists.
+
+   An empty list means all deliverables, so combining it with any other list
+   yields an empty (unfiltered) list.
+
+   :param d1: First list of deliverable selectors.
+   :param d2: Second list of deliverable selectors.
+   :return: Sorted unique deliverable selectors, or ``[]`` when unfiltered.
+
+
 .. py:function:: dedup_doctypes(doctypes: collections.abc.Sequence[docbuild.models.doctype.Doctype]) -> list[docbuild.models.doctype.Doctype]
 
    Remove duplicate Doctype objects from a list, preserving order.
@@ -69,13 +82,17 @@ Module Contents
    Merge a list of Doctype instances into a minimal set of non-redundant entries.
 
    Strategy:
-       - For each incoming Doctype `dt`, compare it to the existing `result` list.
-       - If any existing Doctype can absorb `dt`, extend its docset/langs as needed.
-       - If `dt` can absorb an existing one, replace it.
-       - Otherwise, keep both.
+       - If one Doctype contains another, keep the broader one.
+       - If two Doctypes share the exact same scope (product, lifecycle,
+         docset, langs), union their ``deliverables`` (with an empty list
+         representing all deliverables).
+       - If two Doctypes share the same ``deliverables`` filter, merge their
+         ``docset`` or ``langs`` when possible.
        - Wildcards ("*") are treated as "contains all" and will cause merging
          if overlap exists.
-       - ``docset`` and ``langs`` are always sorted lists.
+       - Repeat until a fixed point is reached so transitive merges (for
+         example after combining deliverables on each language) collapse.
+       - ``docset``, ``langs``, and ``deliverables`` are always sorted lists.
 
    Examples:
        - ``foo/1,2/en-us + foo/*/en-us`` => ``foo/*/en-us``
@@ -83,6 +100,8 @@ Module Contents
        - ``foo/1,2/en-us + bar/1,2/en-us`` => ``foo/1,2/en-us, bar/1,2/en-us``
        - ``foo/1/en-us + foo/2/*`` => ``foo/1/en-us', 'foo/2/*``
        - ``foo/1/en-us,de-de + foo/2/*`` => ``foo/1/en-us,de-de, foo/2/*``
+       - ``foo/1/en-us:DC-a + foo/1/en-us:DC-b`` => ``foo/1/en-us:DC-a,DC-b``
+       - ``foo/1/en-us + foo/1/en-us:DC-a`` => ``foo/1/en-us``
 
 
 

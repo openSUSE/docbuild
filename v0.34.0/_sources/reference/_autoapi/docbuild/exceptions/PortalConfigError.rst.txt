@@ -1,0 +1,13 @@
+docbuild.exceptions.PortalConfigError
+=====================================
+
+.. py:exception:: docbuild.exceptions.PortalConfigError
+
+   Bases: :py:obj:`Exception`
+
+   .. autoapi-inheritance-diagram:: docbuild.exceptions.PortalConfigError
+      :parts: 1
+
+
+   The Portal Config cannot be read or resolved.
+

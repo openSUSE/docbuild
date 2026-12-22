@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>The Doctype Syntax &#8212; Docbuild Documentation 0.33.0</title>
+    <title>The Doctype Syntax &#8212; Docbuild Documentation 0.34.0</title>
   
   
   
@@ -26,8 +26,8 @@
   </noscript>
   
   <!-- Loaded before other Sphinx assets -->
-  <link href="../../_static/styles/theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
-<link href="../../_static/styles/pydata-sphinx-theme.css?digest=75c7c72ae941e8b558d8" rel="stylesheet" />
+  <link href="../../_static/styles/theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
+<link href="../../_static/styles/pydata-sphinx-theme.css?digest=635c5482e65e7b04ff08" rel="stylesheet" />
 
     <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="../../_static/graphviz.css?v=4ae1632d" />
@@ -37,12 +37,12 @@
     <link rel="stylesheet" type="text/css" href="../../_static/css/custom.css?v=cfb732c6" />
   
   <!-- So that users can add custom icons -->
-  <script defer src="../../_static/scripts/fontawesome.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/fontawesome.js?digest=635c5482e65e7b04ff08"></script>
   <!-- Pre-loaded scripts that we'll load fully later -->
-  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
-<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
+  <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
+<link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=3595839c"></script>
+    <script src="../../_static/documentation_options.js?v=bbce7252"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -50,9 +50,9 @@
     <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../_static/design-tabs.js?v=fcb327ea"></script>
     <script>DOCUMENTATION_OPTIONS.pagename = 'user/concepts/doctypes';</script>
     <script>
-        DOCUMENTATION_OPTIONS.theme_version = '0.24.0';
+        DOCUMENTATION_OPTIONS.theme_version = '0.25.0';
         DOCUMENTATION_OPTIONS.theme_switcher_json_url = 'https://opensuse.github.io/docbuild/versions.json';
-        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.33.0';
+        DOCUMENTATION_OPTIONS.theme_switcher_version_match = 'v0.34.0';
         DOCUMENTATION_OPTIONS.show_version_warning_banner =
             false;
         </script>
@@ -65,7 +65,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.33.0" />
+  <meta name="docsearch:version" content="0.34.0" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -416,6 +416,7 @@
 <li class="toctree-l1 has-children"><a class="reference internal" href="../config/index.html">Working with Docbuild configs</a><details><summary><span class="toctree-toggle" role="presentation"><i class="fa-solid fa-chevron-down"></i></span></summary><ul>
 <li class="toctree-l2"><a class="reference internal" href="../config/init.html">Creating Starter Configuration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../config/view.html">Viewing the Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../config/dir.html">Inspecting Configuration File Locations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../config/validate.html">Validating Configuration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../config/config-cli.html">Setting Config Keys on the Command Line</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../config/theme.html">Configuring the Terminal Theme</a></li>
@@ -510,7 +511,7 @@ describes the documents that are going to be processed.</p>
 <p>The general syntax for a doctype is:</p>
 <div class="literal-block-wrapper docutils container" id="ebnf-doctype-syntax">
 <div class="code-block-caption"><span class="caption-text">EBNF for the Doctype syntax</span><a class="headerlink" href="#ebnf-doctype-syntax" title="Link to this code">#</a></div>
-<div class="highlight-ebnf notranslate"><div class="highlight"><pre><span></span><span class="k">Doctype </span><span class="o">=</span> <span class="p">[</span><span class="s2">&quot;/&quot;</span><span class="p">]</span> <span class="p">[</span><span class="k">PRODUCT</span><span class="p">]</span> <span class="s2">&quot;/&quot;</span> <span class="p">[</span><span class="k">DOCSET </span><span class="p">{</span><span class="s2">&quot;,&quot;</span> <span class="k">DOCSET</span><span class="p">}]</span> <span class="p">[</span><span class="s2">&quot;@&quot;</span> <span class="k">LIFECYCLES</span><span class="p">]</span> <span class="p">[</span><span class="s2">&quot;/&quot;</span> <span class="p">[</span><span class="k">LANGS</span><span class="p">]]</span> <span class="p">;</span>
+<div class="highlight-ebnf notranslate"><div class="highlight"><pre><span></span><span class="k">Doctype </span><span class="o">=</span> <span class="p">[</span><span class="s2">&quot;/&quot;</span><span class="p">]</span> <span class="p">[</span><span class="k">PRODUCT</span><span class="p">]</span> <span class="s2">&quot;/&quot;</span> <span class="p">[</span><span class="k">DOCSET </span><span class="p">{</span><span class="s2">&quot;,&quot;</span> <span class="k">DOCSET</span><span class="p">}]</span> <span class="p">[</span><span class="s2">&quot;@&quot;</span> <span class="k">LIFECYCLES</span><span class="p">]</span> <span class="p">[</span><span class="s2">&quot;/&quot;</span> <span class="p">[</span><span class="k">LANGS</span><span class="p">]]</span> <span class="p">[</span><span class="s2">&quot;:&quot;</span> <span class="k">DELIVERABLE </span><span class="p">{</span><span class="s2">&quot;,&quot;</span> <span class="k">DELIVERABLE</span><span class="p">}]</span> <span class="p">;</span>
 </pre></div>
 </div>
 </div>
@@ -529,6 +530,9 @@ If you specify multiple lifecycles, separate them with commas (e.g., <code class
 You can omit this field if the language is not relevant or you can use <code class="docutils literal notranslate"><span class="pre">*</span></code> to match all languages.
 If you leave this field empty, it will default to English (<code class="docutils literal notranslate"><span class="pre">en-us</span></code>).
 If you specify multiple languages, separate them with commas (e.g., <code class="docutils literal notranslate"><span class="pre">en-us,de-de</span></code>).</p></li>
+<li><p><strong>DELIVERABLE</strong> (optional): One or more specific deliverable IDs or DC filenames, separated by commas after a colon (e.g., <code class="docutils literal notranslate"><span class="pre">:DC-foo,DC-bar</span></code>).
+For DAPS-built deliverables, you can pass either the deliverable <code class="docutils literal notranslate"><span class="pre">xml:id</span></code> or the DC filename; for prebuilt deliverables, only the <code class="docutils literal notranslate"><span class="pre">xml:id</span></code> is accepted.
+When omitted, all deliverables in the matched scope are selected.</p></li>
 </ul>
 <p>Some common examples of doctypes are:</p>
 <ul class="simple">
@@ -541,6 +545,8 @@ If you specify multiple languages, separate them with commas (e.g., <code class=
 <li><p><code class="docutils literal notranslate"><span class="pre">*/&#64;beta,supported/de-de</span></code>: Matches all deliverables in German that are in the beta or supported lifecycle, regardless of the product or docset.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">//*</span></code>: Matches all deliverables in all languages, regardless of the product, docset, or lifecycle.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">//</span></code>: Matches all English deliverables, regardless of the product, docset, or lifecycle. Same as <code class="docutils literal notranslate"><span class="pre">*/*/en-us</span></code> or <code class="docutils literal notranslate"><span class="pre">//en-us</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sles/16.1/en-us:DC-foo,DC-bar</span></code>: Matches only <code class="docutils literal notranslate"><span class="pre">DC-foo</span></code> and <code class="docutils literal notranslate"><span class="pre">DC-bar</span></code> for SLES 16.1 in English.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sles/16.1:DC-foo</span></code>: Same as <code class="docutils literal notranslate"><span class="pre">sles/16.1/en-us:DC-foo</span></code> (the omitted language defaults to <code class="docutils literal notranslate"><span class="pre">en-us</span></code>).</p></li>
 </ul>
 <section id="minimal-set-of-doctypes">
 <h2>Minimal Set of Doctypes<a class="headerlink" href="#minimal-set-of-doctypes" title="Link to this heading">#</a></h2>
@@ -551,6 +557,8 @@ However, docbuild tries to find overlaps in the specified doctypes and only retu
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span>[1] sles/*/en-us + sles/15-SP6/en-us      =&gt; sles/*/en-us
 [2] sles/*/en-us + sles/15-SP6/de-de      =&gt; sles/*/en-us,sles/15-SP6/de-de
 [3] sles/15-SP6/en-us + sles/15-SP6/de-de =&gt; sles/15-SP6/en-us,de-de
+[4] sles/16.1/en-us:DC-a + sles/16.1/en-us:DC-b =&gt; sles/16.1/en-us:DC-a,DC-b
+[5] sles/16.1/en-us + sles/16.1/en-us:DC-a      =&gt; sles/16.1/en-us
 </pre></div>
 </div>
 </div>
@@ -559,6 +567,8 @@ However, docbuild tries to find overlaps in the specified doctypes and only retu
 <li><p>An <code class="docutils literal notranslate"><span class="pre">*</span></code> as docset matches all docsets. A docset 15-SP6 is included.</p></li>
 <li><p>This can’t be reduced further, so it stays as it is.</p></li>
 <li><p>Both products and docsets are the same, only the languages are different. These two sets are combined into one.</p></li>
+<li><p>Both entries share the same scope, so their deliverable filters are combined.</p></li>
+<li><p>An unfiltered doctype covers all deliverables and absorbs a filtered doctype in the same scope.</p></li>
 </ol>
 </section>
 </section>
@@ -652,8 +662,8 @@ However, docbuild tries to find overlaps in the specified doctypes and only retu
   </div>
   
   <!-- Scripts loaded after <body> so the DOM is not blocked -->
-  <script defer src="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8"></script>
-<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8"></script>
+  <script defer src="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08"></script>
+<script defer src="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08"></script>
 
   <footer class="bd-footer">
 <div class="bd-footer__inner bd-page-width">
@@ -686,7 +696,7 @@ However, docbuild tries to find overlaps in the specified doctypes and only retu
         <div class="footer-item">
 <p class="theme-version">
   <!-- # L10n: Setting the PST URL as an argument as this does not need to be localized -->
-  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.24.0.
+  Built with the <a href="https://pydata-sphinx-theme.readthedocs.io/en/stable/index.html">PyData Sphinx Theme</a> 0.25.0.
 </p></div>
       
     </div>

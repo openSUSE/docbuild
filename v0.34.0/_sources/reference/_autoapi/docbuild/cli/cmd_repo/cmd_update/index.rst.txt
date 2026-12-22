@@ -1,0 +1,60 @@
+docbuild.cli.cmd_repo.cmd_update
+================================
+
+.. py:module:: docbuild.cli.cmd_repo.cmd_update
+
+.. autoapi-nested-parse::
+
+   Update permanent repositories.
+
+   Choose exactly one mode: provide one or more REPOS repository arguments,
+   or use --all to update all locally available repositories. Do not combine
+   them.
+
+   Only repositories that exist in the permanent directory are updated. A
+   repository that is not cloned yet is skipped; run ``docbuild repo clone``
+   for it first.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.cli.cmd_repo.cmd_update.update
+   docbuild.cli.cmd_repo.cmd_update.print_summary
+
+
+Module Contents
+---------------
+
+.. py:function:: update(ctx: click.Context, repos: tuple[str, ...], all_repos: bool) -> None
+
+   Update the permanent repositories that are already cloned.
+
+   Choose exactly one mode: provide one or more repository arguments,
+   or use --all to update all locally available repositories. Do not
+   combine them.
+
+   Only repositories in the permanent directory (the same ones shown by
+   ``docbuild repo list``) can be updated. Repositories that are not cloned
+   yet are skipped; run ``docbuild repo clone`` for them first.
+
+
+
+
+   :param repos: A tuple of repository selectors. If empty, all locally
+       available repositories are updated.
+   :param all_repos: Whether the ``--all`` option was given.
+   :param ctx: The Click context object.
+
+
+.. py:function:: print_summary(summary: docbuild.tasks.repo.RepoUpdateSummary, repo_dir: pathlib.Path) -> None
+
+   Print a short overview of the update run.
+
+   :param summary: The outcome of the update run.
+   :param repo_dir: Path to the permanent repository directory.
+
+

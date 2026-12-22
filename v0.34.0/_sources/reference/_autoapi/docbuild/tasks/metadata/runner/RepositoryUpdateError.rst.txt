@@ -1,0 +1,13 @@
+docbuild.tasks.metadata.runner.RepositoryUpdateError
+====================================================
+
+.. py:exception:: docbuild.tasks.metadata.runner.RepositoryUpdateError
+
+   Bases: :py:obj:`Exception`
+
+   .. autoapi-inheritance-diagram:: docbuild.tasks.metadata.runner.RepositoryUpdateError
+      :parts: 1
+
+
+   One or more repositories could not be updated.
+

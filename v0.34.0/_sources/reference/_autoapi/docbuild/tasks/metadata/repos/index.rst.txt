@@ -1,0 +1,39 @@
+docbuild.tasks.metadata.repos
+=============================
+
+.. py:module:: docbuild.tasks.metadata.repos
+
+.. autoapi-nested-parse::
+
+   Git repository management for metadata processing.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.tasks.metadata.repos.update_repositories
+   docbuild.tasks.metadata.repos.record_repository_failures
+
+
+Module Contents
+---------------
+
+.. py:function:: update_repositories(deliverables: list[docbuild.models.deliverable.Deliverable], bare_repo_dir: pathlib.Path) -> bool
+   :async:
+
+
+   Update all Git repositories associated with the deliverables.
+
+   :param deliverables: A list of Deliverable objects.
+   :param bare_repo_dir: The root directory for storing permanent bare clones.
+   :return: ``True`` if all repositories updated successfully, ``False`` otherwise.
+
+
+.. py:function:: record_repository_failures(urls: set[str], deliverables: list[docbuild.models.deliverable.Deliverable]) -> None
+
+   Attribute failed shared repository updates to their selected deliverables.
+
+

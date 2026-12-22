@@ -1,0 +1,245 @@
+docbuild.config.xml.references
+==============================
+
+.. py:module:: docbuild.config.xml.references
+
+.. autoapi-nested-parse::
+
+   Check <ref/> links on a stitched XML configuration file.
+
+   A ``<ref/>`` element in a docset points to another part of the
+   configuration: a product, a docset, a deliverable, a subdeliverable
+   or an external link. After stitching, all these targets are in one
+   XML tree, so each reference can be checked with an XPath expression.
+
+   The main entry point is
+   :func:`docbuild.config.xml.references.check_stitched_references`.
+   It decides which kind of target a ``<ref/>`` points to and calls
+   one of these helpers:
+
+   * :func:`docbuild.config.xml.references.check_ref_to_subdeliverable`
+   * :func:`docbuild.config.xml.references.check_ref_to_deliverable`
+   * :func:`docbuild.config.xml.references.check_ref_to_link`
+   * :func:`docbuild.config.xml.references.check_ref_to_docset`
+   * :func:`docbuild.config.xml.references.check_ref_to_product`
+
+   Each helper returns ``None`` for a valid reference and an error
+   message for a broken one.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.config.xml.references.check_ref_to_subdeliverable
+   docbuild.config.xml.references.check_ref_to_deliverable
+   docbuild.config.xml.references.check_ref_to_link
+   docbuild.config.xml.references.check_ref_to_docset
+   docbuild.config.xml.references.check_ref_to_product
+   docbuild.config.xml.references.check_stitched_references
+
+
+Module Contents
+---------------
+
+.. py:function:: check_ref_to_subdeliverable(ref: lxml.etree._Element, attrs: dict[str, str]) -> str | None
+
+   Check reference to a subdeliverable.
+
+   The reference is valid if the deliverable with the given DC file
+   in the default language of the docset has the given subdeliverable.
+
+   :param ref: The ``<ref/>`` element. It is used to find the root of
+       the tree and the product and docset that contain the reference.
+   :param attrs: The attributes of the ``<ref/>`` element. It must
+       contain the keys ``product``, ``docset``, ``dc`` and
+       ``subdeliverable``.
+   :return: ``None`` if the reference is valid, otherwise an
+       error message.
+
+   >>> from lxml import etree
+   >>> root = etree.fromstring(
+   ...     '<docservconfig><product productid="sles"><docset setid="16.0">'
+   ...     '<builddocs><language lang="en-us" default="1"><deliverable>'
+   ...     '<dc>DC-SLES-all</dc><subdeliverable>book-admin</subdeliverable>'
+   ...     '</deliverable></language></builddocs>'
+   ...     '<internal><ref product="sles" docset="16.0" dc="DC-SLES-all"'
+   ...     ' subdeliverable="book-admin"/></internal>'
+   ...     '</docset></product></docservconfig>'
+   ... )
+   >>> ref = root.find(".//ref")
+   >>> check_ref_to_subdeliverable(ref, dict(ref.attrib)) is None
+   True
+   >>> attrs = dict(ref.attrib, subdeliverable="book-missing")
+   >>> print(check_ref_to_subdeliverable(ref, attrs))
+   Failed reference from 'sles/16.0' to sles/16.0:DC-SLES-all#book-missing:
+   Referenced subdeliverable does not exist.
+
+
+.. py:function:: check_ref_to_deliverable(ref: lxml.etree._Element, attrs: dict[str, str]) -> str | None
+
+   Check reference to a deliverable.
+
+   The reference is valid if the default language of the docset has a
+   deliverable with the given DC file and this deliverable has no
+   subdeliverables. If it has subdeliverables, the reference must
+   name one of them.
+
+   :param ref: The ``<ref/>`` element. It is used to find the root of
+       the tree and the product and docset that contain the reference.
+   :param attrs: The attributes of the ``<ref/>`` element. It must
+       contain the keys ``product``, ``docset`` and ``dc``.
+   :return: ``None`` if the reference is valid, otherwise an
+       error message.
+
+   >>> from lxml import etree
+   >>> root = etree.fromstring(
+   ...     '<docservconfig><product productid="sles"><docset setid="16.0">'
+   ...     '<builddocs><language lang="en-us" default="1">'
+   ...     '<deliverable><dc>DC-SLES-admin</dc></deliverable>'
+   ...     '</language></builddocs>'
+   ...     '<internal><ref product="sles" docset="16.0" dc="DC-SLES-admin"/>'
+   ...     '</internal></docset></product></docservconfig>'
+   ... )
+   >>> ref = root.find(".//ref")
+   >>> check_ref_to_deliverable(ref, dict(ref.attrib)) is None
+   True
+   >>> attrs = dict(ref.attrib, dc="DC-SLES-missing")
+   >>> print(check_ref_to_deliverable(ref, attrs))
+   Failed reference from 'sles/16.0' to sles/16.0:DC-SLES-missing:
+   Referenced deliverable does not exist.
+
+
+.. py:function:: check_ref_to_link(ref: lxml.etree._Element, attrs: dict[str, str]) -> str | None
+
+   Check ref to an external link.
+
+   The reference is valid if the default language of the docset has an
+   external ``<link/>`` with the given ``linkid``.
+
+   :param ref: The ``<ref/>`` element. It is used to find the root of
+       the tree and the product and docset that contain the reference.
+   :param attrs: The attributes of the ``<ref/>`` element. It must
+       contain the keys ``product``, ``docset`` and ``link``.
+   :return: ``None`` if the reference is valid, otherwise an
+       error message.
+
+   >>> from lxml import etree
+   >>> root = etree.fromstring(
+   ...     '<docservconfig><product productid="sles"><docset setid="16.0">'
+   ...     '<builddocs><language lang="en-us" default="1"><external>'
+   ...     '<link linkid="release-notes">https://www.suse.com/releasenotes/</link>'
+   ...     '</external></language></builddocs>'
+   ...     '<internal><ref product="sles" docset="16.0" link="release-notes"/>'
+   ...     '</internal></docset></product></docservconfig>'
+   ... )
+   >>> ref = root.find(".//ref")
+   >>> check_ref_to_link(ref, dict(ref.attrib)) is None
+   True
+   >>> attrs = dict(ref.attrib, link="missing-link")
+   >>> print(check_ref_to_link(ref, attrs))
+   Failed reference from 'sles/16.0' to sles/16.0@missing-link:
+   Referenced external link does not exist.
+
+
+.. py:function:: check_ref_to_docset(ref: lxml.etree._Element, attrs: dict[str, str]) -> str | None
+
+   Check reference to a docset.
+
+   The reference is valid if the product has a docset with the
+   given ``setid``.
+
+   :param ref: The ``<ref/>`` element. It is used to find the root of
+       the tree and the product and docset that contain the reference.
+   :param attrs: The attributes of the ``<ref/>`` element. It must
+       contain the keys ``product`` and ``docset``.
+   :return: ``None`` if the reference is valid, otherwise an
+       error message.
+
+   >>> from lxml import etree
+   >>> root = etree.fromstring(
+   ...     '<docservconfig><product productid="sles">'
+   ...     '<docset setid="15-SP7"/>'
+   ...     '<docset setid="16.0"><internal>'
+   ...     '<ref product="sles" docset="15-SP7"/>'
+   ...     '</internal></docset></product></docservconfig>'
+   ... )
+   >>> ref = root.find(".//ref")
+   >>> check_ref_to_docset(ref, dict(ref.attrib)) is None
+   True
+   >>> attrs = dict(ref.attrib, docset="12-SP5")
+   >>> print(check_ref_to_docset(ref, attrs))
+   Failed reference from 'sles/16.0' to sles/12-SP5:
+   Referenced docset does not exist.
+
+
+.. py:function:: check_ref_to_product(ref: lxml.etree._Element, attrs: dict[str, str]) -> str | None
+
+   Check reference to a product.
+
+   The reference is valid if the configuration has a product with the
+   given ``productid``.
+
+   :param ref: The ``<ref/>`` element. It is used to find the root of
+       the tree and the product and docset that contain the reference.
+   :param attrs: The attributes of the ``<ref/>`` element. It must
+       contain the key ``product``.
+   :return: ``None`` if the reference is valid, otherwise an
+       error message.
+
+   >>> from lxml import etree
+   >>> root = etree.fromstring(
+   ...     '<docservconfig><product productid="sles"><docset setid="16.0">'
+   ...     '<internal><ref product="sled"/></internal>'
+   ...     '</docset></product><product productid="sled"/></docservconfig>'
+   ... )
+   >>> ref = root.find(".//ref")
+   >>> check_ref_to_product(ref, dict(ref.attrib)) is None
+   True
+   >>> attrs = dict(ref.attrib, product="missing-product")
+   >>> print(check_ref_to_product(ref, attrs))
+   Failed reference from 'sles/16.0' to missing-product:
+   Referenced product does not exist.
+
+
+.. py:function:: check_stitched_references(tree: lxml.etree._ElementTree) -> list[str]
+
+   Check <ref> elements for broken references.
+
+   This function is a Python equivalent of the
+   ``global-check-ref-list.xsl`` stylesheet.
+
+   The kind of target is taken from the attributes of each ``<ref/>``,
+   from the most specific to the least specific:
+
+   #. ``product``, ``docset``, ``dc`` and ``subdeliverable``: see
+      :func:`check_ref_to_subdeliverable`
+   #. ``product``, ``docset`` and ``dc``: see
+      :func:`check_ref_to_deliverable`
+   #. ``product``, ``docset`` and ``link``: see
+      :func:`check_ref_to_link`
+   #. ``product`` and ``docset``: see :func:`check_ref_to_docset`
+   #. ``product`` only: see :func:`check_ref_to_product`
+
+   A ``<ref/>`` without a ``product`` attribute is reported as an
+   error, too. The RNC validation should catch it before.
+
+   :param tree: The tree of the stitched XML file.
+   :returns: A list of error messages for any broken references found.
+       The list is empty if all references are valid.
+
+   >>> from lxml import etree
+   >>> tree = etree.ElementTree(etree.fromstring(
+   ...     '<docservconfig><product productid="sles"><docset setid="16.0">'
+   ...     '<internal><ref product="sles" docset="16.0"/>'
+   ...     '<ref product="sles" docset="12-SP5"/></internal>'
+   ...     '</docset></product></docservconfig>'
+   ... ))
+   >>> for error in check_stitched_references(tree):
+   ...     print(error)
+   Failed reference from 'sles/16.0' to sles/12-SP5:
+   Referenced docset does not exist.
+
+

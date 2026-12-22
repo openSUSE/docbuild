@@ -1,0 +1,46 @@
+docbuild.models.homepage.ProductDescription
+===========================================
+
+.. py:class:: docbuild.models.homepage.ProductDescription(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.homepage.ProductDescription
+      :parts: 1
+
+
+   Represents a localized description for a product.
+
+   It holds the title of one ``<desc>`` element of a product in the
+   portal config.
+
+   >>> ProductDescription(lang="en-us", default=True, description="Linux for servers")
+   ProductDescription(lang='en-us', default=True, description='Linux for servers')
+   >>> ProductDescription(lang="en-us")
+   Traceback (most recent call last):
+   ...
+   pydantic_core._pydantic_core.ValidationError: 1 validation error for ProductDescription
+
+
+   .. py:attribute:: lang
+      :type:  str
+
+      The language code of the description, for example ``en-us``.
+
+
+
+   .. py:attribute:: default
+      :type:  bool
+      :value: False
+
+
+      Whether the description is in the default language ``en-us``.
+
+
+
+   .. py:attribute:: description
+      :type:  str
+
+      The title of the description.
+
+

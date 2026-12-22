@@ -11,3 +11,38 @@ docbuild.models.run.DeliverableStatus
 
    Execution status for a single deliverable.
 
+   >>> DeliverableStatus("failed")
+   <DeliverableStatus.FAILED: 'failed'>
+
+
+   .. py:attribute:: SUCCESS
+      :value: 'success'
+
+
+      The deliverable was built.
+
+
+
+   .. py:attribute:: FAILED
+      :value: 'failed'
+
+
+      The build of the deliverable failed.
+
+
+
+   .. py:attribute:: SKIPPED
+      :value: 'skipped'
+
+
+      The deliverable was not built on purpose.
+
+
+
+   .. py:attribute:: UNSTARTED
+      :value: 'unstarted'
+
+
+      The build of the deliverable has not started yet.
+
+

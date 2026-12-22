@@ -1,0 +1,27 @@
+docbuild.tasks
+==============
+
+.. py:module:: docbuild.tasks
+
+.. autoapi-nested-parse::
+
+   Tasks for building, managing, and publishing documentation.
+
+
+
+Submodules
+----------
+
+.. toctree::
+   :maxdepth: 1
+
+   /reference/_autoapi/docbuild/tasks/check/index
+   /reference/_autoapi/docbuild/tasks/metadata/index
+   /reference/_autoapi/docbuild/tasks/portal/index
+   /reference/_autoapi/docbuild/tasks/publish/index
+   /reference/_autoapi/docbuild/tasks/repo/index
+   /reference/_autoapi/docbuild/tasks/sitemap/index
+   /reference/_autoapi/docbuild/tasks/translations/index
+   /reference/_autoapi/docbuild/tasks/worktrees/index
+
+

@@ -1,0 +1,78 @@
+docbuild.cli.cmd_config.dir
+===========================
+
+.. py:module:: docbuild.cli.cmd_config.dir
+
+.. autoapi-nested-parse::
+
+   CLI interface to show configuration file search locations and status.
+
+
+
+Classes
+-------
+
+.. toctree::
+   :hidden:
+
+   /reference/_autoapi/docbuild/cli/cmd_config/dir/ConfigFileStatus
+   /reference/_autoapi/docbuild/cli/cmd_config/dir/ConfigCandidate
+
+.. autoapisummary::
+
+   docbuild.cli.cmd_config.dir.ConfigFileStatus
+   docbuild.cli.cmd_config.dir.ConfigCandidate
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.cli.cmd_config.dir.collect_candidates
+   docbuild.cli.cmd_config.dir.dir_config
+
+
+Module Contents
+---------------
+
+.. py:function:: collect_candidates(user_path: pathlib.Path | str | None, search_dirs: collections.abc.Iterable[str | pathlib.Path], basenames: collections.abc.Iterable[str]) -> list[ConfigCandidate]
+
+   Evaluate configuration file candidates in discovery order.
+
+   Mirrors :func:`docbuild.config.load.handle_config`:
+
+   - If ``user_path`` is set, auto-discovery is skipped and only that path is checked.
+   - Otherwise, each directory in ``search_dirs`` is checked in order, and only
+     the first existing basename in a directory is active (``Found``); later
+     existing basenames in the same directory are marked ``Skipped``.
+
+   :param user_path: Explicit override path from ``--app-config`` or ``--env-config``.
+   :param search_dirs: Directories searched in order of increasing priority.
+   :param basenames: Candidate filenames per directory in priority order.
+   :return: Ordered list of evaluated :class:`ConfigCandidate` entries.
+
+
+.. py:function:: dir_config(ctx: click.Context, app: bool, env: bool, found: bool, missing: bool) -> None
+
+   Show configuration file search paths and which files are found.
+
+   Displays candidate paths in discovery order (lowest to highest priority).
+   Files found across different directories are all loaded and merged.
+
+   
+   Statuses:
+     * Found:    File exists and is loaded (merged with other Found files).
+     * Skipped:  File exists, but a higher-priority filename in the same
+                 directory took precedence (e.g., :file:`.config.toml` over :file:`config.toml`).
+     * Not set:  No file exists at this path.
+
+
+
+   :param ctx: The Click context object.
+   :param app: Show only application configuration paths.
+   :param env: Show only environment configuration paths.
+   :param found: Show only existing configuration files.
+   :param missing: Show only missing configuration files.
+
+

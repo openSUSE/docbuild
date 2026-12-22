@@ -1,0 +1,27 @@
+docbuild.utils.pydantic
+=======================
+
+.. py:module:: docbuild.utils.pydantic
+
+.. autoapi-nested-parse::
+
+   Helpers for validating Pydantic model fields independently.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.utils.pydantic.valid_model_fields
+
+
+Module Contents
+---------------
+
+.. py:function:: valid_model_fields(model: type[pydantic.BaseModel], data: dict[str, Any], names: tuple[str, ...]) -> dict[str, Any]
+
+   Return valid supplied values for selected model fields.
+
+

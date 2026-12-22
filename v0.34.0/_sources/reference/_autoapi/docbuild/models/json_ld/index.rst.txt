@@ -1,0 +1,146 @@
+docbuild.models.json_ld
+=======================
+
+.. py:module:: docbuild.models.json_ld
+
+.. autoapi-nested-parse::
+
+   Pydantic model for validating JSON-LD metadata embedded in HTML.
+
+   By default, validation accepts partial metadata. Set ``strict=True`` to
+   require ``inLanguage``, ``dateModified``, and at least one of ``name`` or
+   ``headline``, while rejecting unknown properties. ``description`` is optional:
+
+   .. code-block:: pycon
+
+       >>> from docbuild.models.json_ld import JsonLD
+       >>> partial = JsonLD.validate_metadata({"name": "Article"})
+       >>> partial.name
+       'Article'
+       >>> complete = JsonLD.validate_metadata(
+       ...     {
+       ...         "name": "Article",
+       ...         "headline": "Article headline",
+       ...         "description": "Article summary",
+       ...         "inLanguage": "en",
+       ...         "dateModified": "2026-12-10",
+       ...     },
+       ...     strict=True,
+       ... )
+       >>> complete.date_modified
+       '2026-12-10'
+
+   Fields using ``HttpUrl`` accept the ``http`` and ``https`` schemes;
+   ``@context`` uses a separate type. Validation does not access the referenced
+   resources.
+
+   .. code-block:: json
+
+      {
+       "@context": "https://schema.org",
+       "@type": [
+           "TechArticle"
+       ],
+       "image": "https://www.suse.com/assets/img/suse-white-logo-green.svg",
+       "name": "Introduction to SUSE AI Factory | SUSE AI Factory",
+       "isPartOf": {
+           "@type": "CreativeWorkSeries",
+           "name": "Products &amp; Solutions"
+       },
+       "inLanguage": "en",
+       "headline": "Introduction to SUSE AI Factory",
+       "description": "Learn how SUSE AI Factory replaces manual deployments with a standardized pipeline for discovering, composing, and managing AI stacks on Kubernetes clusters.",
+       "author": [
+           {
+           "@type": "Corporation",
+           "name": "SUSE Product &amp; Solution Documentation Team",
+           "url": "https://documentation.suse.com"
+           }
+       ],
+       "dateCreated": "2026-06-01T00:00+02:00",
+       "dateModified": "2026-06-01T00:00+02:00",
+       "datePublished": "2026-12-10T07:44+02:00",
+       "articleSection": [
+           "Systems Management"
+       ],
+       "about": [
+           {
+           "@type": "Thing",
+           "name": "Artificial Intelligence"
+           }
+       ],
+       "mentions": [
+           {
+           "@type": "SoftwareApplication",
+           "name": "SUSE AI Factory",
+           "applicationCategory": "Operating System",
+           "operatingSystem": "Linux",
+           "processorRequirements": "AMD64/Intel 64, POWER"
+           }
+       ],
+       "sameAs": [
+           "https://www.facebook.com/SUSEWorldwide/about",
+           "https://www.youtube.com/channel/UCHTfqIzPKz4f_dri36lAQGA",
+           "https://twitter.com/SUSE",
+           "https://www.linkedin.com/company/suse"
+       ],
+       "publisher": {
+           "@type": "Corporation",
+           "name": "SUSE",
+           "url": "https://documentation.suse.com",
+           "logo": {
+           "@type": "ImageObject",
+           "url": "https://www.suse.com/assets/img/suse-white-logo-green.svg"
+           }
+       }
+      }
+
+
+
+Classes
+-------
+
+.. toctree::
+   :hidden:
+
+   /reference/_autoapi/docbuild/models/json_ld/JsonLDImage
+   /reference/_autoapi/docbuild/models/json_ld/JsonLDNamedNode
+   /reference/_autoapi/docbuild/models/json_ld/JsonLDWork
+   /reference/_autoapi/docbuild/models/json_ld/JsonLDAgent
+   /reference/_autoapi/docbuild/models/json_ld/JsonLDThing
+   /reference/_autoapi/docbuild/models/json_ld/JsonLDSoftwareApplication
+   /reference/_autoapi/docbuild/models/json_ld/JsonLD
+
+.. autoapisummary::
+
+   docbuild.models.json_ld.JsonLDImage
+   docbuild.models.json_ld.JsonLDNamedNode
+   docbuild.models.json_ld.JsonLDWork
+   docbuild.models.json_ld.JsonLDAgent
+   docbuild.models.json_ld.JsonLDThing
+   docbuild.models.json_ld.JsonLDSoftwareApplication
+   docbuild.models.json_ld.JsonLD
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.models.json_ld.validate_calendar_date
+   docbuild.models.json_ld.likely_misspelled_json_ld_fields
+
+
+Module Contents
+---------------
+
+.. py:function:: validate_calendar_date(value: str) -> str
+
+   Validate that the given string is a valid ISO 8601 calendar date.
+
+
+.. py:function:: likely_misspelled_json_ld_fields(data: dict[str, Any], model_type: type[pydantic.BaseModel] = JsonLD, prefix: str = '') -> list[tuple[str, str]]
+
+   Return paths and likely names for misspelled fields.
+
+

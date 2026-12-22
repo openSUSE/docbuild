@@ -1,0 +1,29 @@
+docbuild.tasks.translations
+===========================
+
+.. py:module:: docbuild.tasks.translations
+
+.. autoapi-nested-parse::
+
+   Task module for resolving available deliverable translations.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.tasks.translations.resolve_actual_translations
+
+
+Module Contents
+---------------
+
+.. py:function:: resolve_actual_translations(root: lxml.etree._ElementTree, doctype: docbuild.models.doctype.Doctype, repo_dir: pathlib.Path) -> dict[str, set[str]]
+   :async:
+
+
+   Resolve actual available translations by checking the git tree cache.
+
+

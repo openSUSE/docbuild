@@ -11,6 +11,15 @@ docbuild.models.run.DeliverableResult
 
    Structured result of building an individual deliverable.
 
+   One result belongs to one deliverable in one format, for example the
+   HTML output of ``DC-SLES-admin``. Unknown fields are not allowed.
+
+   >>> result = DeliverableResult(
+   ...     product="sles", docset="16.0", lang="en-us", format="html"
+   ... )
+   >>> result.status
+   <DeliverableStatus.UNSTARTED: 'unstarted'>
+
 
    .. py:attribute:: model_config
 

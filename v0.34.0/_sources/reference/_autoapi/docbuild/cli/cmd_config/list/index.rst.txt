@@ -1,0 +1,57 @@
+docbuild.cli.cmd_config.list
+============================
+
+.. py:module:: docbuild.cli.cmd_config.list
+
+.. autoapi-nested-parse::
+
+   CLI interface to list the configuration.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.cli.cmd_config.list.print_section
+   docbuild.cli.cmd_config.list.list_config
+
+
+Module Contents
+---------------
+
+.. py:function:: print_section(title: str, data: dict[str, Any], prefix: str, flat: bool, color: str) -> None
+
+   Print a configuration section in either flat or JSON format.
+
+   In flat format, each value is printed on its own line as ``key = value``,
+   with dotted keys like ``env.paths.jinja_dir``. In JSON format, a
+   ``# title`` heading is printed first.
+
+   :param title: Heading of the section, only used in JSON format.
+   :param data: The configuration to print.
+   :param prefix: Prefix of the dotted keys, only used in flat format.
+   :param flat: Print in flat format instead of JSON.
+   :param color: Color of the keys, only used in flat format.
+
+   .. code-block:: text
+
+       env.paths.jinja_dir = '/etc/docbuild/jinja-doc-suse-com'
+
+
+.. py:function:: list_config(ctx: click.Context, app: bool, env: bool, flat: bool, validate: bool, unresolved: bool) -> None
+
+   List the configuration as JSON or flat text.
+
+
+
+
+   :param ctx: The Click context object holding DocBuildContext.
+   :param app: Show only application configuration.
+   :param env: Show only environment configuration.
+   :param flat: Output in flat dotted format (git-style).
+   :param validate: Validate configuration before listing.
+   :param unresolved: Display configuration with unresolved placeholders.
+
+

@@ -1,0 +1,13 @@
+docbuild.models.json_ld.JsonLDThing
+===================================
+
+.. py:class:: docbuild.models.json_ld.JsonLDThing(/, **data: Any)
+
+   Bases: :py:obj:`JsonLDNamedNode`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.json_ld.JsonLDThing
+      :parts: 1
+
+
+   Thing that an article is about or mentions.
+

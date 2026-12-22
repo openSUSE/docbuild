@@ -1,0 +1,50 @@
+docbuild.tasks.sitemap
+======================
+
+.. py:module:: docbuild.tasks.sitemap
+
+.. autoapi-nested-parse::
+
+   Task module for generating a sitemap.xml.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.tasks.sitemap.iter_sitemap_html
+   docbuild.tasks.sitemap.build_sitemap_tree
+   docbuild.tasks.sitemap.generate_sitemap
+
+
+Module Contents
+---------------
+
+.. py:function:: iter_sitemap_html(target_dir: pathlib.Path) -> collections.abc.Iterator[pathlib.Path]
+
+   Discover HTML, including an explicitly linked default-language root.
+
+   :param target_dir: Published documentation root.
+   :yields: Logical paths beneath the published root, without resolving URLs.
+
+
+.. py:function:: build_sitemap_tree(target_dir: pathlib.Path, base_url: str, *, on_progress: collections.abc.Callable[[str, pathlib.Path], None] | None = None) -> lxml.etree._ElementTree
+
+   Traverse directory and build the XML tree synchronously.
+
+   :param on_progress: Optional synchronous status callback. It runs in the
+       traversal thread and must be thread-safe.
+
+
+.. py:function:: generate_sitemap(target_dir: pathlib.Path, base_url: str, *, on_progress: collections.abc.Callable[[str, pathlib.Path], None] | None = None) -> pathlib.Path
+   :async:
+
+
+   Generate a sitemap.xml in the root of the target directory.
+
+   :param on_progress: Optional synchronous status callback, called from both
+       the event loop and the traversal thread. It must be thread-safe.
+
+

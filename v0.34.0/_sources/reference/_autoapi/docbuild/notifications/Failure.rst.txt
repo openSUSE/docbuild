@@ -1,0 +1,7 @@
+docbuild.notifications.Failure
+==============================
+
+.. py:class:: docbuild.notifications.Failure
+
+   Details retained alongside the pipeline's existing failure result.
+

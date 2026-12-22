@@ -1,0 +1,139 @@
+docbuild.models.cache.Cache
+===========================
+
+.. py:class:: docbuild.models.cache.Cache
+
+   Represent an immutable cache of source files and environment config.
+
+   Two caches are equal if their :attr:`combined_hash` values match.
+   So a changed file or a changed environment config makes them different.
+   The class is frozen, so a cache cannot be changed after it is created.
+
+   >>> old = Cache(env_config_hash="abc", file_hashes={"a.xml": "1"})
+   >>> new = Cache(env_config_hash="abc", file_hashes={"a.xml": "2"})
+   >>> old == new
+   False
+   >>> old.diff(new)
+   {'a.xml'}
+
+
+   .. py:attribute:: env_config_hash
+      :type:  str
+
+      The hash of the environment config.
+
+
+
+   .. py:attribute:: file_hashes
+      :type:  dict[str, str]
+
+      Map of each relative file path to the hash of its content.
+
+
+
+   .. py:method:: from_json(path: pathlib.Path) -> Self
+      :classmethod:
+
+
+      Load the cache from a JSON file. Returns an empty cache on failure.
+
+      The file holds the keys ``env_config_hash`` and ``dependencies``.
+      A missing key gets an empty value.
+
+      :param path: The path of the JSON file.
+      :return: The loaded cache. If the file does not exist, cannot be read
+          or is not valid JSON, an empty cache.
+
+      >>> Cache.from_json(Path("does-not-exist.json"))
+      Cache(env_config_hash='', file_hashes={})
+
+
+
+   .. py:method:: to_json(path: pathlib.Path) -> None
+
+      Save the cache to a JSON file.
+
+      Missing parent directories are created.
+      The file hashes are stored under the key ``dependencies``.
+
+      :param path: The path of the JSON file.
+      :raises OSError: If the directory or the file cannot be written.
+
+      >>> import tempfile
+      >>> cache = Cache(env_config_hash="abc", file_hashes={"a.xml": "1"})
+      >>> with tempfile.TemporaryDirectory() as tmpdir:
+      ...     path = Path(tmpdir) / "cache" / "DC-test.cache.json"
+      ...     cache.to_json(path)
+      ...     Cache.from_json(path) == cache
+      True
+
+
+
+   .. py:property:: combined_hash
+      :type: str
+
+
+      A single hash representing the state of all files and the environment.
+
+      It is the SHA-256 hash of the environment config hash and all file
+      hashes. The file hashes are sorted by their path first, so the order
+      in :attr:`file_hashes` does not matter.
+
+      :return: The hash as a hexadecimal string.
+
+      >>> a = Cache(env_config_hash="abc", file_hashes={"a.xml": "1", "b.xml": "2"})
+      >>> b = Cache(env_config_hash="abc", file_hashes={"b.xml": "2", "a.xml": "1"})
+      >>> a.combined_hash == b.combined_hash
+      True
+      >>> len(a.combined_hash)
+      64
+
+
+
+   .. py:method:: __hash__() -> int
+
+      Return hash of this cache based on combined_hash.
+
+      :return: The hash of :attr:`combined_hash`.
+
+
+
+   .. py:method:: __eq__(other: object) -> bool
+
+      Two caches are equal if their combined hashes match.
+
+      :param other: The object to compare with.
+      :return: ``True`` if the combined hashes match, ``False`` if not.
+          :data:`NotImplemented` if ``other`` is not a :class:`Cache`.
+
+
+
+   .. py:method:: files() -> frozenset[str]
+
+      Return a frozenset of all relative file paths in the cache.
+
+      :return: The relative paths, which are the keys of :attr:`file_hashes`.
+
+      >>> sorted(Cache(env_config_hash="abc", file_hashes={"b.xml": "2", "a.xml": "1"}).files())
+      ['a.xml', 'b.xml']
+
+
+
+   .. py:method:: diff(other: Self) -> set[str]
+
+      Compare this cache with another.
+
+      Returns a comprehensive set of all files that have been added,
+      removed, or modified.
+
+      The environment config hash is not compared.
+
+      :param other: The cache to compare with.
+      :return: The relative paths of all added, removed or modified files.
+
+      >>> old = Cache(env_config_hash="abc", file_hashes={"a.xml": "1", "b.xml": "2"})
+      >>> new = Cache(env_config_hash="abc", file_hashes={"a.xml": "1", "b.xml": "3", "c.xml": "4"})
+      >>> sorted(old.diff(new))
+      ['b.xml', 'c.xml']
+
+

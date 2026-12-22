@@ -1,0 +1,115 @@
+docbuild.tasks.metadata.manifest
+================================
+
+.. py:module:: docbuild.tasks.metadata.manifest
+
+.. autoapi-nested-parse::
+
+   Manifest and product/docset JSON building for metadata.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.tasks.metadata.manifest.create_synthetic_document
+   docbuild.tasks.metadata.manifest.read_and_project_json
+   docbuild.tasks.metadata.manifest.apply_parity_fixes
+   docbuild.tasks.metadata.manifest.merge_documents_by_dcfile
+   docbuild.tasks.metadata.manifest.load_documents_from_deliverables
+   docbuild.tasks.metadata.manifest.merge_descriptions_with_treatment
+   docbuild.tasks.metadata.manifest.configured_languages_from_docset
+   docbuild.tasks.metadata.manifest.store_productdocset_json
+
+
+Module Contents
+---------------
+
+.. py:function:: create_synthetic_document(d: docbuild.models.deliverable.Deliverable) -> docbuild.models.manifest.Document
+
+   Phase 3: Create a synthetic Navigational Link for docset/product xrefs.
+
+
+.. py:function:: read_and_project_json(actual_file: pathlib.Path, d: docbuild.models.deliverable.Deliverable, *, source: docbuild.models.deliverable.Deliverable | None = None) -> docbuild.models.manifest.Document | None
+
+   Read JSON from disk and project into the referencing language if needed.
+
+
+.. py:function:: apply_parity_fixes(descriptions: list[docbuild.models.manifest.Description], categories: list[docbuild.models.manifest.Category]) -> None
+
+   Apply wording and HTML parity fixes for legacy JSON consistency.
+
+   :param descriptions: List of Description objects to patch.
+   :param categories: List of Category objects to patch.
+
+
+.. py:function:: merge_documents_by_dcfile(documents: list[docbuild.models.manifest.Document]) -> list[docbuild.models.manifest.Document]
+
+   Merge per-language Document entries that share the same DC file.
+
+   All language variants of the same DC file are collapsed into one
+   :class:`~docbuild.models.manifest.Document` entry whose ``docs`` list
+   contains every translation. The final order of documents is determined
+   by the document order of the English deliverables.
+
+   Within each document, the ``en-us`` entry is placed first and marked
+   ``default=True``; other languages follow in alphabetical order.
+   The ``tasks``, ``products`` and other outer fields are taken from the
+   ``en-us`` entry when present, otherwise from the first entry found.
+
+   :param documents: Flat list of per-language Document objects.
+   :return: Merged list with at most one Document per DC file.
+
+
+.. py:function:: load_documents_from_deliverables(deliverables: list[docbuild.models.deliverable.Deliverable], meta_cache_dir: pathlib.Path) -> list[docbuild.models.manifest.Document]
+
+   Load JSON metadata and return validated Document models from deliverables.
+
+
+.. py:function:: merge_descriptions_with_treatment(product_descriptions: list[docbuild.models.manifest.Description], docset_descriptions: list[docbuild.models.manifest.Description], treatment: Literal['append', 'prepend', 'replace'] = 'replace') -> list[docbuild.models.manifest.Description]
+
+   Merge product and docset descriptions according to treatment policy.
+
+   :param product_descriptions: Descriptions from the product scope.
+   :param docset_descriptions: Descriptions from the docset scope.
+   :param treatment: How docset descriptions interact with product descriptions.
+   :return: Merged descriptions list.
+
+
+.. py:function:: configured_languages_from_docset(docsetnode: lxml.etree._Element) -> list[docbuild.models.language.LanguageCode]
+
+   Return configured locale languages from a docset node.
+
+   :param docsetnode: A ``<docset>`` XML node from the stitched portal config.
+   :return: Ordered unique list of configured LanguageCode values.
+
+
+.. py:function:: store_productdocset_json(doctypes: collections.abc.Sequence[docbuild.models.doctype.Doctype], stitchnode: lxml.etree._ElementTree, meta_cache_dir: pathlib.Path, json_cache_dir: pathlib.Path, *, full_categories: bool = False) -> None
+
+   Build and store an aggregated JSON manifest for each product/docset.
+
+   This function orchestrates the creation of the final JSON manifest files.
+   The process is as follows:
+
+   1.  All :class:`~docbuild.models.deliverable.Deliverable` objects are
+       retrieved from the stitched XML based on the input doctypes.
+   2.  Deliverables are grouped by the product and docset they belong to.
+   3.  For each group, the corresponding ``DC-*.json`` metadata files are loaded
+       from the cache into :class:`~docbuild.models.manifest.Document` models.
+       (Unsupported docsets skip document loading and produce an empty list.)
+   4.  These per-language documents are merged into unified document entries.
+   5.  A final :class:`~docbuild.models.manifest.Manifest` is assembled with
+       all associated data (descriptions, categories, etc.) and written to
+       the JSON cache.
+
+   :param doctypes: A sequence of :class:`~docbuild.models.doctype.Doctype`
+       objects to filter which deliverables to include.
+   :param stitchnode: The stitched XML tree containing all configuration.
+   :param meta_cache_dir: Path to the metadata cache directory where ``DC-*.json``
+       files are stored.
+   :param json_cache_dir: Path to the output directory for the final JSON
+       manifests.
+
+

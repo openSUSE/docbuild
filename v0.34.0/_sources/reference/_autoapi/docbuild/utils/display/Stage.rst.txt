@@ -1,0 +1,116 @@
+docbuild.utils.display.Stage
+============================
+
+.. py:class:: docbuild.utils.display.Stage(name: str, progress: rich.progress.Progress, task_id: rich.progress.TaskID, total: int | None = None)
+
+   Tracks outcomes and running items of one stage in a progress task.
+
+   Create a stage with
+   :meth:`~docbuild.utils.display.LiveProgressManager.stage`.
+   Below the stage, at most :attr:`~docbuild.utils.display.Stage.MAX_SHOWN`
+   running items are shown by name. The others are counted as ``+N``.
+
+   :param name: The name of the stage, shown in the progress bar.
+   :param progress: The progress display that holds the task.
+   :param task_id: The ID of the progress task of this stage.
+   :param total: The number of items, or ``None`` if it is not known.
+
+   >>> manager = LiveProgressManager(disable=True)
+   >>> with manager, manager.stage("Build", total=2) as stage:
+   ...     with stage.item("sles/16.0/en-us"):
+   ...         pass
+   ...     with stage.item("sles/15-SP7/en-us") as item:
+   ...         item.skip()
+   >>> stage.counts[ItemState.SUCCEEDED], stage.counts[ItemState.SKIPPED]
+   (1, 1)
+
+
+   .. py:attribute:: MAX_SHOWN
+      :value: 3
+
+
+      The maximum number of running items that are shown by name.
+
+
+
+   .. py:property:: failed
+      :type: bool
+
+
+      Return True if at least one item failed.
+
+      :return: ``True`` if the count of
+          :attr:`~docbuild.utils.display.ItemState.FAILED` is not zero.
+
+
+
+   .. py:method:: set_total(total: int | None) -> None
+
+      Update the stage's total item count.
+
+      :param total: The new number of items, or ``None`` if it is not
+          known.
+
+
+
+   .. py:method:: item(name: str) -> collections.abc.Iterator[Item]
+
+      Track one item; an exception marks it FAILED and propagates.
+
+      The item is shown as running while the block runs. At the end, its
+      state is counted and the progress advances by one. An item without
+      a state counts as :attr:`~docbuild.utils.display.ItemState.SUCCEEDED`.
+      A :class:`BaseException` that is not an :class:`Exception`, for
+      example :class:`KeyboardInterrupt`, is not counted.
+
+      :param name: The name of the item, for example a doctype.
+      :yield: The :class:`~docbuild.utils.display.Item` to skip or fail
+          the item.
+      :raises Exception: Any exception from the block, after the item is
+          counted as failed.
+
+      >>> manager = LiveProgressManager(disable=True)
+      >>> with manager.stage("Build") as stage:
+      ...     with stage.item("sles/16.0/en-us"):
+      ...         raise ValueError("build failed")
+      Traceback (most recent call last):
+          ...
+      ValueError: build failed
+      >>> stage.failed
+      True
+
+
+
+   .. py:method:: rename_item(item: Item, name: str) -> None
+
+      Update a running item's label without advancing progress.
+
+      :param item: The running item, as given by
+          :meth:`~docbuild.utils.display.Stage.item`.
+      :param name: The new label of the item.
+
+
+
+   .. py:method:: refresh(advance: int = 0, *, render: bool = False) -> None
+
+      Push current counts and running items to the progress task.
+
+      :param advance: The number of finished items to add to the
+          progress.
+      :param render: Redraw the display now, not at the next refresh.
+
+
+
+   .. py:method:: close(*, aborted: bool = False) -> None
+
+      Finalize the stage row in the progress display.
+
+      The name is shown in red if the stage was aborted or an item failed,
+      otherwise in green. A finished stage ends with the number of counted
+      items as its total. An aborted stage with a known total keeps it, so
+      the bar shows how far the stage got.
+
+      :param aborted: ``True`` if the stage stopped because of an
+          exception.
+
+

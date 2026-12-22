@@ -1,0 +1,27 @@
+docbuild.notifications.BuildNotifications
+=========================================
+
+.. py:class:: docbuild.notifications.BuildNotifications(env: docbuild.models.config.env.EnvConfig)
+
+   Scope diagnostics to one CLI invocation, including its asynchronous workers.
+
+
+   .. py:property:: failures
+      :type: list[Failure]
+
+
+      Return distinct failures in the order they were recorded.
+
+
+
+   .. py:method:: __enter__() -> Self
+
+      Enable collection for the duration of this build.
+
+
+
+   .. py:method:: __exit__(typ: type[BaseException] | None, exc: BaseException | None, tb: types.TracebackType | None) -> None
+
+      Preserve the pipeline result even when notification preparation fails.
+
+

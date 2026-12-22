@@ -17,10 +17,12 @@ Exceptions
 
    /reference/_autoapi/docbuild/exceptions/NoDeliverablesError
    /reference/_autoapi/docbuild/exceptions/ZipArchiveError
+   /reference/_autoapi/docbuild/exceptions/PortalConfigError
 
 .. autoapisummary::
 
    docbuild.exceptions.NoDeliverablesError
    docbuild.exceptions.ZipArchiveError
+   docbuild.exceptions.PortalConfigError
 
 

@@ -1,0 +1,25 @@
+docbuild.tasks.check.FileCheckResult
+====================================
+
+.. py:class:: docbuild.tasks.check.FileCheckResult
+
+   Result of checking a single DC file in the remote repository.
+
+
+   .. py:attribute:: repo
+      :type:  str | None
+      :value: None
+
+
+      Repository the file was collected from (as configured), if any.
+
+
+
+   .. py:attribute:: branch
+      :type:  str | None
+      :value: None
+
+
+      Branch the file was collected from, if any.
+
+

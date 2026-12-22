@@ -7,6 +7,23 @@ docbuild.cli.message
 
    Reusable status messages for consistent docbuild CLI output.
 
+   A status message is a short label like ``OK`` or ``Error`` with a style
+   from :class:`~docbuild.cli.theme.ThemeTag` and an optional symbol, for
+   example ``✓``. Commands print these messages instead of their own
+   strings, so all commands look the same.
+
+   This module has these parts:
+
+   * :class:`~docbuild.cli.message.Message` holds one label, its style
+     and its symbol, and turns it into Rich text.
+   * Ready-made messages like :data:`~docbuild.cli.message.OK`,
+     :data:`~docbuild.cli.message.ERROR` or
+     :data:`~docbuild.cli.message.WARNING`.
+   * :func:`~docbuild.cli.message.set_app_symbols` and
+     :func:`~docbuild.cli.message.get_app_symbols` control if the symbols
+     are shown. The CLI sets this from the ``symbols`` option of the
+     application configuration.
+
 
 
 Attributes
@@ -53,6 +70,12 @@ Module Contents
 
    Set the application-config default for status symbols.
 
+   The value is stored in a :class:`~contextvars.ContextVar`. It is
+   used by every :class:`Message` that is rendered without an explicit
+   ``symbols`` argument.
+
+   :param enabled: ``True`` to show the symbols, ``False`` to hide them.
+
 
 .. py:function:: get_app_symbols() -> bool
 
@@ -60,6 +83,8 @@ Module Contents
 
    Symbols are enabled by default. The application configuration can change
    the default through :func:`set_app_symbols`.
+
+   :return: ``True`` if status symbols are shown, otherwise ``False``.
 
 
 .. py:data:: OK

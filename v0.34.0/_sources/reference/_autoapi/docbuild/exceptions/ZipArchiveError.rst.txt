@@ -1,0 +1,13 @@
+docbuild.exceptions.ZipArchiveError
+===================================
+
+.. py:exception:: docbuild.exceptions.ZipArchiveError
+
+   Bases: :py:obj:`Exception`
+
+   .. autoapi-inheritance-diagram:: docbuild.exceptions.ZipArchiveError
+      :parts: 1
+
+
+   Raised when a ZIP archive cannot be created.
+

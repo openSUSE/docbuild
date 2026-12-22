@@ -1,0 +1,54 @@
+docbuild.tasks.publish
+======================
+
+.. py:module:: docbuild.tasks.publish
+
+.. autoapi-nested-parse::
+
+   Task module for publishing built documentation to a remote destination.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.tasks.publish.render_target_suffix
+   docbuild.tasks.publish.stage_server_root_files
+   docbuild.tasks.publish.collect_publish_paths
+   docbuild.tasks.publish.publish_deliverables
+
+
+Module Contents
+---------------
+
+.. py:function:: render_target_suffix(target_dir_dyn: str, deliverable: docbuild.models.deliverable.Deliverable) -> pathlib.Path
+
+   Render the relative target directory path for a deliverable using template placeholders.
+
+
+.. py:function:: stage_server_root_files(server_rootfiles_dir: pathlib.Path, target_base_dir: pathlib.Path, rsync_options: docbuild.utils.sync.RsyncOptions | None = None) -> bool
+   :async:
+
+
+   Stage server root files into the local target base directory.
+
+   :return: False if the source directory does not exist, True on success.
+   :raises RuntimeError: If rsync fails to copy the files.
+
+
+.. py:function:: collect_publish_paths(portal_config: pathlib.Path, doctypes: tuple[docbuild.models.doctype.Doctype, ...] | list[docbuild.models.doctype.Doctype], target_base_dir: pathlib.Path, target_dir_dyn: str, include_server_files: bool = True, server_rootfiles_dir: pathlib.Path | None = None) -> list[str]
+   :async:
+
+
+   Collect relative file and directory paths under target_base_dir to publish.
+
+
+.. py:function:: publish_deliverables(target_base_dir: pathlib.Path, remote_server: str, remote_path: str, paths_to_sync: list[str], rsync_options: docbuild.utils.sync.RsyncOptions | None = None) -> int
+   :async:
+
+
+   Publish the collected paths to the remote server using rsync --files-from.
+
+

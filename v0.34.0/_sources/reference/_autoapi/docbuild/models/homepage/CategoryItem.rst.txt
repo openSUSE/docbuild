@@ -1,0 +1,37 @@
+docbuild.models.homepage.CategoryItem
+=====================================
+
+.. py:class:: docbuild.models.homepage.CategoryItem(/, **data: Any)
+
+   Bases: :py:obj:`pydantic.BaseModel`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.homepage.CategoryItem
+      :parts: 1
+
+
+   Represents an item in SBP, TRD, or SmartDocs lists.
+
+   Each docset of the ``sbp``, ``trd`` or ``smart`` product in the portal
+   config becomes one item.
+
+   >>> CategoryItem(name="Containerization", path="/smart/container/")
+   CategoryItem(name='Containerization', path='/smart/container/')
+   >>> CategoryItem(name="Containerization")
+   Traceback (most recent call last):
+   ...
+   pydantic_core._pydantic_core.ValidationError: 1 validation error for CategoryItem
+
+
+   .. py:attribute:: name
+      :type:  str
+
+      The ``<listingversion>`` of the docset, or its ``<version>``.
+
+
+
+   .. py:attribute:: path
+      :type:  str
+
+      The relative path of the docset, ``/PRODUCT/DOCSET/``.
+
+

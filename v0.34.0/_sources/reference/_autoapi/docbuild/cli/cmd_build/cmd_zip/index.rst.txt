@@ -1,0 +1,40 @@
+docbuild.cli.cmd_build.cmd_zip
+==============================
+
+.. py:module:: docbuild.cli.cmd_build.cmd_zip
+
+.. autoapi-nested-parse::
+
+   CLI command to create ZIP archives of the built documentation.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.cli.cmd_build.cmd_zip.zip_cmd
+
+
+Module Contents
+---------------
+
+.. py:function:: zip_cmd(ctx: click.Context, doctypes: tuple[docbuild.models.doctype.Doctype, ...], all_docs: bool, follow_external_links: bool) -> None
+
+   Create ZIP archives from the built HTML, single-HTML and PDF documentation.
+
+   Each product, docset and language gets its own ZIP archive
+   PRODUCT-DOCSET-LANG.zip in its docset directory.
+   Build the documentation first with "docbuild build run".
+
+
+
+
+   :param ctx: The Click context that holds the environment config.
+   :param doctypes: The doctypes to create the ZIP archives for.
+   :param all_docs: Create the ZIP archives for all supported docsets.
+   :param follow_external_links: Also follow symlinks that point outside
+       the target directory.
+
+

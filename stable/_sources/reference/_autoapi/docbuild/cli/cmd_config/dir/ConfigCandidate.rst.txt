@@ -1,0 +1,7 @@
+docbuild.cli.cmd_config.dir.ConfigCandidate
+===========================================
+
+.. py:class:: docbuild.cli.cmd_config.dir.ConfigCandidate
+
+   A candidate configuration file path and its discovery status.
+

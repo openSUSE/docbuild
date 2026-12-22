@@ -1,0 +1,189 @@
+docbuild.models.product.ProductCatalog
+======================================
+
+.. py:class:: docbuild.models.product.ProductCatalog
+
+   Read-only collection of known products keyed by canonical acronym.
+
+   All lookups normalize the acronym first with
+   :func:`normalize_product_acronym`, so ``SLE_HA`` and ``sle-ha`` find
+   the same product. The order of the products is the order of the
+   mapping that was used to build the catalog.
+
+   In docbuild, the catalog usually comes from the ``[products]`` table
+   of the ENV config, see
+   :attr:`~docbuild.models.config.env.EnvConfig.product_catalog`.
+   To create a catalog yourself, use :meth:`from_mapping` or
+   :meth:`default`.
+
+   >>> catalog = ProductCatalog.from_mapping({
+   ...     "sles": "SUSE Linux Enterprise Server",
+   ...     "sle_ha": "SUSE Linux Enterprise High Availability",
+   ... })
+   >>> catalog.acronyms
+   ('sles', 'sle-ha')
+   >>> catalog["SLE_HA"]
+   ProductInfo(acronym='sle-ha', name='SUSE Linux Enterprise High Availability')
+
+
+   .. py:method:: __post_init__() -> None
+
+      Ensure internal mapping cannot be mutated after construction.
+
+      If the given mapping is not a :class:`~types.MappingProxyType`
+      yet, it is copied into one. A later change to the original
+      mapping does not change the catalog.
+
+
+
+   .. py:method:: from_mapping(mapping: collections.abc.Mapping[str, str]) -> ProductCatalog
+      :classmethod:
+
+
+      Build a read-only catalog from an ``{acronym: name}`` mapping.
+
+      Each acronym is normalized with :func:`normalize_product_acronym`
+      and spaces around each name are removed.
+
+      :param mapping: A mapping of acronyms to full display names.
+      :return: A new catalog with one :class:`ProductInfo` for each entry.
+      :raises ValueError: If an acronym or a name is empty after
+          normalizing.
+
+      >>> catalog = ProductCatalog.from_mapping({"SLES": " SUSE Linux Enterprise Server "})
+      >>> catalog.get("sles")
+      ProductInfo(acronym='sles', name='SUSE Linux Enterprise Server')
+      >>> ProductCatalog.from_mapping({"sles": " "})
+      Traceback (most recent call last):
+        ...
+      ValueError: Invalid product entry 'sles'=' ': acronym and name must be non-empty.
+
+
+
+   .. py:method:: default() -> ProductCatalog
+      :classmethod:
+
+
+      Return the built-in default product catalog.
+
+      docbuild uses this catalog when no ENV config is available,
+      for example for the shell completion.
+
+      :return: A catalog built from :data:`DEFAULT_PRODUCT_NAMES`.
+
+      >>> catalog = ProductCatalog.default()
+      >>> "sles" in catalog
+      True
+      >>> str(catalog["sle-micro"])
+      'SUSE Linux Micro'
+
+
+
+   .. py:method:: get(acronym: str) -> ProductInfo | None
+
+      Look up a product by acronym, returning ``None`` if absent.
+
+      :param acronym: The product acronym. It is normalized first.
+      :return: The matching product, or ``None``.
+
+      >>> catalog = ProductCatalog.default()
+      >>> catalog.get("SLES")
+      ProductInfo(acronym='sles', name='SUSE Linux Enterprise Server')
+      >>> catalog.get("unknown") is None
+      True
+
+
+
+   .. py:method:: __getitem__(acronym: str) -> ProductInfo
+
+      Look up a product by acronym or raise ``KeyError`` with hints.
+
+      :param acronym: The product acronym. It is normalized first.
+      :return: The matching product.
+      :raises KeyError: If the catalog has no product with this acronym.
+          The message lists all allowed acronyms.
+
+      >>> catalog = ProductCatalog.from_mapping({"sles": "SUSE Linux Enterprise Server"})
+      >>> catalog["sles"].name
+      'SUSE Linux Enterprise Server'
+      >>> catalog["slse"]
+      Traceback (most recent call last):
+        ...
+      KeyError: "'slse' is not a valid product acronym. Allowed: 'sles'"
+
+
+
+   .. py:method:: __contains__(acronym: object) -> bool
+
+      Return whether *acronym* is present in the catalog.
+
+      :param acronym: The product acronym. It is normalized first.
+      :return: ``True`` if the catalog has this product. Always
+          ``False`` if *acronym* is not a string.
+
+      >>> catalog = ProductCatalog.default()
+      >>> "SLE_HA" in catalog
+      True
+      >>> 42 in catalog
+      False
+
+
+
+   .. py:method:: __iter__() -> collections.abc.Iterator[ProductInfo]
+
+      Iterate over :class:`ProductInfo` entries in insertion order.
+
+      :return: An iterator over all products in the catalog.
+
+      >>> catalog = ProductCatalog.from_mapping({
+      ...     "sles": "SUSE Linux Enterprise Server",
+      ...     "sled": "SUSE Linux Enterprise Desktop",
+      ... })
+      >>> [info.acronym for info in catalog]
+      ['sles', 'sled']
+
+
+
+   .. py:method:: __len__() -> int
+
+      Return number of products in the catalog.
+
+      :return: The number of products.
+
+      >>> len(ProductCatalog.from_mapping({"sles": "SUSE Linux Enterprise Server"}))
+      1
+
+
+
+   .. py:property:: acronyms
+      :type: tuple[str, ...]
+
+
+      Return all configured product acronyms as an immutable tuple.
+
+      :return: The normalized acronyms in insertion order.
+
+      >>> ProductCatalog.default().acronyms[:3]
+      ('*', 'appliance', 'cloudnative')
+
+
+
+   .. py:method:: suggest(acronym: str, limit: int = 3) -> list[str]
+
+      Return close-match product acronyms for typo reporting.
+
+      The wildcard ``*`` is never suggested. The matching uses
+      :func:`difflib.get_close_matches`.
+
+      :param acronym: The acronym that was not found. It is
+          normalized first.
+      :param limit: The maximum number of suggestions.
+      :return: The closest acronyms, best match first. The list is
+          empty if no acronym is close enough.
+
+      >>> ProductCatalog.default().suggest("sle-hpa")
+      ['sle-ha', 'sle-hpc', 'sles-sap']
+      >>> ProductCatalog.default().suggest("xyz")
+      []
+
+

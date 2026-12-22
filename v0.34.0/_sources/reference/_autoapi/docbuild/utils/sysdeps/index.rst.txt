@@ -1,0 +1,126 @@
+docbuild.utils.sysdeps
+======================
+
+.. py:module:: docbuild.utils.sysdeps
+
+.. autoapi-nested-parse::
+
+   System dependency validation and version checking.
+
+   docbuild calls some external tools, for example :command:`daps`,
+   :command:`jing` or :command:`rsync`. The tools and their version
+   requirements are listed in :data:`docbuild.constants.SYSTEM_DEPENDENCIES`.
+
+   This module has these parts:
+
+   * :func:`~docbuild.utils.sysdeps.get_binary_version` runs a tool and
+     reads its version.
+   * :func:`~docbuild.utils.sysdeps.coerce_semver` turns a loose version
+     string into a :class:`semver.Version`.
+   * :func:`~docbuild.utils.sysdeps.check_dependencies` checks all tools and
+     returns a :class:`docbuild.utils.sysdeps.DependencyStatus` for each.
+     The :command:`docbuild doctor` command shows this result.
+   * :func:`~docbuild.utils.sysdeps.requires_system_tools` is a decorator.
+     It stops a CLI command early if a tool is missing or too old.
+
+
+
+Classes
+-------
+
+.. toctree::
+   :hidden:
+
+   /reference/_autoapi/docbuild/utils/sysdeps/DependencyStatus
+
+.. autoapisummary::
+
+   docbuild.utils.sysdeps.DependencyStatus
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.utils.sysdeps.get_binary_version
+   docbuild.utils.sysdeps.coerce_semver
+   docbuild.utils.sysdeps.check_dependencies
+   docbuild.utils.sysdeps.requires_system_tools
+
+
+Module Contents
+---------------
+
+.. py:function:: get_binary_version(name: str, args: collections.abc.Sequence[str] = ('--version', ), *, timeout: float = 5.0) -> str | None
+
+   Run a tool and attempt to extract its version string using regex.
+
+   :param name: Name or path of the executable.
+   :param args: Command line arguments to pass to the tool (defaults to ``["--version"]``).
+   :param timeout: Maximum seconds to wait before aborting (default 5.0).
+   :return: Extracted version string, or None if unavailable.
+
+   The version is the first group of digits and dots in the output.
+   The tool can write it to stdout or stderr.
+
+   >>> get_binary_version("no-such-tool") is None
+   True
+
+
+.. py:function:: coerce_semver(version_str: str) -> semver.Version
+
+   Convert loose version strings to strict SemVer objects.
+
+   Many tools do not use full SemVer versions. A missing minor or patch
+   part is set to ``0``. If there are more than three parts, only the
+   first three are used.
+
+   :param version_str: The version string, for example ``4``, ``3.4``
+       or ``1.2.3.4``.
+   :return: The version as a :class:`semver.Version` object.
+   :raises ValueError: If the string is not a valid version, even after
+       the missing parts are added.
+
+   >>> str(coerce_semver("4"))
+   '4.0.0'
+   >>> str(coerce_semver("3.4"))
+   '3.4.0'
+   >>> str(coerce_semver("1.2.3.4"))
+   '1.2.3'
+   >>> coerce_semver("4.0") >= coerce_semver("3.10")
+   True
+
+
+.. py:function:: check_dependencies() -> list[DependencyStatus]
+
+   Check all defined system dependencies and return their status.
+
+   For each tool in :data:`docbuild.constants.SYSTEM_DEPENDENCIES`, this
+   function checks if the tool is in :envvar:`PATH`, reads its version
+   with :func:`get_binary_version` and compares it with the requirement.
+
+   :return: A list with one :class:`DependencyStatus` for each tool, in
+       the same order as in
+       :data:`docbuild.constants.SYSTEM_DEPENDENCIES`.
+
+
+.. py:function:: requires_system_tools(tools: list[str] | None = None) -> collections.abc.Callable[[collections.abc.Callable[P, T]], collections.abc.Callable[P, T]]
+
+   Enforce system dependencies on specific CLI commands.
+
+   :param tools: A list of tool names. Defaults to all SYSTEM_DEPENDENCIES.
+   :return: A decorator for a CLI command function.
+
+   Before the command runs, the wrapper calls :func:`check_dependencies`.
+   If one of the given tools is missing or too old, it prints an error
+   and exits with code 1. The command itself does not run.
+
+   .. code-block:: python
+
+       @click.command()
+       @requires_system_tools(["rsync"])
+       def run() -> None:
+           ...
+
+

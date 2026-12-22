@@ -55,6 +55,7 @@ Functions
    docbuild.utils.concurrency.worker
    docbuild.utils.concurrency.run_all
    docbuild.utils.concurrency.run_parallel
+   docbuild.utils.concurrency.run_named
 
 
 Module Contents
@@ -209,5 +210,14 @@ Module Contents
        >>> [result.item for result in results if isinstance(result, TaskFailedError)]
        [2]
 
+
+
+.. py:function:: run_named[R](coro: collections.abc.Coroutine[Any, Any, R], *, name: str) -> R
+
+   Run a coroutine in an asyncio task with the given name.
+
+   :param coro: Coroutine to schedule on the event loop.
+   :param name: Name assigned to the task running ``coro``.
+   :return: The value returned by ``coro``.
 
 

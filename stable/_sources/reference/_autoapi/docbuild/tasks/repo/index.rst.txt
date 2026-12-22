@@ -9,16 +9,77 @@ docbuild.tasks.repo
 
 
 
+Attributes
+----------
+
+.. autoapisummary::
+
+   docbuild.tasks.repo.STATUS_UPDATED
+   docbuild.tasks.repo.STATUS_FAILED
+   docbuild.tasks.repo.STATUS_SKIPPED
+
+
+Classes
+-------
+
+.. toctree::
+   :hidden:
+
+   /reference/_autoapi/docbuild/tasks/repo/RepoUpdateSummary
+
+.. autoapisummary::
+
+   docbuild.tasks.repo.RepoUpdateSummary
+
+
 Functions
 ---------
 
 .. autoapisummary::
 
+   docbuild.tasks.repo.update_repositories
    docbuild.tasks.repo.clone_repositories
 
 
 Module Contents
 ---------------
+
+.. py:data:: STATUS_UPDATED
+   :value: 'updated'
+
+
+   The repository was fetched successfully.
+
+
+.. py:data:: STATUS_FAILED
+   :value: 'failed'
+
+
+   Fetching the repository failed.
+
+
+.. py:data:: STATUS_SKIPPED
+   :value: 'skipped'
+
+
+   The repository is not cloned yet and therefore was not updated.
+
+
+.. py:function:: update_repositories(repo_dir: pathlib.Path, repos: tuple[str, ...] = ()) -> RepoUpdateSummary
+   :async:
+
+
+   Update the permanent repositories that are already cloned.
+
+   A repository that is not cloned yet is skipped, it is never cloned
+   implicitly. Use :func:`clone_repositories` for that.
+
+   :param repo_dir: Path to the directory where bare repos are stored.
+   :param repos: A tuple of repository selectors. If empty, all repositories
+       found in ``repo_dir`` are updated.
+   :return: A summary of the updated, failed, and skipped repositories.
+   :raises ValueError: If a repository selector cannot be parsed.
+
 
 .. py:function:: clone_repositories(main_portal_config: pathlib.Path, repo_dir: pathlib.Path, repos: tuple[str, ...]) -> int
    :async:

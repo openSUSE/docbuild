@@ -1,0 +1,35 @@
+docbuild.models.product.ProductInfo
+===================================
+
+.. py:class:: docbuild.models.product.ProductInfo
+
+   Immutable representation of a single product.
+
+   >>> info = ProductInfo(acronym="sles", name="SUSE Linux Enterprise Server")
+   >>> info.acronym
+   'sles'
+   >>> str(info)
+   'SUSE Linux Enterprise Server'
+
+
+   .. py:attribute:: acronym
+      :type:  str
+
+      The canonical product acronym, for example ``sles``.
+
+
+
+   .. py:attribute:: name
+      :type:  str
+
+      The full display name, for example ``SUSE Linux Enterprise Server``.
+
+
+
+   .. py:method:: __str__() -> str
+
+      Return the product's full display name.
+
+      :return: The value of :attr:`name`.
+
+

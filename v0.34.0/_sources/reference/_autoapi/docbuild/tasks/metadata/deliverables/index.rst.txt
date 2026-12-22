@@ -1,0 +1,88 @@
+docbuild.tasks.metadata.deliverables
+====================================
+
+.. py:module:: docbuild.tasks.metadata.deliverables
+
+.. autoapi-nested-parse::
+
+   Deliverable collection helpers for metadata processing.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.tasks.metadata.deliverables.matched_deliverable_selectors
+   docbuild.tasks.metadata.deliverables.deliverable_matches_selectors
+   docbuild.tasks.metadata.deliverables.find_missing_deliverables
+   docbuild.tasks.metadata.deliverables.get_deliverable_from_doctype
+   docbuild.tasks.metadata.deliverables.is_default_lang
+   docbuild.tasks.metadata.deliverables.inherit_default_blueprint
+
+
+Module Contents
+---------------
+
+.. py:function:: matched_deliverable_selectors(deliverable: docbuild.models.deliverable.Deliverable, selectors: collections.abc.Collection[str]) -> set[str]
+
+   Return the subset of ``selectors`` matching ``deliverable``.
+
+   DAPS (DC) deliverables (and xrefs targeting them) match by ``xml:id``,
+   ``target_id`` (xref ``linkend``), or ``dcfile``. Prebuilt deliverables
+   match by ``xml:id`` or ``target_id`` only.
+
+   :param deliverable: Deliverable to inspect.
+   :param selectors: Requested deliverable IDs or DC filenames.
+   :return: Selectors that match ``deliverable``.
+
+
+.. py:function:: deliverable_matches_selectors(deliverable: docbuild.models.deliverable.Deliverable, selectors: collections.abc.Collection[str]) -> bool
+
+   Return True if ``selectors`` is empty or matches ``deliverable``.
+
+
+.. py:function:: find_missing_deliverables(deliverables: collections.abc.Iterable[docbuild.models.deliverable.Deliverable], selectors: collections.abc.Sequence[str]) -> list[str]
+
+   Return requested deliverable selectors not matched by ``deliverables``.
+
+   :param deliverables: Candidate deliverables in the matched scope.
+   :param selectors: Requested deliverable IDs or DC filenames.
+   :return: Unmatched selectors in input order.
+
+
+.. py:function:: get_deliverable_from_doctype(root: lxml.etree._ElementTree, doctype: docbuild.models.doctype.Doctype) -> collections.abc.Iterator[docbuild.models.deliverable.Deliverable]
+
+   Get deliverable from doctype.
+
+   Each locale that defines ``<deliverable>`` elements uses its own list. A
+   non-default locale without any inherits the default-language blueprint
+   instead. Inherited entries are added to the locale element in ``root`` as
+   synthetic ``<deliverable>`` nodes, which is a side effect on ``root``.
+
+   When ``doctype.deliverables`` is non-empty, only matching deliverables are
+   yielded.
+
+   :param root: The stitched XML node containing configuration.
+   :param doctype: The Doctype object to process.
+   :return: An iterator of deliverables for the given doctype.
+
+
+.. py:function:: is_default_lang(language: lxml.etree._Element) -> bool
+
+   Return True if the locale element is for a default language.
+
+
+.. py:function:: inherit_default_blueprint(language: lxml.etree._Element) -> collections.abc.Iterator[docbuild.models.deliverable.Deliverable]
+
+   Create deliverables for ``language`` from the default-language blueprint.
+
+   Each blueprint deliverable becomes a synthetic ``<deliverable>`` with an
+   ``<xref>`` to it, appended to ``language`` so that the docset and product
+   ancestors resolve.
+
+   :param language: The non-default locale element with no deliverables.
+   :return: The synthetic deliverables, or an empty list if there is no blueprint.
+
+

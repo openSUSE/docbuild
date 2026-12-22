@@ -1,0 +1,27 @@
+docbuild.cli.decorators
+=======================
+
+.. py:module:: docbuild.cli.decorators
+
+.. autoapi-nested-parse::
+
+   Reusable Click decorators for docbuild CLI commands.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.cli.decorators.requires_valid_portal
+
+
+Module Contents
+---------------
+
+.. py:function:: requires_valid_portal[**P, R](command: collections.abc.Callable[P, R]) -> collections.abc.Callable[P, R]
+
+   Validate the configured Portal Config before running a CLI command.
+
+

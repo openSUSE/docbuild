@@ -11,3 +11,7 @@ docbuild.models.product.BaseProductEnum
 
    Base class for product enums with custom error handling.
 
+   An unknown value raises a :class:`ValueError` that lists all
+   allowed values. Through :class:`StrEnumMeta`, members can also be
+   looked up by a name with dashes, for example ``Product["sle-ha"]``.
+

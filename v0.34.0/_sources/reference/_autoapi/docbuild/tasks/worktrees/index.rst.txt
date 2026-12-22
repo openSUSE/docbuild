@@ -1,0 +1,31 @@
+docbuild.tasks.worktrees
+========================
+
+.. py:module:: docbuild.tasks.worktrees
+
+.. autoapi-nested-parse::
+
+   Task-level Git worktree orchestration.
+
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.tasks.worktrees.process_with_shared_worktrees
+
+
+Module Contents
+---------------
+
+.. py:function:: process_with_shared_worktrees(deliverables: list[docbuild.models.deliverable.Deliverable], repo_dir: pathlib.Path, tmp_repo_dir: pathlib.Path, max_workers: int, semaphore: asyncio.Semaphore, process_single_func: collections.abc.Callable[[docbuild.models.deliverable.Deliverable, pathlib.Path], collections.abc.Awaitable[tuple[bool, docbuild.models.deliverable.Deliverable]]], run_state: docbuild.models.run.BuildRunState | None = None) -> list[docbuild.models.deliverable.Deliverable]
+   :async:
+
+
+   Group deliverables by repo/branch and create a shared Git worktree per group.
+
+   Process them concurrently using a global semaphore to cap active workers.
+
+

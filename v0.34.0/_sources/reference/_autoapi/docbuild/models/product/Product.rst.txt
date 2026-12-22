@@ -1,0 +1,45 @@
+docbuild.models.product.Product
+===============================
+
+.. py:class:: docbuild.models.product.Product
+
+   Bases: :py:obj:`BaseProductEnum`
+
+   .. autoapi-inheritance-diagram:: docbuild.models.product.Product
+      :parts: 1
+
+
+   A :class:`~enum.StrEnum` for all known products, including wildcard ``*``.
+
+   The enum value stores the full product name, while :attr:`acronym` exposes
+   the canonical short ID used in doctypes and XML product IDs.
+
+   The members of this enum are fixed in the code. The products of an
+   environment come from the ENV config instead, see
+   :class:`ProductCatalog`.
+
+   A member can be created from the full name or from the acronym:
+
+   >>> Product("SUSE Linux Enterprise Server")
+   <Product.sles: 'SUSE Linux Enterprise Server'>
+   >>> Product("sles")
+   <Product.sles: 'SUSE Linux Enterprise Server'>
+   >>> str(Product.sles)
+   'SUSE Linux Enterprise Server'
+
+
+   .. py:property:: acronym
+      :type: str
+
+
+      Return the canonical product acronym used in doctypes and XML IDs.
+
+      :return: The member name with underscores replaced by hyphens,
+          or ``*`` for :attr:`ALL`.
+
+      >>> Product.sle_ha.acronym
+      'sle-ha'
+      >>> Product.ALL.acronym
+      '*'
+
+

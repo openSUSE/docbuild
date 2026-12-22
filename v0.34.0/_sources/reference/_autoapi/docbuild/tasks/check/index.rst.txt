@@ -1,0 +1,42 @@
+docbuild.tasks.check
+====================
+
+.. py:module:: docbuild.tasks.check
+
+.. autoapi-nested-parse::
+
+   Logic for checking DC file availability in remote repositories.
+
+
+
+Classes
+-------
+
+.. toctree::
+   :hidden:
+
+   /reference/_autoapi/docbuild/tasks/check/FileCheckResult
+
+.. autoapisummary::
+
+   docbuild.tasks.check.FileCheckResult
+
+
+Functions
+---------
+
+.. autoapisummary::
+
+   docbuild.tasks.check.check_repository_files
+
+
+Module Contents
+---------------
+
+.. py:function:: check_repository_files(main_portal_config: pathlib.Path, repo_root: pathlib.Path, prebuilt_dir: pathlib.Path, doctypes: collections.abc.Sequence[docbuild.models.doctype.Doctype] | None) -> dict[str, list[FileCheckResult]]
+   :async:
+
+
+   Verify DC file existence using official Deliverable models.
+
+
