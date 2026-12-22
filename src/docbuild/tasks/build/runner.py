@@ -12,7 +12,13 @@ from typing import Literal
 from lxml import etree  # type: ignore
 
 from docbuild.notifications import record_failure
-from docbuild.tasks.build.llms.generator import generate_llmstxt
+from docbuild.tasks.build.llms.generator import (
+    LLMSContribution,
+    generate_llms_markdown,
+    generate_llmstxt as generate_llmstxt,
+    load_llms_output_path_owners,
+    update_llms_txt,
+)
 
 from ...config.app import normalize_runtime_placeholders
 from ...exceptions import NoDeliverablesError
@@ -118,6 +124,68 @@ def _record_format_outcome(
     )
 
 
+def _publish_staged_markdown(
+    staging_dir: Path,
+    llms_dest: Path,
+    contribution: LLMSContribution,
+    llms_contributions: list[LLMSContribution] | None,
+    deliverable: Deliverable,
+    fmt: str,
+    worktree_dir: Path,
+    run_state: BuildRunState | None,
+    fmt_start: datetime,
+    commit: str | None,
+) -> bool:
+    """Publish Markdown after HTML sync."""
+    try:
+        for staged_path in staging_dir.rglob("*"):
+            if not (staged_path.is_file() or staged_path.is_symlink()):
+                continue
+            destination = llms_dest / staged_path.relative_to(staging_dir)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            staged_path.replace(destination)
+        if llms_contributions is None:
+            update_llms_txt(llms_dest, [contribution])
+        else:
+            llms_contributions.append(contribution)
+    except Exception as e:
+        record_failure(
+            "llms.txt generation",
+            e,
+            deliverable,
+            fmt,
+            worktree=worktree_dir,
+        )
+        log.error("Failed to publish Markdown for %s: %s", deliverable.full_id, e)
+        _record_format_outcome(
+            run_state,
+            deliverable,
+            fmt,
+            DeliverableStatus.FAILED,
+            stage="llms publication",
+            start_time=fmt_start,
+            commit=commit,
+            error=str(e),
+        )
+        return False
+    return True
+
+
+async def _release_llms_output_path_ownership(
+    output_path_owners: dict[Path, str | None] | None,
+    output_path_lock: asyncio.Lock | None,
+    newly_owned_paths: set[Path],
+    deliverable_id: str,
+) -> None:
+    """Release only paths newly assigned to a failed deliverable."""
+    if output_path_owners is None or output_path_lock is None:
+        return
+    async with output_path_lock:
+        for output_path in newly_owned_paths:
+            if output_path_owners.get(output_path) == deliverable_id:
+                del output_path_owners[output_path]
+
+
 async def process_single_deliverable(
     deliverable: Deliverable,
     worktree_dir: Path,
@@ -132,8 +200,12 @@ async def process_single_deliverable(
     llms_exclude: list[str] | None = None,
     llms_exclude_extra: list[str] | None = None,
     run_state: BuildRunState | None = None,
+    *,
+    llms_contributions: list[LLMSContribution] | None = None,
+    llms_output_path_owners: dict[Path, str | None] | None = None,
+    llms_output_path_lock: asyncio.Lock | None = None,
 ) -> tuple[bool, Deliverable]:
-    """Build and sync formats for a single deliverable using an existing worktree."""
+    """Build and sync formats for one deliverable."""
     safe_id = deliverable.make_safe_name(deliverable.full_id)
     success = True
     cwd = worktree_dir / deliverable.subdir if deliverable.subdir else worktree_dir
@@ -181,66 +253,149 @@ async def process_single_deliverable(
 
                 log.debug("Syncing %s result to %s", fmt, target_dest)
 
+                llms_dest = Path(target_base_dir) / llmstxt_dir
+                newly_owned_paths: set[Path] = set()
                 try:
-                    # Sync contents of the build directory to the target destination
-                    sync_result = await rsync(
-                        deliverable_build_dir,
-                        target_dest,
-                        content_only=True,
-                        options=rsync_options,
-                    )
-                    if fmt == "html":
-                        await generate_llmstxt(
-                            deliverable=deliverable,
-                            target_base_dir=target_base_dir,
-                            build_llmstxt=build_llmstxt,
-                            llmstxt_dir=llmstxt_dir,
-                            html_dir=target_dest,
-                            llms_exclude=llms_exclude,
-                            llms_exclude_extra=llms_exclude_extra,
-                            llms_result_dir_dyn=llms_result_dir_dyn,
-                            target_dir_dyn=target_dir_dyn,
-                        )
-                    if sync_result.returncode == 0:
-                        log.info("Successfully synced %s for %s", fmt, deliverable.full_id)
-                        _record_format_outcome(
-                            run_state,
-                            deliverable,
-                            fmt,
-                            DeliverableStatus.SUCCESS,
-                            stage="complete",
-                            start_time=fmt_start,
-                            commit=commit,
+                    if fmt == "html" and build_llmstxt:
+                        llms_dest.mkdir(parents=True, exist_ok=True)
+                        staging_context = tempfile.TemporaryDirectory(
+                            dir=llms_dest,
+                            prefix=".llms-stage-",
                         )
                     else:
-                        log.error(
-                            "Failed to sync %s for %s to %s:\n%s",
-                            fmt,
-                            deliverable.full_id,
+                        staging_context = nullcontext(None)
+                    with staging_context as staging_path:
+                        contribution = None
+                        if staging_path is not None:
+                            contribution = await generate_llms_markdown(
+                                deliverable=deliverable,
+                                target_base_dir=target_base_dir,
+                                build_llmstxt=True,
+                                llmstxt_dir=llmstxt_dir,
+                                llms_exclude=llms_exclude,
+                                llms_exclude_extra=llms_exclude_extra,
+                                html_dir=deliverable_build_dir,
+                                llms_result_dir_dyn=llms_result_dir_dyn,
+                                target_dir_dyn=target_dir_dyn,
+                                deliverable_route=(target_suffix / fmt).as_posix(),
+                                markdown_output_dir=Path(staging_path),
+                                output_path_owners=llms_output_path_owners,
+                                output_path_lock=llms_output_path_lock,
+                                newly_owned_paths=newly_owned_paths,
+                            )
+                            if contribution is None:
+                                await _release_llms_output_path_ownership(
+                                    llms_output_path_owners,
+                                    llms_output_path_lock,
+                                    newly_owned_paths,
+                                    deliverable.full_id,
+                                )
+                                _record_format_outcome(
+                                    run_state,
+                                    deliverable,
+                                    fmt,
+                                    DeliverableStatus.FAILED,
+                                    stage="llms generation",
+                                    start_time=fmt_start,
+                                    commit=commit,
+                                    error="Failed to generate deliverable Markdown.",
+                                )
+                                success = False
+                                continue
+
+                        sync_result = await rsync(
+                            deliverable_build_dir,
                             target_dest,
-                            sync_result.stderr,
+                            content_only=True,
+                            options=rsync_options,
                         )
-                        record_failure(
-                            "Sync",
-                            sync_result.stderr,
-                            deliverable,
-                            fmt,
-                            worktree=worktree_dir,
-                        )
-                        _record_format_outcome(
-                            run_state,
-                            deliverable,
-                            fmt,
-                            DeliverableStatus.FAILED,
-                            stage="rsync",
-                            start_time=fmt_start,
-                            commit=commit,
-                            error=sync_result.stderr.strip() or "rsync failed",
-                        )
-                        success = False
+
+                        if sync_result.returncode == 0:
+                            if (
+                                contribution is not None
+                                and staging_path is not None
+                                and not _publish_staged_markdown(
+                                    Path(staging_path),
+                                    llms_dest,
+                                    contribution,
+                                    llms_contributions,
+                                    deliverable,
+                                    fmt,
+                                    worktree_dir,
+                                    run_state,
+                                    fmt_start,
+                                    commit,
+                                )
+                            ):
+                                await _release_llms_output_path_ownership(
+                                    llms_output_path_owners,
+                                    llms_output_path_lock,
+                                    newly_owned_paths,
+                                    deliverable.full_id,
+                                )
+                                success = False
+                                continue
+
+                            log.info(
+                                "Successfully synced %s for %s",
+                                fmt,
+                                deliverable.full_id,
+                            )
+                            _record_format_outcome(
+                                run_state,
+                                deliverable,
+                                fmt,
+                                DeliverableStatus.SUCCESS,
+                                stage="complete",
+                                start_time=fmt_start,
+                                commit=commit,
+                            )
+                        else:
+                            await _release_llms_output_path_ownership(
+                                llms_output_path_owners,
+                                llms_output_path_lock,
+                                newly_owned_paths,
+                                deliverable.full_id,
+                            )
+                            log.error(
+                                "Failed to sync %s for %s to %s:\n%s",
+                                fmt,
+                                deliverable.full_id,
+                                target_dest,
+                                sync_result.stderr,
+                            )
+                            record_failure(
+                                "Sync",
+                                sync_result.stderr,
+                                deliverable,
+                                fmt,
+                                worktree=worktree_dir,
+                            )
+                            _record_format_outcome(
+                                run_state,
+                                deliverable,
+                                fmt,
+                                DeliverableStatus.FAILED,
+                                stage="rsync",
+                                start_time=fmt_start,
+                                commit=commit,
+                                error=sync_result.stderr.strip() or "rsync failed",
+                            )
+                            success = False
                 except Exception as e:
+                    await _release_llms_output_path_ownership(
+                        llms_output_path_owners,
+                        llms_output_path_lock,
+                        newly_owned_paths,
+                        deliverable.full_id,
+                    )
                     record_failure("Sync", e, deliverable, fmt, worktree=worktree_dir)
-                    log.error("Exception occurred while syncing %s for %s: %s", fmt, deliverable.full_id, e)
+                    log.error(
+                        "Exception occurred while syncing %s for %s: %s",
+                        fmt,
+                        deliverable.full_id,
+                        e,
+                    )
                     _record_format_outcome(
                         run_state,
                         deliverable,
@@ -351,6 +506,9 @@ async def process_doctype(
     llms_exclude: list[str] | None = None,
     llms_exclude_extra: list[str] | None = None,
     run_state: BuildRunState | None = None,
+    llms_contributions: list[LLMSContribution] | None = None,
+    llms_output_path_owners: dict[Path, str | None] | None = None,
+    llms_output_path_lock: asyncio.Lock | None = None,
 ) -> list[Deliverable]:
     """Process a doctype and build its deliverables using grouped aiostream pipelines.
 
@@ -407,6 +565,9 @@ async def process_doctype(
                     llms_exclude=llms_exclude,
                     llms_exclude_extra=llms_exclude_extra,
                     run_state=run_state,
+                    llms_contributions=llms_contributions,
+                    llms_output_path_owners=llms_output_path_owners,
+                    llms_output_path_lock=llms_output_path_lock,
                 )
                 if item and not success:
                     item.fail()
@@ -419,6 +580,33 @@ async def process_doctype(
     return await process_with_shared_worktrees(
         deliverables, repo_dir, tmp_repo_dir, max_workers, semaphore, build_single, run_state=run_state
     )
+
+
+def _update_llms_index(
+    llms_dest: Path,
+    contributions: list[LLMSContribution],
+) -> bool:
+    """Update the shared index and report write failures."""
+    try:
+        update_llms_txt(llms_dest, contributions)
+    except Exception as e:
+        record_failure("llms.txt generation", e)
+        log.error("Failed to update global llms.txt: %s", e)
+        return False
+    return True
+
+
+def _resolve_unmatched_doctype(
+    dt: Doctype,
+    exc: NoDeliverablesError,
+) -> Doctype:
+    """Resolve the unmatched doctype."""
+    if dt.deliverables and exc.args:
+        try:
+            return Doctype.from_str(str(exc.args[0]))
+        except ValueError:
+            pass
+    return dt
 
 
 async def process(
@@ -447,56 +635,81 @@ async def process(
 
     manager = get_live_manager()
     stage_context = (
-        manager.stage("3/4 Building deliverables…", total=sum(len(dt.deliverables) for dt in doctypes if getattr(dt, "deliverables", [])) or 1)
+        manager.stage(
+            "3/4 Building deliverables…",
+            total=sum(
+                len(dt.deliverables)
+                for dt in doctypes
+                if getattr(dt, "deliverables", [])
+            )
+            or 1,
+        )
         if manager is not None
         else nullcontext()
     )
 
     unmatched: list[Doctype] = []
+    llms_dest = Path(target_base_dir) / llmstxt_dir
+    llms_contributions: list[LLMSContribution] = []
+    llms_output_path_owners: dict[Path, str | None] = {}
+    llms_output_path_lock = asyncio.Lock()
+    if build_llmstxt:
+        try:
+            llms_output_path_owners = load_llms_output_path_owners(llms_dest)
+        except (OSError, UnicodeError) as e:
+            record_failure("llms.txt generation", e)
+            log.error("Failed to read global llms.txt: %s", e)
+            return 1
 
-    with stage_context as stage:
-        if stage is not None:
-            stage.set_total(0)
+    try:
+        with stage_context as stage:
+            if stage is not None:
+                stage.set_total(0)
 
-        async def _wrapped_process(dt: "Doctype") -> list:
-            try:
-                return await process_doctype(
-                    root,
-                    dt,
-                    repo_dir,
-                    tmp_repo_dir,
-                    tmp_build_base_dir,
-                    target_base_dir,
-                    target_dir_dyn,
-                    max_workers,
-                    global_semaphore,
-                    daps_tmpls,
-                    skip_repo_update=skip_repo_update,
-                    build_llmstxt=build_llmstxt,
-                    llmstxt_dir=llmstxt_dir,
-                    rsync_options=rsync_options,
-                    llms_result_dir_dyn=llms_result_dir_dyn,
-                    llms_exclude=llms_exclude,
-                    llms_exclude_extra=llms_exclude_extra,
-                    run_state=run_state,
-                )
-            except NoDeliverablesError as exc:
-                if dt.deliverables and exc.args:
-                    try:
-                        unmatched.append(Doctype.from_str(str(exc.args[0])))
-                    except ValueError:
-                        unmatched.append(dt)
-                else:
-                    unmatched.append(dt)
-                return []
 
-        async with asyncio.TaskGroup() as task_group:
-            tasks = [
-                task_group.create_task(
-                    _wrapped_process(dt), name=f"build:{dt}"
-                )
-                for dt in doctypes
-            ]
+            async def _wrapped_process(dt: "Doctype") -> list:
+                try:
+                    return await process_doctype(
+                        root,
+                        dt,
+                        repo_dir,
+                        tmp_repo_dir,
+                        tmp_build_base_dir,
+                        target_base_dir,
+                        target_dir_dyn,
+                        max_workers,
+                        global_semaphore,
+                        daps_tmpls,
+                        skip_repo_update=skip_repo_update,
+                        build_llmstxt=build_llmstxt,
+                        llmstxt_dir=llmstxt_dir,
+                        rsync_options=rsync_options,
+                        llms_result_dir_dyn=llms_result_dir_dyn,
+                        llms_exclude=llms_exclude,
+                        llms_exclude_extra=llms_exclude_extra,
+                        run_state=run_state,
+                        llms_contributions=llms_contributions,
+                        llms_output_path_owners=llms_output_path_owners,
+                        llms_output_path_lock=llms_output_path_lock,
+                    )
+                except NoDeliverablesError as exc:
+                    unmatched.append(_resolve_unmatched_doctype(dt, exc))
+                    return []
+
+
+            async with asyncio.TaskGroup() as task_group:
+                tasks = [
+                    task_group.create_task(_wrapped_process(dt), name=f"build:{dt}")
+                    for dt in doctypes
+                ]
+    except BaseException:
+        if build_llmstxt:
+            _update_llms_index(llms_dest, llms_contributions)
+        raise
+
+    index_failed = build_llmstxt and not _update_llms_index(
+        llms_dest, llms_contributions
+    )
 
     results_per_doctype = [task.result() for task in tasks]
 
@@ -504,7 +717,7 @@ async def process(
 
     report_unmatched_doctypes(unmatched)
 
-    if all_failed:
+    if all_failed or index_failed:
         log.error("Build completed with %d failures.", len(all_failed))
         return 1
 
