@@ -1,1 +1,0 @@
-Improved the docstrings of the build run state in :mod:`docbuild.models.run` (related to :gh:`327`).

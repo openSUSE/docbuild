@@ -1,3 +1,0 @@
-Improved LLM documentation generation performance by reusing parsed HTML
-DOM trees across processing stages, avoiding redundant parsing while
-preserving generated Markdown and HTML output.

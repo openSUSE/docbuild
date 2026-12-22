@@ -1,1 +1,0 @@
-Improved the docstrings of the system dependency checks in :mod:`docbuild.utils.sysdeps` (related to :gh:`327`).

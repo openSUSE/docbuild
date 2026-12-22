@@ -145,10 +145,10 @@ def dir_config(
 
     \b
     Statuses:
-      Found    File exists and is loaded (merged with other Found files).
-      Skipped  File exists, but a higher-priority filename in the same
-               directory took precedence (e.g., .config.toml over config.toml).
-      Not set  No file exists at this path.
+      * Found:    File exists and is loaded (merged with other Found files).
+      * Skipped:  File exists, but a higher-priority filename in the same
+                  directory took precedence (e.g., :file:`.config.toml` over :file:`config.toml`).
+      * Not set:  No file exists at this path.
     \f
 
     :param ctx: The Click context object.
