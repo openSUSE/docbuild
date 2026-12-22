@@ -31,6 +31,13 @@ SUSE documentation with the help of :ref:`Portal Configs <portal-config>`.
 
       Learn how to install, configure, and run |project| for day-to-day usage.
 
+   .. grid-item-card:: :octicon:`alert;1.25em` Common Errors
+      :link: errors/index
+      :link-type: doc
+      :class-card: homepage-nav-card
+
+      Find causes and solutions for common configuration and metadata errors.
+
    .. grid-item-card:: :octicon:`code-review;1.25em` Developer Guide
       :link: developer/index
       :link-type: doc
@@ -68,6 +75,7 @@ SUSE documentation with the help of :ref:`Portal Configs <portal-config>`.
 
    quickstart/index
    user/index
+   errors/index
    developer/index
    reference/index
    changelog
