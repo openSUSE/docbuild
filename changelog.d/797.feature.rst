@@ -1,1 +1,0 @@
-Extend doctype syntax with optional deliverable selectors (``:ID_OR_DC[,ID_OR_DC...]``) so builds and related commands can target specific deliverables, deduplicate deliverable filters when merging doctypes, preserve sibling entries in docset JSON manifests during partial rebuilds, and fail early with unmatched selector errors.

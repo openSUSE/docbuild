@@ -27,7 +27,7 @@ Fields using ``HttpUrl`` accept the ``http`` and ``https`` schemes;
 ``@context`` uses a separate type. Validation does not access the referenced
 resources.
 
-.. code-block:: jsonc
+.. code-block:: json
 
    {
     "@context": "https://schema.org",

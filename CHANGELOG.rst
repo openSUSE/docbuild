@@ -21,6 +21,51 @@ Changes for the upcoming release can be found in the
 
 .. towncrier release notes start
 
+Version 0.34.0
+==============
+
+Improved Documentation
+----------------------
+
+- Improved the docstrings of the reference checks in :mod:`docbuild.config.xml.references` (related to :gh:`327`). (:gh:`892`)
+- Improved the docstrings of the system dependency checks in :mod:`docbuild.utils.sysdeps` (related to :gh:`327`). (:gh:`893`)
+- Improved the docstrings of the product catalog and enum in :mod:`docbuild.models.product` (related to :gh:`327`). (:gh:`903`)
+- Improved the docstrings of the CLI status messages in :mod:`docbuild.cli.message` (related to :gh:`327`). (:gh:`904`)
+- Improved the docstrings of the build run state in :mod:`docbuild.models.run` (related to :gh:`327`). (:gh:`908`)
+
+
+Features
+--------
+
+- Extended doctype syntax with optional deliverable selectors (``:ID_OR_DC[,ID_OR_DC...]``) so builds and related commands can target specific deliverables, deduplicate deliverable filters when merging doctypes, preserve sibling entries in docset JSON manifests during partial rebuilds, and fail early with unmatched selector errors. (:gh:`797`)
+- Added ``-l`` and ``--skip-llms`` to ``docbuild build run`` to skip
+  generating Markdown files and ``llms.txt`` for a single build without
+  changing the environment configuration. (:gh:`877`)
+- Validated JSON-LD structure while preserving valid fields from imperfect metadata.
+  Recognize DAPS and Antora HTML, reduce noisy warnings for Schema.org extensions,
+  and report likely field typos with per-file debug diagnostics. (:gh:`882`)
+- Validated the Portal Config (``paths.main_portal_config``) before executing portal-dependent CLI subcommands (``build run``, ``build zip``, ``metadata run``, ``repo clone``, ``check files``, ``publish run``, and ``portal list``) via ``@requires_valid_portal``. (:gh:`884`)
+- Added the :command:`docbuild config dir` subcommand to display configuration file search paths and indicate whether each candidate file is ``Found``, ``Skipped``, or ``Not set`` (with ``--app``, ``--env``, ``--found``, and ``--missing`` filtering options). (:gh:`891`)
+- Added the :command:`docbuild repo update` subcommand to update permanent repositories. Pass one or more repositories (as a URL, ``SERVICE://org/repo``, or ``org/repo``) or use ``--all`` to update every repository in the permanent directory. Repositories that are not cloned yet are skipped with a hint to run :command:`docbuild repo clone` first. The command continues after a failed repository, prints a summary of the updated, failed, and skipped repositories, and exits with code ``1`` if any repository failed or was skipped. (:gh:`895`)
+
+
+Infrastructure
+--------------
+
+- Introduced snapshot testing with ``syrupy`` for the ``portal list``
+  command to detect CLI output formatting regressions. (:gh:`345`)
+- Updated pydata-sphinx-theme from 0.24.0 to 0.25.0. (:gh:`899`)
+- Disabled macOS runners for regular pull requests. Only allow them on a release branch with a 5min timeout. (:gh:`910`)
+
+Code Refactoring
+----------------
+
+- Assigned descriptive names to asyncio tasks in the LLMs HTML processing and shared worktree pipelines, and wrapped top-level CLI :func:`asyncio.run` entrypoints with named tasks using :func:`~docbuild.utils.concurrency.run_named` so log lines show meaningful ``taskName`` values instead of generic ``Task-N`` IDs. (:gh:`878`)
+- Improved LLM documentation generation performance by reusing parsed HTML
+  DOM trees across processing stages, avoiding redundant parsing while
+  preserving generated Markdown and HTML output. (:gh:`886`)
+
+
 Version 0.33.0
 ==============
 
@@ -61,7 +106,7 @@ Features
 - Add monotonic build run ID numbering and structured outcome tracking models for deliverable results. (:gh:`767`)
 - Generated Markdown now links to generated Markdown pages instead of their HTML counterparts, preserving fragment targets. Links to excluded or omitted HTML pages are converted to readable plain text. (:gh:`808`)
 - Added ``paths.llms_result_dir_dyn`` to customize the Markdown output subdirectory using ``{{lang}}``, ``{{product}}``, ``{{docset}}``, and ``{{deliverable}}`` placeholders with early config validation. (:gh:`819`)
-- :command:`docbuild build zip` now creates several ZIP archives at the same time, up to ``max_workers`` from the app config.
+- The :command:`docbuild build zip` command now creates several ZIP archives at the same time, up to ``max_workers`` from the app config.
   If an archive fails, the other archives are still created, and all errors are reported at the end. (:gh:`871`)
 
 
@@ -72,7 +117,7 @@ Infrastructure
   Fixed seven doctests in :mod:`docbuild.models.doctype`, :mod:`docbuild.models.language`, :mod:`docbuild.utils.concurrency`, :mod:`docbuild.utils.decorators` and :mod:`docbuild.utils.paths` that did not match the current code.
   Added the pytest plugin :file:`tests/doctest_fixtures.py` with a ``doctest_namespace`` fixture, so doctests can use :mod:`asyncio` without an import line. (:gh:`868`)
 - For :file:`tools/sync-cn2prebuilt.sh`: Sync HTML files recursively and preserve latest and dev links. Add repeatable ``--path`` as an alternative to ``--from-file``. (:gh:`877`)
-- Create :file:`Dockerfile` and documentation (:gh:`875`).
+- Created :file:`Dockerfile` and documentation (:gh:`875`).
 
 
 Version 0.32.0
@@ -88,7 +133,7 @@ Bug Fixes
   error message and exits with a non-zero code before updating repositories
   or generating any files. Previously, it silently reported success without
   building anything. (:gh:`830`)
-- Build transfers now omit hidden directories from target directories while
+- Built transfers now omit hidden directories from target directories while
   preserving hidden files. (:gh:`845`)
 - Fixed the HTML and PDF paths of deliverables whose DC file name starts with
   ``DC-C`` or ``DC-D``. The ``DC-`` prefix was removed with :meth:`str.lstrip`,
@@ -140,13 +185,13 @@ Features
   configuration, portal XML, doctype syntax, and logging. (:gh:`385`)
 - Added the ``archive``, ``compress``, ``verbose``, and ``partial`` settings to the
   ``[rsync]`` section of the ENV config (related to :gh:`461`). (:gh:`461`)
-- Show live progress for portal XML parsing, repository updates, and metadata worktree creation during builds. (:gh:`720`)
+- Showed live progress for portal XML parsing, repository updates, and metadata worktree creation during builds. (:gh:`720`)
 - Fixed the YAML frontmatter in LLM Markdown files to correctly extract and display the ``product`` and ``version`` values during retroactive builds (``docbuild build llms``). The redundant ``language`` key has been completely removed from the output. (:gh:`799`)
-- Convert Antora and DocBook admonition boxes to GitHub-flavored Markdown alert syntax (e.g., ``> [!NOTE]``, ``> [!TIP]``, ``> [!WARNING]``) in LLM Markdown output. (:gh:`801`)
-- Log missing or invalid JSON-LD metadata fields at ``WARNING`` level and display a Rich ``Warning`` message on stderr during LLM Markdown generation. (:gh:`802`)
-- Support configuring products via a ``[products]`` mapping (``acronym = "Full Name"``) in :file:`env.toml` with layered configuration merging and a read-only product catalog, validate portal XML product IDs with typo suggestions, and use the catalog across CLI completion, portal listing, and LLM documentation generation. (:gh:`803`)
-- Preserve table of contents links in generated Markdown for main HTML pages (such as ``index.html``, subdeliverable entry pages, and book/set landing pages) while keeping navigation sidebars and non-main page TOCs stripped. (:gh:`805`)
-- Resolve human-readable category names in LLM Markdown frontmatter and normalize heading anchors, list spacing, and alert markers. (:gh:`828`)
+- Converted Antora and DocBook admonition boxes to GitHub-flavored Markdown alert syntax (e.g., ``> [!NOTE]``, ``> [!TIP]``, ``> [!WARNING]``) in LLM Markdown output. (:gh:`801`)
+- Logged missing or invalid JSON-LD metadata fields at ``WARNING`` level and display a Rich ``Warning`` message on stderr during LLM Markdown generation. (:gh:`802`)
+- Supported configuring products via a ``[products]`` mapping (``acronym = "Full Name"``) in :file:`env.toml` with layered configuration merging and a read-only product catalog, validate portal XML product IDs with typo suggestions, and use the catalog across CLI completion, portal listing, and LLM documentation generation. (:gh:`803`)
+- Preserved table of contents links in generated Markdown for main HTML pages (such as ``index.html``, subdeliverable entry pages, and book/set landing pages) while keeping navigation sidebars and non-main page TOCs stripped. (:gh:`805`)
+- Resolved human-readable category names in LLM Markdown frontmatter and normalize heading anchors, list spacing, and alert markers. (:gh:`828`)
 - Added the :command:`docbuild build zip` subcommand. It creates one ZIP archive of the HTML, single-HTML and PDF output for each product, docset and language (:gh:`783`). (:gh:`844`)
 
 
