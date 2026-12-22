@@ -51,7 +51,8 @@ includes:
 * **Field Info**: A human-readable title and description of the field's purpose.
 * **Error Detail**: A specific message explaining why the value failed validation.
 * **Documentation Link**: A direct URL to a reference page with more details
-  on how to resolve that specific error type.
+  on how to resolve that specific error type. See :doc:`../../errors/index` for
+  explanations of common validation errors.
 
 Example error output:
 
