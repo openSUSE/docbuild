@@ -55,7 +55,7 @@ def finalize_run_state(run_state: BuildRunState, exit_code: int) -> None:
 
     A document (or "doctype") consists of the following syntax:
 
-       [PRODUCT]/[DOCSET][@LIFECYCLES]/LANGS
+       [PRODUCT]/[DOCSET][@LIFECYCLES][/LANGS][:DELIVERABLES]
 
     With the following properties:
 
@@ -69,8 +69,11 @@ def finalize_run_state(run_state: BuildRunState, exit_code: int) -> None:
       or pipe symbol.
       A lifecycle can be one of the values 'supported', 'unsupported', 'beta',
       or 'unpublished'.
-    * 'LANGS' marks a list of languages separated by comma. Every single
-      language contains a LANGUAGE-COUNTRY syntax, for example 'en-us', 'de-de' etc.
+    * (Optional) 'LANGS' marks a list of languages separated by comma. Every
+      single language contains a LANGUAGE-COUNTRY syntax, for example 'en-us',
+      'de-de' etc. Defaults to 'en-us' if omitted.
+    * (Optional) 'DELIVERABLES' marks a comma-separated list of deliverable IDs
+      or DC filenames (for DAPS-built deliverables).
 
     \b
     Examples:
@@ -80,6 +83,10 @@ def finalize_run_state(run_state: BuildRunState, exit_code: int) -> None:
     \b
     * docbuild build run "sles/*/en-us"
       Builds only SLES deliverables which are supported and in English
+
+    \b
+    * docbuild build run "sles/16.1/en-us:DC-foo,DC-bar"
+      Builds only the specified DC deliverables for SLES 16.1 in English
 
     \b
     * docbuild build run "sles/*@unsupported/en-us,de-de"

@@ -240,6 +240,13 @@ def test_hash_with_doctype():
     assert hash(dt1) == hash(dt2)
 
 
+def test_hash_includes_lifecycle():
+    dt_supported = Doctype.from_str("sles/16.0@supported")
+    dt_beta = Doctype.from_str("sles/16.0@beta")
+    assert dt_supported != dt_beta
+    assert hash(dt_supported) != hash(dt_beta)
+
+
 def test_iter_returns_doctype_items():
     doctype = Doctype.from_str("sles/15-SP6,15-SP7/en-us,de-de")
 
@@ -484,3 +491,98 @@ def test_doctype_accepts_unpublished_lifecycle():
     dt = Doctype.from_str("sles/16.0@unpublished/en-us")
     assert dt.lifecycle == LifecycleFlag.unpublished
     assert "[@lifecycle='unpublished']" in dt.xpath()
+
+
+@pytest.mark.parametrize(
+    "doctype_str, expected_langs, expected_deliverables",
+    [
+        ("sles/16.1/en-us:DC-foo", ["en-us"], ["DC-foo"]),
+        ("sles/16.1/en-us:DC-foo,DC-bar,DC-foo", ["en-us"], ["DC-bar", "DC-foo"]),
+        (
+            "sles/16.1@supported/en-us,de-de:DC-foo,sles.16.1.bar",
+            ["de-de", "en-us"],
+            ["DC-foo", "sles.16.1.bar"],
+        ),
+        ("sles/16.1:DC-foo", ["en-us"], ["DC-foo"]),
+        ("sles/16.1/:DC-foo", ["en-us"], ["DC-foo"]),
+        ("sles/16.1@supported:DC-foo", ["en-us"], ["DC-foo"]),
+        ("//:DC-foo", ["en-us"], ["DC-foo"]),
+        ("/*/*/*:id-1", ["*"], ["id-1"]),
+        ("sles/16.1/en-us:DC-C++", ["en-us"], ["DC-C++"]),
+    ],
+)
+def test_from_str_with_deliverables(
+    doctype_str: str,
+    expected_langs: list[str],
+    expected_deliverables: list[str],
+) -> None:
+    """Parse optional :DELIVERABLES suffix across valid doctype forms."""
+    dt = Doctype.from_str(doctype_str)
+    assert [lang.language for lang in dt.langs] == expected_langs
+    assert dt.deliverables == expected_deliverables
+
+
+@pytest.mark.parametrize(
+    "doctype_str",
+    [
+        "sles/16.1/en-us:",
+        "sles/16.1/en-us:DC-foo,",
+        "sles/16.1/en-us:,DC-foo",
+        "sles/16.1/en-us:DC-foo,,DC-bar",
+        "sles/16.1/en-us:DC-foo:DC-bar",
+        "sles/16.1/en-us:*",
+        "sles/16.1/en-us:DC foo",
+        "sles:DC-foo",
+    ],
+)
+def test_from_str_with_invalid_deliverables(doctype_str: str) -> None:
+    """Reject malformed deliverable suffixes."""
+    with pytest.raises(ValueError):
+        Doctype.from_str(doctype_str)
+
+
+def test_deliverables_field_validation_and_sorting() -> None:
+    """Sort and deduplicate deliverables on instantiation and reject bad items."""
+    dt = Doctype(
+        product="sles",
+        docset="16.1",
+        deliverables=["DC-b", "DC-a", "DC-b"],
+    )
+    assert dt.deliverables == ["DC-a", "DC-b"]
+    assert Doctype(product="sles", docset="16.1", deliverables="").deliverables == []
+    assert Doctype(product="sles", docset="16.1", deliverables=None).deliverables == []
+
+    for bad_items in ([""], ["bad item"], ["DC-a,DC-b"]):
+        with pytest.raises(ValueError):
+            Doctype(product="sles", docset="16.1", deliverables=bad_items)
+
+
+def test_doctype_deliverables_dunders_and_iter() -> None:
+    """Verify str, repr, eq, hash, lt, contains, and iter_doctypes with deliverables."""
+    dt1 = Doctype.from_str("sles/16.1/en-us:DC-foo,DC-bar")
+    dt2 = Doctype.from_str("sles/16.1/en-us:DC-bar,DC-foo")
+    dt_single = Doctype.from_str("sles/16.1/en-us:DC-foo")
+    dt_unfiltered = Doctype.from_str("sles/16.1/en-us")
+
+    assert str(dt1) == "sles/16.1@unknown/en-us:DC-bar,DC-foo"
+    assert repr(dt1) == (
+        "Doctype(product='sles', docset=[16.1], lifecycle='unknown', "
+        "langs=[en-us], deliverables=[DC-bar,DC-foo])"
+    )
+    assert Doctype.from_str(str(dt1)) == dt1
+    assert dt1 == dt2
+    assert hash(dt1) == hash(dt2)
+    assert dt1 != dt_unfiltered
+    assert dt_unfiltered < dt1
+    assert dt1 < dt_single
+
+    assert dt1 in dt_unfiltered
+    assert dt_unfiltered not in dt1
+    assert dt_single in dt1
+    assert dt1 not in dt_single
+    assert Doctype.from_str("sles/16.1/en-us:DC-baz") not in dt1
+
+    multi = Doctype.from_str("sles/16.0,16.1/en-us,de-de:DC-foo,DC-bar")
+    items = list(multi.iter_doctypes())
+    assert len(items) == 4
+    assert all(item.deliverables == ["DC-bar", "DC-foo"] for item in items)

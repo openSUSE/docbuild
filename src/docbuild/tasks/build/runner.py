@@ -29,6 +29,7 @@ from ...utils.display import get_live_manager
 from ...utils.git import get_head_commit
 from ...utils.shell import run_command
 from ...utils.sync import RsyncOptions, rsync
+from ..metadata.deliverables import find_missing_deliverables
 from ..metadata.repos import update_repositories
 from ..metadata.runner import get_deliverable_from_doctype
 from ..portal import parse_portal_config, report_unmatched_doctypes
@@ -470,6 +471,21 @@ def _register_deliverables_in_run_state(
             )
 
 
+def _ensure_deliverables_matched(
+    deliverables: list[Deliverable],
+    doctype: Doctype,
+) -> None:
+    """Raise NoDeliverablesError when a doctype or any selector has no match."""
+    if not deliverables:
+        raise NoDeliverablesError(str(doctype))
+    if doctype.deliverables:
+        missing = find_missing_deliverables(deliverables, doctype.deliverables)
+        if missing:
+            raise NoDeliverablesError(
+                str(doctype.model_copy(update={"deliverables": missing}))
+            )
+
+
 async def process_doctype(
     root: etree._ElementTree,
     doctype: Doctype,
@@ -506,8 +522,7 @@ async def process_doctype(
     deliverables = [deli for deli in raw_deliverables if deli.xml.is_dc]
     deliverables.sort()
 
-    if not deliverables:
-        raise NoDeliverablesError(str(doctype))
+    _ensure_deliverables_matched(deliverables, doctype)
 
     manager = get_live_manager()
     stage = manager._active if manager else None
@@ -638,6 +653,7 @@ async def process(
             if stage is not None:
                 stage.set_total(0)
 
+
             async def _wrapped_process(dt: "Doctype") -> list:
                 try:
                     return await process_doctype(
@@ -663,9 +679,16 @@ async def process(
                         llms_output_path_owners=llms_output_path_owners,
                         llms_output_path_lock=llms_output_path_lock,
                     )
-                except NoDeliverablesError:
-                    unmatched.append(dt)
+                except NoDeliverablesError as exc:
+                    if dt.deliverables and exc.args:
+                        try:
+                            unmatched.append(Doctype.from_str(str(exc.args[0])))
+                        except ValueError:
+                            unmatched.append(dt)
+                    else:
+                        unmatched.append(dt)
                     return []
+
 
             async with asyncio.TaskGroup() as task_group:
                 tasks = [

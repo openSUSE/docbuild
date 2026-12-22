@@ -790,6 +790,90 @@ async def test_process_without_deliverables_fails(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
+async def test_process_doctype_partial_missing_deliverables_raises(
+    tmp_path: Path,
+) -> None:
+    """Raise NoDeliverablesError naming missing selectors on partial match."""
+    root = etree.ElementTree(
+        etree.fromstring(
+            """
+            <portal xmlns:xml="http://www.w3.org/XML/1998/namespace">
+              <product xml:id="sles">
+                <docset xml:id="sles.16.1" path="16.1">
+                  <resources>
+                    <locale lang="en-us">
+                      <branch>main</branch>
+                      <deliverable xml:id="sles.16.1.admin">
+                        <dc file="DC-admin"><format html="1"/></dc>
+                      </deliverable>
+                    </locale>
+                  </resources>
+                </docset>
+              </product>
+            </portal>
+            """
+        )
+    )
+    doctype = Doctype.from_str("sles/16.1/en-us:DC-admin,DC-missing")
+
+    with (
+        patch.object(
+            build_runner, "process_with_shared_worktrees", new_callable=AsyncMock
+        ) as mock_group_build,
+        patch.object(
+            build_runner, "update_repositories", new_callable=AsyncMock
+        ) as mock_update,
+        pytest.raises(NoDeliverablesError, match=r"sles/16\.1@unknown/en-us:DC-missing"),
+    ):
+        await process_doctype(
+            root=root,
+            doctype=doctype,
+            repo_dir=tmp_path,
+            tmp_repo_dir=tmp_path,
+            tmp_build_base_dir=tmp_path,
+            target_base_dir=tmp_path / "target",
+            target_dir_dyn="{product}",
+            max_workers=1,
+            semaphore=asyncio.Semaphore(1),
+            daps_tmpls={},
+        )
+
+    mock_group_build.assert_not_called()
+    mock_update.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_process_reports_missing_deliverable_selector(tmp_path: Path) -> None:
+    """Report only the missing selector when process_doctype raises it."""
+    doctype = Doctype.from_str("sles/16.1/en-us:DC-admin,DC-missing")
+    missing_dt = Doctype.from_str("sles/16.1/en-us:DC-missing")
+
+    with (
+        patch.object(build_runner, "parse_portal_config", new_callable=AsyncMock),
+        patch.object(
+            build_runner,
+            "process_doctype",
+            side_effect=NoDeliverablesError(str(missing_dt)),
+        ),
+        patch.object(build_runner, "report_unmatched_doctypes") as mock_report,
+    ):
+        result = await process(
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path / "target",
+            "{product}",
+            1,
+            [doctype],
+            {},
+        )
+
+    assert result == 1
+    mock_report.assert_called_once_with([missing_dt])
+
+
+@pytest.mark.asyncio
 async def test_process_entry_point(tmp_path: Path) -> None:
     """Test the main process() orchestration function."""
     doctype = Doctype.from_str("sles/15/en-us")

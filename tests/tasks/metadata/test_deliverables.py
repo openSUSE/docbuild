@@ -5,7 +5,10 @@ from lxml import etree
 import pytest
 
 from docbuild.models.doctype import Doctype
-from docbuild.tasks.metadata.deliverables import get_deliverable_from_doctype
+from docbuild.tasks.metadata.deliverables import (
+    find_missing_deliverables,
+    get_deliverable_from_doctype,
+)
 
 
 @pytest.fixture
@@ -224,3 +227,69 @@ def test_independent_locale_handling():
     # Check ja-jp (explicit)
     assert deliverables[2].xml.deliverableid == "ja-doc"
     assert deliverables[2].xml.is_xref is False
+
+
+def test_filter_deliverables_by_dcfile_id_and_prebuilt():
+    """Filter DC deliverables by file or ID, prebuilts by ID only, and dedupe hits."""
+    xml_content = """
+    <portal xmlns:xml="http://www.w3.org/XML/1998/namespace">
+      <product xml:id="sles">
+        <docset xml:id="sles.16.1" path="16.1">
+          <resources>
+            <locale lang="en-us">
+              <deliverable xml:id="sles.16.1.admin">
+                <dc file="DC-admin"><format html="1"/></dc>
+              </deliverable>
+              <deliverable xml:id="sles.16.1.sec">
+                <dc file="DC-sec"><format html="1"/></dc>
+              </deliverable>
+              <deliverable xml:id="sles.16.1.prebuilt" type="prebuilt">
+                <prebuilt><url format="html" href="/sles/16.1/pb/"/></prebuilt>
+              </deliverable>
+            </locale>
+            <locale lang="de-de"/>
+          </resources>
+        </docset>
+      </product>
+    </portal>
+    """
+    root = etree.ElementTree(etree.fromstring(xml_content))
+
+    by_dcfile = list(
+        get_deliverable_from_doctype(root, Doctype.from_str("sles/16.1/en-us:DC-admin"))
+    )
+    assert [d.xml.deliverableid for d in by_dcfile] == ["sles.16.1.admin"]
+
+    by_id = list(
+        get_deliverable_from_doctype(
+            root, Doctype.from_str("sles/16.1/en-us:sles.16.1.sec")
+        )
+    )
+    assert [d.xml.deliverableid for d in by_id] == ["sles.16.1.sec"]
+
+    # Requesting both the DC filename and xml:id of the same deliverable yields it once
+    both_same = list(
+        get_deliverable_from_doctype(
+            root, Doctype.from_str("sles/16.1/en-us:DC-admin,sles.16.1.admin")
+        )
+    )
+    assert [d.xml.deliverableid for d in both_same] == ["sles.16.1.admin"]
+    assert find_missing_deliverables(both_same, ["DC-admin", "sles.16.1.admin"]) == []
+    assert find_missing_deliverables(both_same, ["DC-admin", "DC-missing"]) == [
+        "DC-missing"
+    ]
+
+    # Prebuilt deliverables match by xml:id
+    prebuilt = list(
+        get_deliverable_from_doctype(
+            root, Doctype.from_str("sles/16.1/en-us:sles.16.1.prebuilt")
+        )
+    )
+    assert [d.xml.deliverableid for d in prebuilt] == ["sles.16.1.prebuilt"]
+
+    # Empty locale inherits blueprint and honors deliverable selector
+    inherited = list(
+        get_deliverable_from_doctype(root, Doctype.from_str("sles/16.1/de-de:DC-sec"))
+    )
+    assert [d.xml.target_id for d in inherited] == ["sles.16.1.sec"]
+    assert inherited[0].xml.is_xref is True
