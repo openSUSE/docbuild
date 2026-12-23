@@ -1,0 +1,2 @@
+Added a Syrupy snapshot test for ``docbuild config dir`` to detect
+unexpected changes in the content and formatting of both configuration tables.
