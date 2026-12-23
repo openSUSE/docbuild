@@ -1,0 +1,1 @@
+Wrote a separate Sphinx extension which collects all elements and attributes from the RNG sschema and creates a reference documentation.
