@@ -8,3 +8,5 @@ Added a snapshot test for ``docbuild repo list`` to check listing order,
 formatting, and the exclusion of hidden directories.
 Added snapshot tests for ``docbuild config list -U`` and ``--unresolved``
 to verify that both configuration sections retain their placeholders.
+Added snapshot tests for all five ``docbuild help`` topics to check
+headings, descriptions, examples, and documentation links.

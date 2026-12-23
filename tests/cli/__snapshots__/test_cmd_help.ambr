@@ -1,0 +1,75 @@
+# serializer version: 1
+# name: test_help_topic[appconfig]
+  '''
+  Topic: Application configuration
+  
+  Application configuration controls settings such as logging, themes, and worker limits. Docbuild looks for files such as
+  config.toml in system, user, and project directories. Pass --app-config FILE before the command to use a specific file.
+  
+  Inspect the merged settings with docbuild config list --app.
+  
+  See also
+  https://opensuse.github.io/docbuild/latest/user/concepts/config-files.html
+  
+  '''
+# ---
+# name: test_help_topic[doctypes]
+  '''
+  Topic: Doctype syntax
+  
+  A doctype selects documentation by product, docset, optional lifecycle, language, and optional deliverables: 
+  PRODUCT/DOCSET[@LIFECYCLE][/LANGUAGE][:DELIVERABLES].
+  
+  sles/15-SP6/en-us selects the English deliverables for SLES 15-SP6.
+  sles/16.1/en-us:DC-foo,DC-bar selects specific deliverables.
+  */*/de-de selects German deliverables across products and releases.
+  sles/@supported/en-us selects supported English SLES deliverables.
+  
+  See also
+  https://opensuse.github.io/docbuild/latest/user/concepts/doctypes.html
+  
+  '''
+# ---
+# name: test_help_topic[envconfig]
+  '''
+  Topic: Environment configuration
+  
+  Environment configuration controls paths, repositories, products, and build targets. Docbuild looks for 
+  env.production.toml in system, user, and project directories. Pass --env-config FILE before the command to use a 
+  different file.
+  
+  Inspect the merged settings with docbuild config list --env.
+  
+  See also
+  https://opensuse.github.io/docbuild/latest/user/concepts/config-files.html
+  
+  '''
+# ---
+# name: test_help_topic[logs]
+  '''
+  Topic: Logging
+  
+  Application configuration controls logging handlers. The environment setting paths.tmp.log_dir controls where log files 
+  go. Find its effective value with docbuild config list --env --flat.
+  
+  Pass -v or -vv before a command to increase console verbosity.
+  
+  See also
+  https://opensuse.github.io/docbuild/latest/user/config/view.html#config-viewing-flat
+  
+  '''
+# ---
+# name: test_help_topic[portalxml]
+  '''
+  Topic: Portal configuration
+  
+  The portal XML file groups documentation by product and release. A <portal> contains <product> elements, each with 
+  <docset> elements. A docset defines the deliverables and translations for its release.
+  
+  Check the configured portal XML with docbuild portal validate.
+  
+  See also
+  https://opensuse.github.io/docbuild/latest/user/portal-config/index.html
+  
+  '''
+# ---
