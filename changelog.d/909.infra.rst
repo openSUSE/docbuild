@@ -4,3 +4,5 @@ Added a snapshot test for ``docbuild check files`` to verify file grouping
 by repository and branch, file statuses, and summary counts.
 Added a snapshot test for ``docbuild repo update`` to verify that each
 repository appears under the correct status in the summary.
+Added a snapshot test for ``docbuild repo list`` to check listing order,
+formatting, and the exclusion of hidden directories.

@@ -1,0 +1,9 @@
+# serializer version: 1
+# name: test_cmd_list_success
+  '''
+  Available permanent repositories in <tmp>/repos:
+    - <tmp>/repos/repo2
+    - <tmp>/repos/repo1
+  
+  '''
+# ---
