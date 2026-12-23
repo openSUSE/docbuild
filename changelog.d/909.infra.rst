@@ -2,3 +2,5 @@ Added a Syrupy snapshot test for ``docbuild config dir`` to detect
 unexpected changes in the content and formatting of both configuration tables.
 Added a snapshot test for ``docbuild check files`` to verify file grouping
 by repository and branch, file statuses, and summary counts.
+Added a snapshot test for ``docbuild repo update`` to verify that each
+repository appears under the correct status in the summary.

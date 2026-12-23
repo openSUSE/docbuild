@@ -4,10 +4,13 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from rich.console import Console
+from syrupy.assertion import SnapshotAssertion
 
 from docbuild.cli.cmd_repo import cmd_update as cmd_update_module
 from docbuild.cli.cmd_repo.cmd_update import update
 from docbuild.cli.context import DocBuildContext
+from docbuild.cli.theme import DOCBUILD_THEME
 from docbuild.tasks.repo import RepoUpdateSummary
 
 
@@ -147,9 +150,17 @@ def test_update_command_reports_invalid_selector(
 
 
 def test_update_command_prints_summary(
-    runner, tmp_path, mock_update_repositories
-):
+    runner, tmp_path, mock_update_repositories, monkeypatch, snapshot: SnapshotAssertion
+) -> None:
     """Show which repositories were updated, failed, or skipped."""
+    monkeypatch.setattr(
+        cmd_update_module, "console", Console(theme=DOCBUILD_THEME, width=80, color_system=None)
+    )
+    monkeypatch.setattr(
+        cmd_update_module,
+        "console_err",
+        Console(theme=DOCBUILD_THEME, width=80, color_system=None, stderr=True),
+    )
     mock_update_repositories.return_value = RepoUpdateSummary(
         updated=("org/repo1",),
         failed=("org/repo2",),
@@ -161,13 +172,7 @@ def test_update_command_prints_summary(
     result = runner.invoke(update, ["--all"], obj=_make_context(repo_dir))
 
     assert result.exit_code == 1
-    output = " ".join(result.output.split())
-    assert "Updated 1 repository" in output
-    assert "Failed 1 repository" in output
-    assert "Skipped 1 repository" in output
-    for name in ("org/repo1", "org/repo2", "org/repo3"):
-        assert name in output
-    assert "docbuild repo clone" in output
+    assert result.output == snapshot
 
 
 def test_update_command_reports_empty_repo_dir(

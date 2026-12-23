@@ -1,0 +1,13 @@
+# serializer version: 1
+# name: test_update_command_prints_summary
+  '''
+  Updated 1 repository:
+    - org/repo1
+  Failed 1 repository:
+    - org/repo2
+  Skipped 1 repository:
+    - org/repo3
+  Run 'docbuild repo clone REPO' for the skipped repositories first.
+  
+  '''
+# ---
