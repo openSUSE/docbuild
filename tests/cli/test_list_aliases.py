@@ -13,6 +13,7 @@ from docbuild.cli.cmd_config import config
 from docbuild.cli.cmd_portal import cmd_list as portal_list, portal
 from docbuild.cli.cmd_repo import repo
 from docbuild.cli.context import DocBuildContext
+from docbuild.constants import ENV_ROLES
 
 
 @pytest.mark.parametrize("group", [cache, config, portal, repo])
@@ -134,6 +135,20 @@ def test_config_alias_invalid_configuration(
         assert "Validation error in config file 'defaults':" in result.output
     else:
         assert "configx" in result.output
+
+
+def test_config_list_reports_role_aliases(runner, tmp_path):
+    """Validated listings identify valid role aliases."""
+    env_file = tmp_path / "env.toml"
+    env_file.write_text('[general]\nrole = "xdev"\n', encoding="utf-8")
+    result = runner.invoke(
+        cmd_cli.docbuild,
+        ["--env-config", str(env_file), "config", "list", "--validate"],
+    )
+    assert result.exit_code == 1
+    assert "general.role" in result.output
+    for role in ENV_ROLES:
+        assert f"'{role}'" in result.output
 
 
 @pytest.mark.parametrize("name", ["list", "ls"])

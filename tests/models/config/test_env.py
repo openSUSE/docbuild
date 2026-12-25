@@ -10,9 +10,10 @@ import tomlkit
 
 from docbuild.cli.cmd_config.init import config_table
 from docbuild.config.app import normalize_runtime_placeholders, replace_placeholders
-from docbuild.constants import RUNTIME_PLACEHOLDERS
+from docbuild.constants import ENV_ROLES_NAMES_AND_ALIASES, RUNTIME_PLACEHOLDERS
 import docbuild.models.config.env as env_mod
-from docbuild.models.config.env import EnvConfig, EnvPaths
+from docbuild.models.config.env import EnvConfig, EnvGeneral, EnvPaths
+from docbuild.models.envroles import EnvRole
 
 # --- Fixture Setup ---
 
@@ -206,8 +207,27 @@ def test_envconfig_invalid_role_fails(mock_valid_raw_env_data: dict[str, Any]):
     with pytest.raises(ValidationError) as excinfo:
         EnvConfig.from_dict(data)
 
-    locs = excinfo.value.errors()[0]["loc"]
-    assert ("general", "role") == tuple(locs)
+    error = excinfo.value.errors()[0]
+    assert error["loc"] == ("general", "role")
+    assert error["type"] == "enum"
+    for role in (*[role.value for role in EnvRole], *ENV_ROLES_NAMES_AND_ALIASES):
+        assert repr(role) in error["msg"]
+
+
+@pytest.mark.parametrize("role", ENV_ROLES_NAMES_AND_ALIASES)
+def test_envgeneral_accepts_role_aliases(role: str) -> None:
+    """Role aliases remain valid and resolve to their canonical values."""
+    assert EnvGeneral(role=role).role is EnvRole(role)
+
+
+def test_envgeneral_role_strict_validation() -> None:
+    """Strict validation continues to require an enum instance."""
+    with pytest.raises(ValidationError) as excinfo:
+        EnvGeneral.model_validate({"role": "dev"}, strict=True)
+    assert excinfo.value.errors()[0]["type"] == "is_instance_of"
+    assert EnvGeneral.model_validate(
+        {"role": EnvRole.TESTING}, strict=True
+    ).role is EnvRole.TESTING
 
 
 def test_envconfig_unresolved_placeholder_fails(

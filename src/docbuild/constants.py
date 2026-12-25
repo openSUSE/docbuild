@@ -64,8 +64,18 @@ ENV_ROLES: tuple[str, ...] = tuple(
 
 # Every single valid name and alias defined in the Enum
 # ('PRODUCTION', 'PROD', 'P', 'production', 'prod', 'p', 'devel', etc.)
-ENV_ROLES_ALIASES: tuple[str, ...] = tuple(EnvRole.__members__.keys())
+ENV_ROLES_NAMES_AND_ALIASES: tuple[str, ...] = tuple(EnvRole.__members__.keys())
 """All valid env role names and aliases for validation and testing."""
+
+# Unique lowercase aliases, excluding the primary Enum member names
+ENV_ROLES_ALIASES: tuple[str, ...] = tuple(
+    dict.fromkeys(
+        name.lower()
+        for name, member in EnvRole.__members__.items()
+        if name != member.name
+    )
+)
+"""Unique lowercase environment role aliases."""
 
 DEFAULT_LIFECYCLE: str = "supported"
 """The default lifecycle state for a docset."""

@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import re
 import tomllib
 from unittest.mock import patch
 
@@ -10,6 +11,7 @@ import pytest
 from docbuild.cli import cmd_cli
 from docbuild.cli.cmd_cli import docbuild as cli
 from docbuild.cli.cmd_config import init as init_module
+from docbuild.constants import ENV_ROLES, ENV_ROLES_ALIASES
 from docbuild.models.config.app import AppConfig
 from docbuild.models.config.env import EnvConfig
 
@@ -86,7 +88,12 @@ def test_init_env_defaults(runner, config_home):
 @pytest.mark.parametrize("flags", [[], ["--env"]])
 @pytest.mark.parametrize(
     "role, expected",
-    [("staging", "staging"), ("Prod", "production"), ("dev", "testing")],
+    [
+        ("staging", "staging"),
+        ("Prod", "production"),
+        ("dev", "testing"),
+        ("DeVeL", "testing"),
+    ],
 )
 def test_init_role(runner, config_home, flags, role, expected):
     result = runner.invoke(cli, ["config", "init", *flags, "--role", role])
@@ -175,6 +182,20 @@ def test_init_help_does_not_create_directory(runner, config_home):
     assert "--app" in result.output
     assert "--env" in result.output
     assert not config_home.exists()
+
+
+def test_init_help_lists_each_role_once(runner):
+    """Display case-insensitive role choices without duplicate spellings."""
+    result = runner.invoke(cli, ["config", "init", "--help"])
+
+    assert result.exit_code == 0
+    assert "--role " in result.output
+
+    mtch = re.search(r"--role\s+\[(?P<roles>[^\]]*)\]", result.output)
+    assert mtch is not None, "Could not find --role choices in help output"
+    roles = set(mtch.group("roles").split("|"))
+
+    assert roles == set((*ENV_ROLES, *ENV_ROLES_ALIASES)), "Role choices doesn't match"
 
 
 def test_init_reports_unwritable_directory(runner, config_home):

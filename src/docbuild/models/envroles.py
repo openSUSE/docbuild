@@ -3,6 +3,9 @@
 from enum import StrEnum
 from typing import Self
 
+from pydantic import GetCoreSchemaHandler, ValidationError
+from pydantic_core import PydanticCustomError, core_schema
+
 
 class EnvRole(StrEnum):
     """The environment role.
@@ -44,6 +47,33 @@ class EnvRole(StrEnum):
     devel = "testing"
     DEV = "testing"
     dev = "testing"
+
+    @classmethod
+    def __get_pydantic_core_schema__(
+        cls, source_type: object, handler: GetCoreSchemaHandler
+    ) -> core_schema.CoreSchema:
+        """Report accepted role names and aliases on Pydantic enum errors."""
+
+        def validate(
+            value: object, inner: core_schema.ValidatorFunctionWrapHandler
+        ) -> EnvRole:
+            try:
+                return inner(value)
+            except ValidationError as exc:
+                if exc.errors()[0]["type"] != "enum":
+                    raise
+                names = dict.fromkeys(
+                    [role.value for role in cls] + list(cls.__members__)
+                )
+                raise PydanticCustomError(
+                    "enum",
+                    "Input should be one of: {roles}",
+                    {"roles": ", ".join(repr(name) for name in names)},
+                ) from exc
+
+        return core_schema.no_info_wrap_validator_function(
+            validate, handler(source_type)
+        )
 
     @classmethod
     def _missing_(cls: type[Self], value: object) -> "EnvRole | None":
