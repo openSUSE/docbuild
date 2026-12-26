@@ -1,0 +1,24 @@
+# serializer version: 1
+# name: test_config_dir_shows_both_sections_by_default
+  '''
+  
+     Application Configuration   
+  ┏━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┓
+  ┃ Path              ┃ Status  ┃
+  ┡━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━┩
+  │ etc/.config.toml  │ Not set │
+  │ etc/config.toml   │ Not set │
+  │ home/.config.toml │ Not set │
+  │ home/config.toml  │ Found   │
+  └───────────────────┴─────────┘
+  
+        Environment Configuration       
+  ┏━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━┓
+  ┃ Path                     ┃ Status  ┃
+  ┡━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━┩
+  │ etc/env.production.toml  │ Not set │
+  │ home/env.production.toml │ Not set │
+  └──────────────────────────┴─────────┘
+  
+  '''
+# ---
