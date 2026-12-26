@@ -10,6 +10,7 @@ from ...constants import (
     APP_CONFIG_FILENAME,
     CONFIG_HOME,
     ENV_CONFIG_FILENAME,
+    ENV_ROLES,
     ENV_ROLES_ALIASES,
 )
 from ...models.config.app import AppConfig
@@ -37,12 +38,11 @@ def config_table(values: dict[str, Any]) -> Table:
 @click.option("--env", is_flag=True, help="Create only environment configuration.")
 @click.option(
     "--role",
-    type=click.Choice(ENV_ROLES_ALIASES, case_sensitive=False),
+    type=click.Choice(ENV_ROLES + ENV_ROLES_ALIASES, case_sensitive=False),
     default=EnvRole.PRODUCTION.value,
     show_default=True,
     help=(
-        "Role of the environment file to create, written as env.<ROLE>.toml. "
-        f"Available roles: {', '.join(role.value for role in EnvRole)}."
+        "Role of the environment file to create, written as env.<ROLE>.toml."
     ),
 )
 @click.pass_context

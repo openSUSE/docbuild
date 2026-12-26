@@ -156,7 +156,7 @@ def dir_config(
     :param env: Show only environment configuration paths.
     :param found: Show only existing configuration files.
     :param missing: Show only missing configuration files.
-    """  # noqa: D301
+    """  # noqa: D301 - Click requires interpreted formatting controls.
     show_all = not (app or env)
     root_params = ctx.find_root().params
 

@@ -1,0 +1,2 @@
+Environment role validation errors now list accepted aliases, and
+``docbuild config init --help`` no longer displays duplicate role choices.
