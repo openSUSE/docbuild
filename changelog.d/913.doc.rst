@@ -1,0 +1,1 @@
+Improved the docstrings of the deliverable model in :mod:`docbuild.models.deliverable` (related to :gh:`327`).
