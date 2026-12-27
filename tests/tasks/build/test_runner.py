@@ -1,7 +1,9 @@
 """Unit tests for docbuild.tasks.build.runner."""
 
 import asyncio
+from datetime import UTC, datetime
 from pathlib import Path
+import shutil
 from unittest.mock import AsyncMock, Mock, patch
 
 from lxml import etree  # type: ignore
@@ -12,10 +14,16 @@ from docbuild.cli.defaults import DEFAULT_ENV_CONFIG
 from docbuild.exceptions import NoDeliverablesError
 from docbuild.models.deliverable import Deliverable
 from docbuild.models.doctype import Doctype
+from docbuild.models.run import BuildRunState, DeliverableStatus
+from docbuild.tasks.build.llms.generator import (
+    LLMSContribution,
+    generate_llmstxt,
+    load_llms_output_path_owners,
+    update_llms_txt,
+)
 import docbuild.tasks.build.runner as build_runner
 from docbuild.tasks.build.runner import (
     build_format,
-    generate_llmstxt,
     process,
     process_doctype,
     process_single_deliverable,
@@ -29,6 +37,37 @@ class SortableMock(Mock):
 
     def __lt__(self, other: object) -> bool:
         return str(getattr(self, "full_id", "")) < str(getattr(other, "full_id", ""))
+
+
+def make_llms_build_deliverable(name: str, category: str) -> Mock:
+    """Create a lightweight deliverable for isolated LLMS build tests."""
+    deliverable = Mock(
+        spec=Deliverable,
+        full_id=f"sles/16.1/main/en-us:{name}",
+        subdir="",
+        format={"html": True},
+        branch="main",
+    )
+    deliverable.xml.dcfile = f"DC-{name}"
+    deliverable.xml.deliverableid = name
+    deliverable.xml.target_id = name
+    deliverable.xml.product_id = "sles"
+    deliverable.xml.docset_path = "16.1"
+    deliverable.xml.docset_version = "16.1"
+    deliverable.xml.productname = "Guide"
+    deliverable.xml.lang = "en-us"
+    deliverable.xml.translations = {"en-us"}
+    deliverable.xml.is_dc = True
+    deliverable.xml.category_titles.return_value = [category]
+    deliverable.xml.subdeliverables = ()
+    deliverable.xml.resolved_prebuilt_html_url = None
+    deliverable.xml.basefile = None
+    deliverable.git = None
+    deliverable.meta.rootid = None
+    deliverable.make_safe_name.side_effect = lambda value: (
+        str(value).replace("/", "_").replace(":", "_")
+    )
+    return deliverable
 
 
 @pytest.fixture
@@ -167,11 +206,14 @@ async def test_process_single_deliverable_success(tmp_path: Path, rsync_options:
         patch.object(build_runner, "run_command", new_callable=AsyncMock) as mock_run,
         patch.object(build_runner, "rsync", new_callable=AsyncMock) as mock_rsync,
         patch.object(
-            build_runner, "generate_llmstxt", new_callable=AsyncMock
-        ) as mock_generate_llmstxt,
+            build_runner, "generate_llms_markdown", new_callable=AsyncMock
+        ) as mock_generate_llms_markdown,
     ):
         mock_run.return_value = Mock(returncode=0, stdout="Build OK", stderr="")
         mock_rsync.return_value = Mock(returncode=0, stdout="Sync OK", stderr="")
+        mock_generate_llms_markdown.return_value = LLMSContribution(
+            "sles/15:TEST", ("# sles/15:TEST", "", "## Files")
+        )
 
         success, _ = await process_single_deliverable(
             mock_deliverable,
@@ -188,13 +230,13 @@ async def test_process_single_deliverable_success(tmp_path: Path, rsync_options:
         assert success is True
         mock_run.assert_called_once()
         mock_rsync.assert_called_once()
-        mock_generate_llmstxt.assert_awaited_once()
-        assert mock_generate_llmstxt.await_args.kwargs["llms_exclude"] == [
-            "doc-gfdl-license.html"
-        ]
-        assert mock_generate_llmstxt.await_args.kwargs["llms_exclude_extra"] == [
-            "rh-*.html"
-        ]
+        mock_generate_llms_markdown.assert_awaited_once()
+        generation_call = mock_generate_llms_markdown.await_args
+        assert generation_call is not None
+        assert generation_call.kwargs["llms_exclude"] == ["doc-gfdl-license.html"]
+        assert generation_call.kwargs["llms_exclude_extra"] == ["rh-*.html"]
+        assert generation_call.kwargs["html_dir"] == Path(mock_rsync.call_args.args[0])
+        assert generation_call.kwargs["deliverable_route"] == "sles/15/en-us/html"
 
         expected_target = tmp_path / "target/sles/15/en-us/html"
         assert expected_target.is_dir()
@@ -206,6 +248,415 @@ async def test_process_single_deliverable_success(tmp_path: Path, rsync_options:
         assert src_path.parts[-1].endswith("_html")
         assert dest == expected_target
         assert mock_rsync.call_args.kwargs == {"content_only": True, "options": rsync_options}
+
+
+@pytest.mark.asyncio
+async def test_multi_deliverable_llms_is_scoped_and_collision_safe(
+    tmp_path: Path,
+) -> None:
+    """Keep categories and Markdown outputs distinct for shared HTML paths."""
+    tmp_build_base_dir = tmp_path / "build"
+    tmp_build_base_dir.mkdir()
+    target_base_dir = tmp_path / "target"
+    contributions: list[LLMSContribution] = []
+    path_owners: dict[Path, str | None] = {}
+    path_lock = asyncio.Lock()
+    html_build_dirs: dict[str, Path] = {}
+    active_builds = 0
+    max_active_builds = 0
+
+    async def fake_build_format(
+        deliverable: Deliverable,
+        fmt: str,
+        cwd: Path,
+        build_dir: Path,
+        daps_tmpl: str,
+    ) -> tuple[bool, str]:
+        nonlocal active_builds, max_active_builds
+        active_builds += 1
+        max_active_builds = max(max_active_builds, active_builds)
+        await asyncio.sleep(0.01)
+        name = str(deliverable.xml.target_id)
+        html_build_dirs[name] = build_dir
+        (build_dir / "index.html").write_text(
+            f"<html><body><h1>{name}</h1></body></html>",
+            encoding="utf-8",
+        )
+        active_builds -= 1
+        return True, "built"
+
+    async def fake_rsync(
+        source: Path,
+        destination: Path,
+        **kwargs: object,
+    ) -> Mock:
+        shutil.copytree(source, destination, dirs_exist_ok=True)
+        return Mock(returncode=0, stdout="", stderr="")
+
+    deliverables = [
+        make_llms_build_deliverable("guide-a", "Category A"),
+        make_llms_build_deliverable("guide-b", "Category B"),
+    ]
+    with (
+        patch.object(build_runner, "build_format", side_effect=fake_build_format),
+        patch.object(build_runner, "rsync", side_effect=fake_rsync),
+    ):
+        results = await asyncio.gather(
+            *(
+                process_single_deliverable(
+                    deliverable,
+                    tmp_path,
+                    tmp_build_base_dir,
+                    target_base_dir,
+                    "{{lang}}/{{product}}/{{docset}}",
+                    {},
+                    llms_contributions=contributions,
+                    llms_output_path_owners=path_owners,
+                    llms_output_path_lock=path_lock,
+                )
+                for deliverable in deliverables
+            )
+        )
+    assert all(success for success, _ in results)
+    assert max_active_builds == 2
+
+    markdown_files = list((target_base_dir / "docs").rglob("index.md"))
+    assert len(markdown_files) == 2
+    category_by_path = {
+        yaml.safe_load(markdown.read_text().split("---")[1])["categories"][0]: (
+            markdown.relative_to(target_base_dir / "docs")
+        )
+        for markdown in markdown_files
+    }
+    assert set(category_by_path) == {"Category A", "Category B"}
+    common_path = Path("en-us/sles/16.1/html/index.md")
+    assert common_path in category_by_path.values()
+    assert any(
+        Path(deliverable.make_safe_name(deliverable.full_id)) / common_path
+        in category_by_path.values()
+        for deliverable in deliverables
+    )
+    for deliverable in deliverables:
+        html = (
+            html_build_dirs[str(deliverable.xml.target_id)] / "index.html"
+        ).read_text()
+        assert 'rel="alternate"' in html
+        assert "/docs/" in html
+    synced_html = (target_base_dir / "en-us/sles/16.1/html/index.html").read_text()
+    assert 'rel="alternate"' in synced_html
+    assert "/docs/" in synced_html
+
+    update_llms_txt(target_base_dir / "docs", contributions)
+    index = (target_base_dir / "docs/llms.txt").read_text()
+    for deliverable in deliverables:
+        assert index.count(f"# {deliverable.full_id}\n") == 1
+    assert index.count("/docs/en-us/sles/16.1/html/index.md") == 1
+    assert any(
+        f"/docs/{deliverable.make_safe_name(deliverable.full_id)}/" in index
+        for deliverable in deliverables
+    )
+
+
+@pytest.mark.asyncio
+async def test_partial_build_preserves_existing_markdown_path_owner(
+    tmp_path: Path,
+) -> None:
+    """Keep an unselected deliverable's Markdown when routes collide."""
+    tmp_build_base_dir = tmp_path / "build"
+    tmp_build_base_dir.mkdir()
+    target_base_dir = tmp_path / "target"
+    llms_dest = target_base_dir / "docs"
+    llms_dest.mkdir(parents=True)
+    existing_index_path = llms_dest / "llms.txt"
+    existing_index_path.write_text(
+        "# unselected\n- [Index](/docs/en-us/sles/16.1/html/index.md)\n",
+        encoding="utf-8",
+    )
+    existing_markdown = llms_dest / "en-us/sles/16.1/html/index.md"
+    existing_markdown.parent.mkdir(parents=True)
+    existing_markdown.write_text("unselected content", encoding="utf-8")
+    contributions: list[LLMSContribution] = []
+    path_owners = load_llms_output_path_owners(llms_dest)
+    path_lock = asyncio.Lock()
+    deliverable = make_llms_build_deliverable("selected", "Selected category")
+
+    async def fake_build_format(
+        d: Deliverable,
+        fmt: str,
+        cwd: Path,
+        build_dir: Path,
+        daps_tmpl: str,
+    ) -> tuple[bool, str]:
+        (build_dir / "index.html").write_text(
+            "<html><body><h1>Selected</h1></body></html>",
+            encoding="utf-8",
+        )
+        return True, "built"
+
+    async def fake_rsync(
+        source: Path,
+        destination: Path,
+        **kwargs: object,
+    ) -> Mock:
+        shutil.copytree(source, destination, dirs_exist_ok=True)
+        return Mock(returncode=0, stdout="", stderr="")
+
+    with (
+        patch.object(build_runner, "build_format", side_effect=fake_build_format),
+        patch.object(build_runner, "rsync", side_effect=fake_rsync),
+    ):
+        success, _ = await process_single_deliverable(
+            deliverable,
+            tmp_path,
+            tmp_build_base_dir,
+            target_base_dir,
+            "{{lang}}/{{product}}/{{docset}}",
+            {},
+            llms_contributions=contributions,
+            llms_output_path_owners=path_owners,
+            llms_output_path_lock=path_lock,
+        )
+
+    assert success is True
+    assert existing_markdown.read_text(encoding="utf-8") == "unselected content"
+    namespaced_markdown = (
+        llms_dest
+        / deliverable.make_safe_name(deliverable.full_id)
+        / "en-us/sles/16.1/html/index.md"
+    )
+    assert namespaced_markdown.is_file()
+    update_llms_txt(llms_dest, contributions)
+    updated_index = existing_index_path.read_text(encoding="utf-8")
+    assert "# unselected\n" in updated_index
+    assert f"/docs/{deliverable.make_safe_name(deliverable.full_id)}/" in updated_index
+
+
+@pytest.mark.asyncio
+async def test_failed_html_sync_releases_new_path_ownership(
+    tmp_path: Path,
+) -> None:
+    """Do not publish Markdown or an index contribution when HTML sync fails."""
+    tmp_build_base_dir = tmp_path / "build"
+    tmp_build_base_dir.mkdir()
+    target_base_dir = tmp_path / "target"
+    contributions: list[LLMSContribution] = []
+    html_build_dirs: list[Path] = []
+    deliverable = make_llms_build_deliverable("guide", "Category")
+    existing_owner_path = Path("en-us/sles/16.1/html/index.html")
+    path_owners = {existing_owner_path: deliverable.full_id}
+    path_lock = asyncio.Lock()
+    run_state = BuildRunState(
+        run_id=1,
+        run_id_str="build-1",
+        environment="test",
+        role="test",
+        start_time=datetime.now(UTC),
+    )
+    build_runner._register_deliverables_in_run_state([deliverable], run_state)
+
+    async def fake_build_format(
+        d: Deliverable,
+        fmt: str,
+        cwd: Path,
+        build_dir: Path,
+        daps_tmpl: str,
+    ) -> tuple[bool, str]:
+        html_build_dirs.append(build_dir)
+        (build_dir / "index.html").write_text(
+            "<html><body><h1>Guide</h1></body></html>",
+            encoding="utf-8",
+        )
+        (build_dir / "chapter.html").write_text(
+            "<html><body><h1>Chapter</h1></body></html>",
+            encoding="utf-8",
+        )
+        return True, "built"
+
+    async def failed_rsync(
+        source: Path,
+        destination: Path,
+        **kwargs: object,
+    ) -> Mock:
+        return Mock(returncode=1, stdout="", stderr="sync failed")
+
+    with (
+        patch.object(build_runner, "build_format", side_effect=fake_build_format),
+        patch.object(build_runner, "rsync", side_effect=failed_rsync),
+        patch.object(build_runner, "get_head_commit", return_value="commit"),
+    ):
+        success, _ = await process_single_deliverable(
+            deliverable,
+            tmp_path,
+            tmp_build_base_dir,
+            target_base_dir,
+            "{{lang}}/{{product}}/{{docset}}",
+            {},
+            llms_contributions=contributions,
+            llms_output_path_owners=path_owners,
+            llms_output_path_lock=path_lock,
+            run_state=run_state,
+        )
+
+    assert success is False
+    assert contributions == []
+    assert path_owners == {existing_owner_path: deliverable.full_id}
+    assert run_state.deliverables[0].status == DeliverableStatus.FAILED
+    assert run_state.deliverables[0].stage == "rsync"
+    assert not list((target_base_dir / "docs").glob("**/*.md"))
+    assert not list((target_base_dir / "docs").glob(".llms-stage-*"))
+    assert 'rel="alternate"' in (html_build_dirs[0] / "index.html").read_text()
+
+
+@pytest.mark.asyncio
+async def test_failed_html_build_does_not_generate_markdown(
+    tmp_path: Path,
+) -> None:
+    """Do not generate or contribute Markdown when DAPS HTML build fails."""
+    tmp_build_base_dir = tmp_path / "build"
+    tmp_build_base_dir.mkdir()
+    contributions: list[LLMSContribution] = []
+
+    with (
+        patch.object(
+            build_runner,
+            "build_format",
+            new_callable=AsyncMock,
+            return_value=(False, "DAPS failed"),
+        ),
+        patch.object(
+            build_runner, "generate_llms_markdown", new_callable=AsyncMock
+        ) as mock_generate,
+    ):
+        success, _ = await process_single_deliverable(
+            make_llms_build_deliverable("failed", "Category"),
+            tmp_path,
+            tmp_build_base_dir,
+            tmp_path / "target",
+            "{{lang}}/{{product}}/{{docset}}",
+            {},
+            llms_contributions=contributions,
+        )
+
+    assert success is False
+    assert contributions == []
+    mock_generate.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_failed_llms_generation_does_not_sync_modified_html(
+    tmp_path: Path,
+) -> None:
+    """Do not publish partially modified HTML if Markdown generation fails."""
+    tmp_build_base_dir = tmp_path / "build"
+    tmp_build_base_dir.mkdir()
+    target_base_dir = tmp_path / "target"
+    contributions: list[LLMSContribution] = []
+    deliverable = make_llms_build_deliverable("guide", "Category")
+    run_state = BuildRunState(
+        run_id=1,
+        run_id_str="build-1",
+        environment="test",
+        role="test",
+        start_time=datetime.now(UTC),
+    )
+    build_runner._register_deliverables_in_run_state([deliverable], run_state)
+
+    async def fake_build_format(
+        d: Deliverable,
+        fmt: str,
+        cwd: Path,
+        build_dir: Path,
+        daps_tmpl: str,
+    ) -> tuple[bool, str]:
+        (build_dir / "index.html").write_text(
+            "<html><body><h1>Guide</h1></body></html>",
+            encoding="utf-8",
+        )
+        return True, "built"
+
+    async def failed_generation(**kwargs: object) -> None:
+        html_dir = kwargs["html_dir"]
+        assert isinstance(html_dir, (str, Path))
+        html_path = Path(html_dir) / "index.html"
+        html_path.write_text(
+            '<html><head><link rel="alternate"></head></html>',
+            encoding="utf-8",
+        )
+
+    with (
+        patch.object(build_runner, "build_format", side_effect=fake_build_format),
+        patch.object(build_runner, "rsync", new_callable=AsyncMock) as mock_rsync,
+        patch.object(
+            build_runner,
+            "generate_llms_markdown",
+            side_effect=failed_generation,
+        ),
+        patch.object(build_runner, "get_head_commit", return_value="commit"),
+    ):
+        success, _ = await process_single_deliverable(
+            deliverable,
+            tmp_path,
+            tmp_build_base_dir,
+            target_base_dir,
+            "{{lang}}/{{product}}/{{docset}}",
+            {},
+            llms_contributions=contributions,
+            run_state=run_state,
+        )
+
+    assert success is False
+    mock_rsync.assert_not_awaited()
+    assert contributions == []
+    assert run_state.deliverables[0].status == DeliverableStatus.FAILED
+    assert run_state.deliverables[0].stage == "llms generation"
+    assert not list((target_base_dir / "docs").glob("**/*.md"))
+    assert not list((target_base_dir / "docs").glob(".llms-stage-*"))
+
+
+def test_update_llms_txt_replaces_only_built_sections(tmp_path: Path) -> None:
+    """Replace duplicate rebuilt sections while retaining partial-build
+    entries.
+    """
+    llms_dest = tmp_path / "docs"
+    llms_dest.mkdir()
+    index_path = llms_dest / "llms.txt"
+    index_path.write_text(
+        "# selected\nold section\n\n"
+        "# unrelated\npreserve this section\n\n"
+        "# selected\nduplicate old section\n",
+        encoding="utf-8",
+    )
+
+    update_llms_txt(
+        llms_dest,
+        [
+            LLMSContribution("z-last", ("# z-last", "", "last section")),
+            LLMSContribution("selected", ("# selected", "", "new section")),
+            LLMSContribution("a-first", ("# a-first", "", "first section")),
+        ],
+    )
+
+    updated = index_path.read_text(encoding="utf-8")
+    assert updated.count("# selected\n") == 1
+    assert "new section" in updated
+    assert "old section" not in updated
+    assert "duplicate old section" not in updated
+    assert updated.count("# unrelated\n") == 1
+    assert "preserve this section" in updated
+    assert updated.index("# a-first\n") < updated.index("# selected\n")
+    assert updated.index("# selected\n") < updated.index("# z-last\n")
+
+    update_llms_txt(
+        llms_dest,
+        [
+            LLMSContribution("z-last", ("# z-last", "", "last section")),
+            LLMSContribution("selected", ("# selected", "", "new section")),
+            LLMSContribution("a-first", ("# a-first", "", "first section")),
+        ],
+    )
+    assert index_path.read_text(encoding="utf-8") == updated
+    update_llms_txt(llms_dest, [])
+    assert index_path.read_text(encoding="utf-8") == updated
 
 
 @pytest.mark.asyncio
@@ -449,6 +900,173 @@ async def test_process_entry_point(tmp_path: Path) -> None:
             1, [doctype], daps_tmpls
         )
         assert result == 1
+
+
+@pytest.mark.asyncio
+async def test_process_updates_llms_once_after_all_doctypes_complete(
+    tmp_path: Path,
+) -> None:
+    """Write the aggregate LLMS index only after all doctype tasks finish."""
+    doctypes = [
+        Doctype.from_str("sles/16.0/en-us"),
+        Doctype.from_str("sles/16.1/en-us"),
+    ]
+    target_base_dir = tmp_path / "target"
+    llms_dest = target_base_dir / "docs"
+    llms_dest.mkdir(parents=True)
+    (llms_dest / "llms.txt").write_text(
+        "# existing\n- [Index](/docs/en-us/sles/16.0/html/index.md)\n",
+        encoding="utf-8",
+    )
+    completed: set[str] = set()
+
+    async def fake_process_doctype(
+        root: etree._ElementTree,
+        doctype: Doctype,
+        *args: object,
+        llms_contributions: list[LLMSContribution] | None = None,
+        llms_output_path_owners: dict[Path, str | None] | None = None,
+        **kwargs: object,
+    ) -> list[Deliverable]:
+        await asyncio.sleep(0)
+        assert llms_contributions is not None
+        assert llms_output_path_owners is not None
+        assert (
+            llms_output_path_owners.get(Path("en-us/sles/16.0/html/index.html"))
+            == "existing"
+        )
+        completed.add(str(doctype))
+        llms_contributions.append(
+            LLMSContribution(str(doctype), (f"# {doctype}", "", "- [Index](index.md)"))
+        )
+        return []
+
+    def assert_all_completed(
+        llms_dest: Path,
+        contributions: list[LLMSContribution],
+    ) -> None:
+        assert len(completed) == len(doctypes)
+        assert len(contributions) == len(doctypes)
+
+    with (
+        patch.object(
+            build_runner,
+            "parse_portal_config",
+            new_callable=AsyncMock,
+            return_value=etree.ElementTree(etree.fromstring("<portal/>")),
+        ),
+        patch.object(build_runner, "process_doctype", side_effect=fake_process_doctype),
+        patch.object(
+            build_runner, "update_llms_txt", side_effect=assert_all_completed
+        ) as mock_update,
+    ):
+        result = await process(
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            target_base_dir,
+            "{{lang}}/{{product}}/{{docset}}",
+            2,
+            doctypes,
+            {},
+        )
+
+    assert result == 0
+    mock_update.assert_called_once()
+
+
+@pytest.mark.asyncio
+async def test_process_updates_completed_llms_when_a_doctype_raises(
+    tmp_path: Path,
+) -> None:
+    """Keep completed deliverable contributions if a doctype task fails."""
+    doctypes = [
+        Doctype.from_str("sles/16.0/en-us"),
+        Doctype.from_str("sles/16.1/en-us"),
+    ]
+    async def fake_process_doctype(
+        root: etree._ElementTree,
+        doctype: Doctype,
+        *args: object,
+        llms_contributions: list[LLMSContribution] | None = None,
+        **kwargs: object,
+    ) -> list[Deliverable]:
+        assert llms_contributions is not None
+        if "16.0" in str(doctype):
+            await asyncio.sleep(0.01)
+            raise RuntimeError("doctype failed")
+        llms_contributions.append(
+            LLMSContribution("completed", ("# completed", "", ""))
+        )
+        return []
+
+    with (
+        patch.object(
+            build_runner,
+            "parse_portal_config",
+            new_callable=AsyncMock,
+            return_value=etree.ElementTree(etree.fromstring("<portal/>")),
+        ),
+        patch.object(build_runner, "process_doctype", side_effect=fake_process_doctype),
+        patch.object(build_runner, "update_llms_txt") as mock_update,
+        pytest.raises(ExceptionGroup) as exc_info,
+    ):
+        await process(
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path / "target",
+            "{{lang}}/{{product}}/{{docset}}",
+            2,
+            doctypes,
+            {},
+        )
+
+    mock_update.assert_called_once()
+    assert mock_update.call_args.args[1] == [
+        LLMSContribution("completed", ("# completed", "", ""))
+    ]
+    assert "doctype failed" in str(exc_info.value.exceptions[0])
+
+
+@pytest.mark.asyncio
+async def test_process_does_not_build_when_existing_llms_index_is_unreadable(
+    tmp_path: Path,
+) -> None:
+    """Do not build if the existing index cannot be read."""
+    target_base_dir = tmp_path / "target"
+    llms_dest = target_base_dir / "docs"
+    llms_dest.mkdir(parents=True)
+    (llms_dest / "llms.txt").write_bytes(b"\xff")
+    doctype = Doctype.from_str("sles/16.0/en-us")
+
+    with (
+        patch.object(
+            build_runner,
+            "parse_portal_config",
+            new_callable=AsyncMock,
+            return_value=etree.ElementTree(etree.fromstring("<portal/>")),
+        ),
+        patch.object(
+            build_runner, "process_doctype", new_callable=AsyncMock
+        ) as mock_process_doctype,
+    ):
+        result = await process(
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            tmp_path,
+            target_base_dir,
+            "{{lang}}/{{product}}/{{docset}}",
+            1,
+            [doctype],
+            {},
+        )
+
+    assert result == 1
+    mock_process_doctype.assert_not_called()
 
 
 @pytest.fixture
@@ -1128,16 +1746,14 @@ async def test_generate_llmstxt_llms_result_dir_dyn_deliverable_from_dcfile(
     )
     assert md_index.exists()
     assert md_nested.exists()
-    assert not (
-        target_dir / "docs" / "en-us" / "sles" / "16.1" / "sec" / "page.md"
-    ).exists()
+    assert not (target_dir / "docs" / "en-us" / "sles" / "16.1" / "sec" / "page.md").exists()
 
 
 @pytest.mark.asyncio
 async def test_process_single_deliverable_forwards_llms_result_dir_dyn(
     tmp_path: Path,
 ) -> None:
-    """Forward llms_result_dir_dyn from process_single_deliverable to generate_llmstxt."""
+    """Forward LLMS path options to Markdown generation."""
     mock_deliverable = Mock(
         spec=Deliverable,
         full_id="sles/16.1:SLES-compose",
@@ -1158,11 +1774,14 @@ async def test_process_single_deliverable_forwards_llms_result_dir_dyn(
         patch.object(build_runner, "run_command", new_callable=AsyncMock) as mock_run,
         patch.object(build_runner, "rsync", new_callable=AsyncMock) as mock_rsync,
         patch.object(
-            build_runner, "generate_llmstxt", new_callable=AsyncMock
+            build_runner, "generate_llms_markdown", new_callable=AsyncMock
         ) as mock_llms,
     ):
         mock_run.return_value = Mock(returncode=0, stdout="OK", stderr="")
         mock_rsync.return_value = Mock(returncode=0, stdout="OK", stderr="")
+        mock_llms.return_value = LLMSContribution(
+            mock_deliverable.full_id, ("# sles/16.1:SLES-compose", "", "## Files")
+        )
 
         success, _ = await process_single_deliverable(
             mock_deliverable,
