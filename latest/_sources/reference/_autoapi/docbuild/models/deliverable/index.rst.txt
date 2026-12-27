@@ -14,6 +14,14 @@ docbuild.models.deliverable
        for missing or malformed XML data.
        If the XML is invalid, behavior is undefined and may raise exceptions.
 
+   This module has the class :class:`~docbuild.models.deliverable.Deliverable`.
+   It uses two helper classes:
+
+   * :class:`~docbuild.models.deliverable.view.DeliverableXMLView` reads the
+     values from the XML node.
+   * :class:`~docbuild.models.deliverable.paths.DeliverablePaths` builds the
+     output paths.
+
 
 
 Submodules

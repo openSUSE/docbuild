@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>docbuild.models.deliverable.Deliverable &#8212; Docbuild Documentation 0.34.1.dev2+g1a32665a9.d20261227</title>
+    <title>docbuild.models.deliverable.Deliverable &#8212; Docbuild Documentation 0.34.1.dev3+g91625bc93.d20261227</title>
   
   
   
@@ -42,7 +42,7 @@
   <link rel="preload" as="script" href="../../../../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../../../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../../../../_static/documentation_options.js?v=6978e81c"></script>
+    <script src="../../../../../_static/documentation_options.js?v=1a07b3e1"></script>
     <script src="../../../../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../../../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -765,130 +765,323 @@
 <li><p>DeliverablePaths owns path construction.</p></li>
 <li><p>Deliverable owns orchestration and non-XML domain objects.</p></li>
 </ul>
+<p>Deliverables are compared, sorted and hashed by their <a class="reference internal" href="#docbuild.models.deliverable.Deliverable.full_id" title="docbuild.models.deliverable.Deliverable.full_id"><code class="xref py py-attr docutils literal notranslate"><span class="pre">full_id</span></code></a>.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">from</span><span class="w"> </span><span class="nn">lxml</span><span class="w"> </span><span class="kn">import</span> <span class="n">etree</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">portal</span> <span class="o">=</span> <span class="n">etree</span><span class="o">.</span><span class="n">fromstring</span><span class="p">(</span><span class="s1">&#39;&#39;&#39;</span>
+<span class="gp">... </span><span class="s1">&lt;portal&gt;</span>
+<span class="gp">... </span><span class="s1">  &lt;product xml:id=&quot;sles&quot;&gt;</span>
+<span class="gp">... </span><span class="s1">    &lt;docset xml:id=&quot;sles.16.0&quot; path=&quot;16.0&quot; lifecycle=&quot;supported&quot;&gt;</span>
+<span class="gp">... </span><span class="s1">      &lt;resources&gt;</span>
+<span class="gp">... </span><span class="s1">        &lt;git remote=&quot;https://github.com/SUSE/doc-sle.git&quot;/&gt;</span>
+<span class="gp">... </span><span class="s1">        &lt;locale lang=&quot;en-us&quot;&gt;</span>
+<span class="gp">... </span><span class="s1">          &lt;branch&gt;maintenance/16.0&lt;/branch&gt;</span>
+<span class="gp">... </span><span class="s1">          &lt;deliverable xml:id=&quot;sles.admin&quot;&gt;</span>
+<span class="gp">... </span><span class="s1">            &lt;dc file=&quot;DC-SLES-admin&quot;&gt;</span>
+<span class="gp">... </span><span class="s1">              &lt;format html=&quot;1&quot; pdf=&quot;0&quot;/&gt;</span>
+<span class="gp">... </span><span class="s1">            &lt;/dc&gt;</span>
+<span class="gp">... </span><span class="s1">          &lt;/deliverable&gt;</span>
+<span class="gp">... </span><span class="s1">        &lt;/locale&gt;</span>
+<span class="gp">... </span><span class="s1">      &lt;/resources&gt;</span>
+<span class="gp">... </span><span class="s1">    &lt;/docset&gt;</span>
+<span class="gp">... </span><span class="s1">  &lt;/product&gt;</span>
+<span class="gp">... </span><span class="s1">&lt;/portal&gt;&#39;&#39;&#39;</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">deliverable</span> <span class="o">=</span> <span class="n">Deliverable</span><span class="p">(</span><span class="n">portal</span><span class="o">.</span><span class="n">find</span><span class="p">(</span><span class="s2">&quot;.//deliverable&quot;</span><span class="p">))</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">deliverable</span><span class="o">.</span><span class="n">pdlang</span>
+<span class="go">&#39;sles/16.0/en-us&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">deliverable</span><span class="o">.</span><span class="n">full_id</span>
+<span class="go">&#39;sles/16.0/maintenance_16.0/en-us:DC-SLES-admin&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">deliverable</span><span class="o">.</span><span class="n">format</span>
+<span class="go">{&#39;html&#39;: True, &#39;single-html&#39;: False, &#39;pdf&#39;: False, &#39;epub&#39;: False}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">deliverable</span><span class="o">.</span><span class="n">lifecycle</span>
+<span class="go">&lt;LifecycleFlag.supported: 1&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">deliverable</span><span class="o">.</span><span class="n">paths</span><span class="o">.</span><span class="n">html_path</span>
+<span class="go">&#39;/sles/16.0/html/SLES-admin/&#39;</span>
+</pre></div>
+</div>
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.xml">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">xml</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="view/DeliverableXMLView.html#docbuild.models.deliverable.view.DeliverableXMLView" title="docbuild.models.deliverable.view.DeliverableXMLView"><span class="pre">view.DeliverableXMLView</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.xml" title="Link to this definition">#</a></dt>
 <dd><p>Return the XML view of this deliverable.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The view that reads all values from the <code class="docutils literal notranslate"><span class="pre">&lt;deliverable&gt;</span></code> element.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.paths">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">paths</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="paths/DeliverablePaths.html#docbuild.models.deliverable.paths.DeliverablePaths" title="docbuild.models.deliverable.paths.DeliverablePaths"><span class="pre">paths.DeliverablePaths</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.paths" title="Link to this definition">#</a></dt>
 <dd><p>Return the path helper for this deliverable.</p>
+<p>The helper gets the value that <a class="reference internal" href="#docbuild.models.deliverable.Deliverable.meta" title="docbuild.models.deliverable.Deliverable.meta"><code class="xref py py-attr docutils literal notranslate"><span class="pre">meta</span></code></a> has on the first access.
+Set the metadata before you use this property.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The helper that builds the relative directory, the ZIP path and
+the output paths.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.pdlang">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">pdlang</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.pdlang" title="Link to this definition">#</a></dt>
 <dd><p>Return product/docset/language identifier.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The identifier <code class="docutils literal notranslate"><span class="pre">PRODUCT/DOCSET/LANG</span></code>, for example
+<code class="docutils literal notranslate"><span class="pre">sles/16.0/en-us</span></code>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.pdlangdc">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">pdlangdc</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.pdlangdc" title="Link to this definition">#</a></dt>
 <dd><p>Return product/docset/language plus DC filename identifier.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The identifier <code class="docutils literal notranslate"><span class="pre">PRODUCT/DOCSET/LANG:DCFILE</span></code>, for example
+<code class="docutils literal notranslate"><span class="pre">sles/16.0/en-us:DC-SLES-admin</span></code>. Without a DC filename, the
+target ID is used after the colon.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.full_id">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">full_id</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.full_id" title="Link to this definition">#</a></dt>
 <dd><p>Return the canonical unique identifier for this deliverable.</p>
+<p>In contrast to <a class="reference internal" href="#docbuild.models.deliverable.Deliverable.pdlangdc" title="docbuild.models.deliverable.Deliverable.pdlangdc"><code class="xref py py-attr docutils literal notranslate"><span class="pre">pdlangdc</span></code></a>, it also contains the branch. The branch
+name is changed with <a class="reference internal" href="#docbuild.models.deliverable.Deliverable.make_safe_name" title="docbuild.models.deliverable.Deliverable.make_safe_name"><code class="xref py py-meth docutils literal notranslate"><span class="pre">make_safe_name()</span></code></a>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The identifier <code class="docutils literal notranslate"><span class="pre">PRODUCT/DOCSET/BRANCH/LANG:DCFILE</span></code>, for example
+<code class="docutils literal notranslate"><span class="pre">sles/16.0/maintenance_16.0/en-us:DC-SLES-admin</span></code>. Without a DC
+filename, the target ID is used after the colon.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If no branch is found.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.docsuite">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">docsuite</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.docsuite" title="Link to this definition">#</a></dt>
 <dd><p>Return docsuite identifier in <code class="docutils literal notranslate"><span class="pre">product/docset/lang:dc</span></code> format.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The same value as <a class="reference internal" href="#docbuild.models.deliverable.Deliverable.pdlangdc" title="docbuild.models.deliverable.Deliverable.pdlangdc"><code class="xref py py-attr docutils literal notranslate"><span class="pre">pdlangdc</span></code></a>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.lang_is_default">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">lang_is_default</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.lang_is_default" title="Link to this definition">#</a></dt>
 <dd><p>Return <code class="docutils literal notranslate"><span class="pre">True</span></code> when the language node is marked as default.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if the language is <code class="docutils literal notranslate"><span class="pre">en-us</span></code>, <code class="docutils literal notranslate"><span class="pre">False</span></code> otherwise.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.default_deliverables">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">default_deliverables</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterator" title="(in Python v3.15)"><span class="pre">collections.abc.Iterator</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Self</span><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.default_deliverables" title="Link to this definition">#</a></dt>
 <dd><p>Yield all deliverables defined in the docset’s default locale.</p>
+<p>The default locale is <code class="docutils literal notranslate"><span class="pre">en-us</span></code>. For a translated deliverable, these are
+the English deliverables of the same docset.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>An iterator with a new
+<a class="reference internal" href="#docbuild.models.deliverable.Deliverable" title="docbuild.models.deliverable.Deliverable"><code class="xref py py-class docutils literal notranslate"><span class="pre">Deliverable</span></code></a> for each
+<code class="docutils literal notranslate"><span class="pre">&lt;deliverable&gt;</span></code> element. It is empty if the docset has no default
+locale.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.branch">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">branch</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.branch" title="Link to this definition">#</a></dt>
 <dd><p>Return the branch for this deliverable, with fallback lookup.</p>
+<p>The branch comes from the locale of the deliverable. If this locale has no
+branch, the first branch of a locale other than <code class="docutils literal notranslate"><span class="pre">en-us</span></code> in the same
+docset is used.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The branch name, for example <code class="docutils literal notranslate"><span class="pre">maintenance/16.0</span></code>.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If no branch is found.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.subdir">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">subdir</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.subdir" title="Link to this definition">#</a></dt>
 <dd><p>Return configured subdirectory or an empty string.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The subdirectories of the locale and the deliverable, joined by a
+slash, for example <code class="docutils literal notranslate"><span class="pre">l10n/sles/de-de</span></code>. The string is empty if there
+is no <code class="docutils literal notranslate"><span class="pre">&lt;subdir&gt;</span></code> element.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.git">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">git</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../repo/Repo.html#docbuild.models.repo.Repo" title="docbuild.models.repo.Repo"><span class="pre">docbuild.models.repo.Repo</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.git" title="Link to this definition">#</a></dt>
 <dd><p>Return the Git repository configuration for this deliverable.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The repository from the <code class="docutils literal notranslate"><span class="pre">&lt;git&gt;</span></code> element of the docset, or
+<code class="docutils literal notranslate"><span class="pre">None</span></code> if there is no such element.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.has_git_repo">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">has_git_repo</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.has_git_repo" title="Link to this definition">#</a></dt>
 <dd><p>Check if the deliverable has a git repository.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if the docset has a <code class="docutils literal notranslate"><span class="pre">&lt;git&gt;</span></code> element with a remote,
+<code class="docutils literal notranslate"><span class="pre">False</span></code> otherwise.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.format">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">format</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)"><span class="pre">dict</span></a><span class="p"><span class="pre">[</span></span><span class="pre">Literal</span><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'html'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'single-html'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'pdf'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'epub'</span></span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a><span class="p"><span class="pre">]</span></span></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.format" title="Link to this definition">#</a></dt>
 <dd><p>Return enabled output formats normalized to booleans.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A dictionary with the keys <code class="docutils literal notranslate"><span class="pre">html</span></code>, <code class="docutils literal notranslate"><span class="pre">single-html</span></code>, <code class="docutils literal notranslate"><span class="pre">pdf</span></code> and
+<code class="docutils literal notranslate"><span class="pre">epub</span></code>. The value is <code class="docutils literal notranslate"><span class="pre">True</span></code> if the format is enabled. The
+dictionary is empty if the deliverable has no format information.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.lifecycle">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">lifecycle</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../lifecycle/LifecycleFlag.html#docbuild.models.lifecycle.LifecycleFlag" title="docbuild.models.lifecycle.LifecycleFlag"><span class="pre">docbuild.models.lifecycle.LifecycleFlag</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.lifecycle" title="Link to this definition">#</a></dt>
 <dd><p>Return the lifecycle of the containing docset.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The flag for the <code class="docutils literal notranslate"><span class="pre">lifecycle</span></code> attribute of the docset. If the
+attribute is missing, it is <code class="docutils literal notranslate"><span class="pre">LifecycleFlag.unknown</span></code>.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the attribute has an unknown lifecycle name.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.metafile">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">metafile</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.metafile" title="Link to this definition">#</a></dt>
 <dd><p>Return the metadata file path.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The path of the metadata file, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if it was not set.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py property">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.meta">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">meta</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="../metadata/Metadata.html#docbuild.models.metadata.Metadata" title="docbuild.models.metadata.Metadata"><span class="pre">docbuild.models.metadata.Metadata</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><span class="pre">None</span></a></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.meta" title="Link to this definition">#</a></dt>
 <dd><p>Return parsed metadata for this deliverable.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The metadata, or <code class="docutils literal notranslate"><span class="pre">None</span></code> if it was not set.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.__eq__">
 <span class="sig-name descname"><span class="pre">__eq__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.__eq__" title="Link to this definition">#</a></dt>
 <dd><p>Return True if the other deliverable has the same full ID.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>other</strong> – The object to compare with.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if both have the same <a class="reference internal" href="#docbuild.models.deliverable.Deliverable.full_id" title="docbuild.models.deliverable.Deliverable.full_id"><code class="xref py py-attr docutils literal notranslate"><span class="pre">full_id</span></code></a>, <code class="docutils literal notranslate"><span class="pre">False</span></code> if not.
+For an object of another type, it is <code class="docutils literal notranslate"><span class="pre">NotImplemented</span></code>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.__lt__">
 <span class="sig-name descname"><span class="pre">__lt__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">other</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><span class="pre">object</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><span class="pre">bool</span></a></span></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.__lt__" title="Link to this definition">#</a></dt>
 <dd><p>Compare two Deliverable objects for sorting.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>other</strong> – The object to compare with.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><code class="docutils literal notranslate"><span class="pre">True</span></code> if the <a class="reference internal" href="#docbuild.models.deliverable.Deliverable.full_id" title="docbuild.models.deliverable.Deliverable.full_id"><code class="xref py py-attr docutils literal notranslate"><span class="pre">full_id</span></code></a> of this deliverable comes first in
+alphabetical order, <code class="docutils literal notranslate"><span class="pre">False</span></code> if not. For an object of another type,
+it is <code class="docutils literal notranslate"><span class="pre">NotImplemented</span></code>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.__hash__">
 <span class="sig-name descname"><span class="pre">__hash__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a></span></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.__hash__" title="Link to this definition">#</a></dt>
 <dd><p>Return a hash based on the stable full identifier.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The hash of <a class="reference internal" href="#docbuild.models.deliverable.Deliverable.full_id" title="docbuild.models.deliverable.Deliverable.full_id"><code class="xref py py-attr docutils literal notranslate"><span class="pre">full_id</span></code></a>.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.__repr__">
 <span class="sig-name descname"><span class="pre">__repr__</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.__repr__" title="Link to this definition">#</a></dt>
 <dd><p>Return a concise debug representation of this deliverable.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The class name with the product ID, docset path, language, branch
+and DC filename.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="docbuild.models.deliverable.Deliverable.make_safe_name">
 <span class="property"><span class="k"><span class="pre">static</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">make_safe_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><span class="pre">str</span></a></span></span><a class="headerlink" href="#docbuild.models.deliverable.Deliverable.make_safe_name" title="Link to this definition">#</a></dt>
 <dd><p>Normalize a string for safe use in filenames and path fragments.</p>
+<p>The characters <code class="docutils literal notranslate"><span class="pre">/</span></code>, <code class="docutils literal notranslate"><span class="pre">*</span></code> and <code class="docutils literal notranslate"><span class="pre">?</span></code> become an underscore and <code class="docutils literal notranslate"><span class="pre">:</span></code>
+becomes a hyphen. The characters <code class="docutils literal notranslate"><span class="pre">&lt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;</span></code> and the backslash are removed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>name</strong> – The string to change, for example a branch name.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The string with these characters replaced or removed.</p>
+</dd>
+</dl>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">Deliverable</span><span class="o">.</span><span class="n">make_safe_name</span><span class="p">(</span><span class="s2">&quot;maintenance/16.0&quot;</span><span class="p">)</span>
+<span class="go">&#39;maintenance_16.0&#39;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">Deliverable</span><span class="o">.</span><span class="n">make_safe_name</span><span class="p">(</span><span class="s2">&quot;sles:&lt;admin&gt;&quot;</span><span class="p">)</span>
+<span class="go">&#39;sles-admin&#39;</span>
+</pre></div>
+</div>
 </dd></dl>
 
 </dd></dl>
