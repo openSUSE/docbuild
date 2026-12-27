@@ -1,0 +1,1 @@
+Improved the docstrings of the HTML cleaners in :mod:`docbuild.tasks.build.llms.cleaners` (related to :gh:`327`).
