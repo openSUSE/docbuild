@@ -5,7 +5,6 @@ from contextlib import nullcontext
 from datetime import UTC, datetime
 import logging
 from pathlib import Path
-import shlex
 import tempfile
 from typing import Literal
 
@@ -39,25 +38,27 @@ async def build_format(
     fmt: Literal["html", "pdf", "single-html", "epub"],
     cwd: Path,
     build_dir: Path,
-    daps_tmpl: str,
+    daps_tmpl: list[str],
 ) -> tuple[bool, str]:
-    """Execute the DAPS build command dynamically from a config template."""
+    """Format and execute a DAPS build command argument list."""
     dcfile = deliverable.xml.dcfile
     assert dcfile is not None, "Deliverable must have a DC file."
 
-    cmd_str = normalize_runtime_placeholders(daps_tmpl).format(
-        dcfile=dcfile,
-        builddir=str(build_dir),
-        format=fmt,
-    )
-    args = shlex.split(cmd_str)
+    args = [
+        normalize_runtime_placeholders(arg).format(
+            dcfile=dcfile,
+            builddir=str(build_dir),
+            format=fmt,
+        )
+        for arg in daps_tmpl
+    ]
 
     # Inject canonicals and hreflangs for HTML outputs via DAPS
     if args and args[0] == "daps" and fmt in ("html", "single-html"):
         translations = getattr(deliverable, "resolved_translations", deliverable.xml.translations)
         if translations:
             hreflangs = " ".join(sorted(translations))
-            args.extend(["--stringparam", shlex.quote(f"canonicals.hreflangs={hreflangs}")])
+            args.extend(["--stringparam", f"canonicals.hreflangs={hreflangs}"])
             log.debug("Injecting canonicals.hreflangs=%s", hreflangs)
 
     log.info("Building %s for %s...", fmt, deliverable.full_id)
@@ -124,7 +125,7 @@ async def process_single_deliverable(
     tmp_build_base_dir: Path,
     target_base_dir: Path,
     target_dir_dyn: str,
-    daps_tmpls: dict[str, str],
+    daps_tmpls: dict[str, list[str]],
     build_llmstxt: bool = True,
     llmstxt_dir: str = "docs",
     rsync_options: RsyncOptions | None = None,
@@ -142,8 +143,10 @@ async def process_single_deliverable(
     for fmt, is_enabled in deliverable.format.items():
         if is_enabled:
             fmt_start = datetime.now(UTC)
-            # Fixed string formatting template (removed double braces)
-            tmpl = daps_tmpls.get(fmt, "daps -d {dcfile} --builddir {builddir} {format}")
+            tmpl = daps_tmpls.get(
+                fmt,
+                ["daps", "-d", "{dcfile}", "--builddir", "{builddir}", "{format}"],
+            )
 
             deliverable_build_dir = Path(
                 tempfile.mkdtemp(
@@ -341,7 +344,7 @@ async def process_doctype(
     target_dir_dyn: str,
     max_workers: int,
     semaphore: asyncio.Semaphore,
-    daps_tmpls: dict[str, str],
+    daps_tmpls: dict[str, list[str]],
     *,
     skip_repo_update: bool = False,
     build_llmstxt: bool = True,
@@ -430,7 +433,7 @@ async def process(
     target_dir_dyn: str,
     max_workers: int,
     doctypes: tuple[Doctype, ...] | list[Doctype],
-    daps_tmpls: dict[str, str],
+    daps_tmpls: dict[str, list[str]],
     *,
     skip_repo_update: bool = False,
     build_llmstxt: bool = True,

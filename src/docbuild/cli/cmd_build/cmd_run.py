@@ -180,10 +180,26 @@ def run(  # noqa: C901
     dapsmetatmpl = str(env.build.daps.meta)
     daps_list_srcfiles_tmpl = str(env.build.daps.list_srcfiles)
     daps_tmpls = {
-        "html": getattr(env.build.daps, "html", "daps -d {{dcfile}} --builddir {{builddir}} html"),
-        "pdf": getattr(env.build.daps, "pdf", "daps -d {{dcfile}} --builddir {{builddir}} pdf"),
-        "single-html": getattr(env.build.daps, "single_html", "daps -d {{dcfile}} --builddir {{builddir}} single-html"),
-        "epub": getattr(env.build.daps, "epub", "daps -d {{dcfile}} --builddir {{builddir}} epub"),
+        "html": getattr(
+            env.build.daps,
+            "html",
+            ["daps", "-d", "{{dcfile}}", "--builddir", "{{builddir}}", "html"],
+        ),
+        "pdf": getattr(
+            env.build.daps,
+            "pdf",
+            ["daps", "-d", "{{dcfile}}", "--builddir", "{{builddir}}", "pdf"],
+        ),
+        "single-html": getattr(
+            env.build.daps,
+            "single_html",
+            ["daps", "-d", "{{dcfile}}", "--builddir", "{{builddir}}", "single-html"],
+        ),
+        "epub": getattr(
+            env.build.daps,
+            "epub",
+            ["daps", "-d", "{{dcfile}}", "--builddir", "{{builddir}}", "epub"],
+        ),
     }
 
     max_workers = context.appconfig.max_workers if context.appconfig else 1

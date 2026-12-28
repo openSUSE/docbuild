@@ -108,6 +108,7 @@ from email.errors import HeaderParseError
 from email.headerregistry import Address
 from pathlib import Path, PurePosixPath
 import re
+import shlex
 from typing import Annotated, Any, Final, Literal, Self
 
 from pydantic import (
@@ -226,33 +227,74 @@ class EnvBuildDaps(BaseModel):
     )
     "The command template used to list source files with hashes."
 
-    html: str = Field(
-        default="{build.daps.command} --builddir {{builddir}} -d {{dcfile}} html",
+    html: list[str] = Field(
+        default=[
+            "{build.daps.command}",
+            "--builddir",
+            "{{builddir}}",
+            "-d",
+            "{{dcfile}}",
+            "html",
+        ],
         title="DAPS HTML Command Template",
-        description="The template string to build HTML.",
+        description="The command arguments to build HTML.",
     )
-    "The command template used to build HTML."
+    "The command arguments used to build HTML."
 
-    pdf: str = Field(
-        default="{build.daps.command} --builddir {{builddir}} -d {{dcfile}} pdf",
+    pdf: list[str] = Field(
+        default=[
+            "{build.daps.command}",
+            "--builddir",
+            "{{builddir}}",
+            "-d",
+            "{{dcfile}}",
+            "pdf",
+        ],
         title="DAPS PDF Command Template",
-        description="The template string to build PDF.",
+        description="The command arguments to build PDF.",
     )
-    "The command template used to build PDF."
+    "The command arguments used to build PDF."
 
-    single_html: str = Field(
-        default="{build.daps.command} --builddir {{builddir}} -d {{dcfile}} html --single",
+    single_html: list[str] = Field(
+        default=[
+            "{build.daps.command}",
+            "--builddir",
+            "{{builddir}}",
+            "-d",
+            "{{dcfile}}",
+            "html",
+            "--single",
+        ],
         title="DAPS Single HTML Command Template",
-        description="The template string to build Single HTML.",
+        description="The command arguments to build Single HTML.",
     )
-    "The command template used to build Single HTML."
+    "The command arguments used to build Single HTML."
 
-    epub: str = Field(
-        default="{build.daps.command} --builddir {{builddir}} -d {{dcfile}} epub",
+    epub: list[str] = Field(
+        default=[
+            "{build.daps.command}",
+            "--builddir",
+            "{{builddir}}",
+            "-d",
+            "{{dcfile}}",
+            "epub",
+        ],
         title="DAPS EPUB Command Template",
-        description="The template string to build EPUB.",
+        description="The command arguments to build EPUB.",
     )
-    "The command template used to build EPUB."
+    "The command arguments used to build EPUB."
+
+    @field_validator("html", "pdf", "single_html", "epub", mode="before")
+    @classmethod
+    def parse_command_arguments(cls, value: object) -> list[str]:
+        """Parse command templates into argument lists."""
+        if isinstance(value, str):
+            return shlex.split(value)
+
+        if isinstance(value, list) and all(isinstance(arg, str) for arg in value):
+            return value
+
+        raise ValueError("DAPS build commands must be strings or lists of strings.")
 
 
 class EnvBuildContainer(BaseModel):
