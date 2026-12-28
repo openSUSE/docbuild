@@ -44,7 +44,9 @@ async def test_build_format_no_dcfile(tmp_path: Path) -> None:
     mock_d.xml.dcfile = None
 
     with pytest.raises(AssertionError, match=r"Deliverable must have a DC file\."):
-        await build_format(mock_d, "html", tmp_path, tmp_path, "daps -d {dcfile} html")
+        await build_format(
+            mock_d, "html", tmp_path, tmp_path, ["daps", "-d", "{dcfile}", "html"]
+        )
 
 
 @pytest.mark.asyncio
@@ -78,7 +80,11 @@ async def test_build_format_failure(
         mock_run.return_value = Mock(returncode=1, stdout=stdout, stderr=stderr)
 
         success, err = await build_format(
-            mock_d, "html", tmp_path, tmp_path, "daps -d {dcfile} --builddir {builddir} html"
+            mock_d,
+            "html",
+            tmp_path,
+            tmp_path,
+            ["daps", "-d", "{dcfile}", "--builddir", "{builddir}", "html"],
         )
         assert success is False
         assert err == expected
@@ -91,22 +97,23 @@ async def test_build_format_failure(
     ("translations", "expected_parameter"),
     [
         ({"en-us"}, "canonicals.hreflangs=en-us"),
-        ({"en-us", "de-de"}, "'canonicals.hreflangs=de-de en-us'"),
+        ({"en-us", "de-de"}, "canonicals.hreflangs=de-de en-us"),
     ],
     ids=["single-language", "multiple-languages"],
 )
-async def test_build_format_default_template_has_no_runtime_braces(
+async def test_build_format_default_arguments_have_no_runtime_braces(
     translations: set[str], expected_parameter: str
 ) -> None:
-    """Verify build templates receive runtime values."""
+    """Verify build arguments receive runtime values without shell quoting."""
     mock_d = Mock(spec=Deliverable, full_id="test:DC")
     mock_d.xml.dcfile = "DC-test"
     mock_d.xml.translations = translations
     cwd = Path(".")
     build_dir = Path("build")
-    template = str(DEFAULT_ENV_CONFIG["build"]["daps"]["html"]).replace(
-        "{build.daps.command}", "daps"
-    )
+    template = [
+        arg.replace("{build.daps.command}", "daps")
+        for arg in DEFAULT_ENV_CONFIG["build"]["daps"]["html"]
+    ]
 
     with patch.object(build_runner, "run_command", new_callable=AsyncMock) as mock_run:
         mock_run.return_value = Mock(returncode=0, stdout="Build OK", stderr="")
@@ -130,6 +137,38 @@ async def test_build_format_default_template_has_no_runtime_braces(
             "html",
             "--stringparam",
             expected_parameter,
+        ],
+        cwd=cwd,
+    )
+
+
+@pytest.mark.asyncio
+async def test_build_format_formats_runtime_placeholder_inside_argument() -> None:
+    """Format runtime placeholders embedded within individual arguments."""
+    mock_d = Mock(spec=Deliverable, full_id="test:DC")
+    mock_d.xml.dcfile = "DC-test"
+    mock_d.xml.translations = set()
+    cwd = Path(".")
+    build_dir = Path("build")
+
+    with patch.object(build_runner, "run_command", new_callable=AsyncMock) as mock_run:
+        mock_run.return_value = Mock(returncode=0, stdout="Build OK", stderr="")
+
+        success, _ = await build_format(
+            mock_d,
+            "html",
+            cwd,
+            build_dir,
+            ["daps", "--dcfile={{dcfile}}", "--builddir=output-{{builddir}}", "html"],
+        )
+
+    assert success is True
+    mock_run.assert_awaited_once_with(
+        [
+            "daps",
+            "--dcfile=DC-test",
+            "--builddir=output-build",
+            "html",
         ],
         cwd=cwd,
     )
@@ -161,7 +200,9 @@ async def test_process_single_deliverable_success(tmp_path: Path, rsync_options:
     mock_deliverable.paths.html = None
     mock_deliverable.make_safe_name.return_value = "safe_sles_15_TEST"
 
-    daps_tmpls = {"html": "daps -d {dcfile} --builddir {builddir} {format}"}
+    daps_tmpls = {
+        "html": ["daps", "-d", "{dcfile}", "--builddir", "{builddir}", "{format}"]
+    }
 
     with (
         patch.object(build_runner, "run_command", new_callable=AsyncMock) as mock_run,
@@ -254,7 +295,7 @@ async def test_process_doctype_build(
     d1.xml.is_xref = False
     d1.xml.dcfile = "DC-test"
     d1.git = None
-    daps_tmpls = {"html": "daps {format}"}
+    daps_tmpls = {"html": ["daps", "{format}"]}
 
     with (
         patch.object(build_runner, "get_deliverable_from_doctype", return_value=[d1]),
@@ -426,7 +467,7 @@ async def test_process_reports_missing_deliverable_selector(tmp_path: Path) -> N
 async def test_process_entry_point(tmp_path: Path) -> None:
     """Test the main process() orchestration function."""
     doctype = Doctype.from_str("sles/15/en-us")
-    daps_tmpls = {"html": "daps html"}
+    daps_tmpls = {"html": ["daps", "html"]}
 
     with (
         patch.object(build_runner, "parse_portal_config", new_callable=AsyncMock),
@@ -1170,7 +1211,16 @@ async def test_process_single_deliverable_forwards_llms_result_dir_dyn(
             tmp_path,
             tmp_path / "target",
             "{{lang}}/{{product}}/{{docset}}",
-            {"html": "daps -d {dcfile} --builddir {builddir} {format}"},
+            {
+                "html": [
+                    "daps",
+                    "-d",
+                    "{dcfile}",
+                    "--builddir",
+                    "{builddir}",
+                    "{format}",
+                ]
+            },
             build_llmstxt=True,
             llmstxt_dir="docs",
             llms_result_dir_dyn=template,

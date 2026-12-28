@@ -480,7 +480,8 @@ def test_build_run_mail_pipeline(env, tmp_path, runner, monkeypatch, caplog, sce
         '#!/bin/sh\necho "${DOCBUILD_SMTP_USERNAME-} ${DOCBUILD_SMTP_PASSWORD-} image missing" >&2\nexit 23\n'
     )
     fail.chmod(0o700)
-    env.build.daps.html = env.build.daps.pdf = env.build.daps.meta = str(fail)
+    env.build.daps.html = env.build.daps.pdf = [str(fail)]
+    env.build.daps.meta = str(fail)
     env.build.daps.list_srcfiles = "true"
     env.general.enable_mail = scenario != "disabled"
     monkeypatch.setenv("DOCBUILD_SMTP_USERNAME", "synthetic-login")

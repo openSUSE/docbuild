@@ -294,7 +294,7 @@ async def test_process_single_deliverable_records_commit_and_outcomes(
     _register_deliverables_in_run_state([d], state)
 
     async def fake_build_format(
-        deliv: Deliverable, fmt: str, cwd: Path, build_dir: Path, tmpl: str
+        deliv: Deliverable, fmt: str, cwd: Path, build_dir: Path, tmpl: list[str]
     ) -> tuple[bool, str]:
         if fmt == "html":
             return True, "ok"
