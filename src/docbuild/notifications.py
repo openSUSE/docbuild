@@ -1,4 +1,18 @@
-"""Collect details of failed build operations and deliver product and admin digests."""
+"""Collect details of failed build operations and deliver product and admin digests.
+
+The command :command:`docbuild build run` uses this module to send an email when a
+build fails:
+
+#. :class:`~docbuild.notifications.BuildNotifications` turns on the collection for
+   one build.
+#. The build tasks call :func:`~docbuild.notifications.record_failure` for each
+   problem.
+#. At the end of a failed build, :func:`~docbuild.notifications.notify` sends one
+   email for each product and one email with all failures to the administrators.
+
+Nothing is collected or sent if ``enable_mail`` is not set in the ``[general]``
+section of the environment configuration.
+"""
 
 from collections import defaultdict
 from contextvars import ContextVar, Token
@@ -25,17 +39,28 @@ log = logging.getLogger(__name__)
 
 @dataclass
 class Failure:
-    """Details retained alongside the pipeline's existing failure result."""
+    """Details retained alongside the pipeline's existing failure result.
+
+    The template of the email shows these fields for each failure.
+    """
 
     stage: str
+    """The part of the build that failed, for example ``Metadata generation``."""
+
     summary: str
+    """The last lines of the error message, at most 500 characters."""
+
     deliverable: Deliverable | None = None
+    """The deliverable that failed, or ``None`` for a failure of the whole run."""
+
     format: str | None = None
+    """The output format that failed, for example ``html``."""
 
 
 _failures: ContextVar[dict[object, Failure] | None] = ContextVar(
     "build_failures", default=None
 )
+"""The failures of the current build, or ``None`` if they are not collected."""
 
 
 def record_failure(
@@ -46,7 +71,29 @@ def record_failure(
     *,
     worktree: Path | None = None,
 ) -> None:
-    """Keep a short diagnostic only while a mail-enabled build is running."""
+    """Keep a short diagnostic only while a mail-enabled build is running.
+
+    Only the last two lines of the error are kept, with at most 500 characters. User
+    names and passwords in URLs are removed. An exception group is split, so each of
+    its exceptions becomes a separate failure.
+
+    The same failure of a deliverable is recorded only once.
+
+    >>> from docbuild.models.config.env import EnvConfig
+    >>> env = EnvConfig.from_dict({"general": {"enable_mail": True}})
+    >>> with BuildNotifications(env) as notifications:
+    ...     record_failure("Build", "Cannot clone https://tux:secret@example.org/doc")
+    >>> notifications.failures[0].summary
+    'Cannot clone https://example.org/doc'
+
+    :param stage: The part of the build that failed, for example ``Build``.
+    :param error: The exception or the error output of a command.
+    :param deliverable: The deliverable that failed. Leave it out if the failure
+        does not belong to a single deliverable.
+    :param fmt: The output format that failed, for example ``html``.
+    :param worktree: The path of the temporary worktree. It is replaced with
+        ``<worktree>`` in the error message.
+    """
     failures = _failures.get()
     if failures is not None:
         if isinstance(error, BaseExceptionGroup):
@@ -77,9 +124,30 @@ def record_failure(
 
 
 class BuildNotifications:
-    """Scope diagnostics to one CLI invocation, including its asynchronous workers."""
+    """Scope diagnostics to one CLI invocation, including its asynchronous workers.
+
+    Use an instance as a context manager around the build. Failures are collected
+    only inside the ``with`` block. The email is sent at the end of the block if
+    the build failed.
+
+    >>> from docbuild.models.config.env import EnvConfig
+    >>> env = EnvConfig.from_dict({"general": {"enable_mail": True}})
+    >>> with BuildNotifications(env) as notifications:
+    ...     record_failure("Build", "The file DC-admin does not exist")
+    >>> record_failure("Build", "Not recorded outside of the block")
+    >>> [(failure.stage, failure.summary) for failure in notifications.failures]
+    [('Build', 'The file DC-admin does not exist')]
+
+    The attribute ``stage`` is the name of the current part of the build. The
+    attribute ``result`` is the exit code of the build. The caller must set it before
+    the block ends, because ``0`` means that no email is needed.
+    """
 
     def __init__(self, env: EnvConfig) -> None:
+        """Store the configuration and start with an empty list of failures.
+
+        :param env: The environment configuration with the email settings.
+        """
         self.env = env
         self.stage = "Build"
         self.result = 0
@@ -88,11 +156,18 @@ class BuildNotifications:
 
     @property
     def failures(self) -> list[Failure]:
-        """Return distinct failures in the order they were recorded."""
+        """Return distinct failures in the order they were recorded.
+
+        :return: The failures of this build. The list is empty if nothing failed or
+            if sending emails is not enabled.
+        """
         return list(self._records.values())
 
     def __enter__(self) -> Self:
-        """Enable collection for the duration of this build."""
+        """Enable collection for the duration of this build.
+
+        :return: This object.
+        """
         self.token = _failures.set(
             self._records if self.env.general.enable_mail else None
         )
@@ -104,7 +179,20 @@ class BuildNotifications:
         exc: BaseException | None,
         tb: TracebackType | None,
     ) -> None:
-        """Preserve the pipeline result even when notification preparation fails."""
+        """Preserve the pipeline result even when notification preparation fails.
+
+        The email is sent if the block ends with an exception or if ``result`` is not
+        ``0``. No email is sent if the user cancelled the build (exit code 130 or
+        :exc:`KeyboardInterrupt`). If the ``[mail]`` section is missing in the
+        configuration, only a warning is logged.
+
+        An exception from the block is not suppressed. Problems with the email are only
+        logged.
+
+        :param typ: The class of the exception, or ``None``.
+        :param exc: The exception that ended the block, or ``None``.
+        :param tb: The traceback of the exception, or ``None``.
+        """
         try:
             if not self.env.general.enable_mail or self.result == 130:
                 return
@@ -129,7 +217,20 @@ class BuildNotifications:
 
 
 def send_message(config: EnvMail, message: EmailMessage) -> None:
-    """Deliver one digest through the configured relay."""
+    """Deliver one digest through the configured relay.
+
+    The connection is always encrypted. The user name and the password are read from
+    the environment variables :envvar:`DOCBUILD_SMTP_USERNAME` and
+    :envvar:`DOCBUILD_SMTP_PASSWORD`. If only one of them is set, an error is logged
+    and the message is not sent. If the server refuses only some of the recipients,
+    a warning is logged.
+
+    :param config: The ``[mail]`` section of the environment configuration.
+    :param message: The message to send.
+    :raises smtplib.SMTPException: If the server does not accept the login or the
+        message.
+    :raises OSError: If the connection to the server fails.
+    """
     username = os.environ.get("DOCBUILD_SMTP_USERNAME")
     password = os.environ.get("DOCBUILD_SMTP_PASSWORD")
     if bool(username) != bool(password):
@@ -160,7 +261,17 @@ def send_message(config: EnvMail, message: EmailMessage) -> None:
 
 
 def notify(config: EnvMail, environment: str, failures: list[Failure]) -> None:
-    """Send each product's failures to its contacts and all failures to admins."""
+    """Send each product's failures to its contacts and all failures to admins.
+
+    The contacts are the ``<contact>`` elements inside the ``<maintainers>`` element of
+    the product. A contact with an invalid email address is skipped, and so is a
+    message without recipients. If a message cannot be sent, the error is logged and
+    the next message is tried.
+
+    :param config: The ``[mail]`` section of the environment configuration.
+    :param environment: The name of the environment. It is shown in the messages.
+    :param failures: The failures of the build.
+    """
     groups: dict[str, list[Failure]] = defaultdict(list)
     contacts: dict[str, set[str]] = defaultdict(set)
     for failure in failures:
