@@ -1,0 +1,1 @@
+Improved the docstrings of the build failure emails in :mod:`docbuild.notifications` (related to :gh:`327`).
