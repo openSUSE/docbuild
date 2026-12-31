@@ -1,0 +1,1 @@
+Improved the docstrings of the DOM helper functions in :mod:`docbuild.tasks.build.llms.dom` (related to :gh:`327`).
