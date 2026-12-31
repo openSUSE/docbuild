@@ -1,0 +1,13 @@
+# serializer version: 1
+# name: test_check_files_groups_by_repo_branch
+  '''
+  sles/16.0/en-us
+  ├── gh://mock/repo@main
+  │   ├── DC-a ✓ OK
+  │   └── DC-b 🔴
+  └── DC-prebuilt ✓ OK
+  
+  Found 2 files, 0 skipped, 1 error.
+  
+  '''
+# ---

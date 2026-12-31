@@ -2,9 +2,12 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+from rich.console import Console
+from syrupy.assertion import SnapshotAssertion
 
 from docbuild.cli import cmd_cli
 from docbuild.cli.cmd_cli import docbuild as cli
+from docbuild.cli.theme import DOCBUILD_THEME
 
 
 @patch.object(cmd_cli, "load_app_config")
@@ -47,7 +50,9 @@ def test_config_list_flat(mock_logging, mock_env, mock_app, runner):
 @patch.object(cmd_cli, "load_env_config")
 @patch.object(cmd_cli, "setup_logging")
 @pytest.mark.parametrize("flag", ["-U", "--unresolved"])
-def test_config_list_unresolved(mock_logging, mock_env, mock_app, runner, flag):
+def test_config_list_unresolved(
+    mock_logging, mock_env, mock_app, runner, flag, snapshot: SnapshotAssertion
+) -> None:
     """Test that 'config list -U/--unresolved' shows unresolved placeholders."""
     mock_ctx = MagicMock()
     mock_ctx.raw_appconfig = {"app_dir": "{tmp_base_dir}/app"}
@@ -56,13 +61,16 @@ def test_config_list_unresolved(mock_logging, mock_env, mock_app, runner, flag):
     mock_ctx.envconfig.model_dump.return_value = {"main_portal": "/etc/portal.xml"}
     mock_ctx.envconfigfiles = [Path("env.toml")]
 
-    result = runner.invoke(cli, ["config", "list", flag], obj=mock_ctx)
+    # Render section headings and Rich's JSON output at the same fixed width.
+    console = Console(theme=DOCBUILD_THEME, width=80, color_system=None)
+    with (
+        patch("docbuild.cli.cmd_config.list.console", console),
+        patch("rich.get_console", return_value=console),
+    ):
+        result = runner.invoke(cli, ["config", "list", flag], obj=mock_ctx)
 
-    assert result.exit_code == 0
-    assert "{tmp_base_dir}/app" in result.output
-    assert "{config_dir}/portal.xml" in result.output
-    assert "/tmp/app" not in result.output
-    assert "/etc/portal.xml" not in result.output
+    assert result.exit_code == 0, result.output
+    assert result.output == snapshot
 
 
 @patch.object(cmd_cli, "load_app_config")

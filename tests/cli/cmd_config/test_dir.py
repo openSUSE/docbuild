@@ -4,11 +4,14 @@ from pathlib import Path
 
 from click.testing import CliRunner
 import pytest
+from rich.console import Console
+from syrupy.assertion import SnapshotAssertion
 
 from docbuild.cli import cmd_cli
 from docbuild.cli.cmd_config import config
 import docbuild.cli.cmd_config.dir as dir_mod
 from docbuild.cli.cmd_config.dir import ConfigFileStatus, collect_candidates
+from docbuild.cli.theme import DOCBUILD_THEME
 
 
 def test_collect_candidates_discovery_and_shadowing(tmp_path: Path):
@@ -76,19 +79,24 @@ def patched_dir_paths(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[
     return sys_dir, user_dir
 
 
-def test_config_dir_shows_both_sections_by_default(wide_runner, patched_dir_paths):
+def test_config_dir_shows_both_sections_by_default(
+    runner, patched_dir_paths, monkeypatch, tmp_path, snapshot: SnapshotAssertion
+) -> None:
     """Without --app or --env, both Application and Environment tables are shown."""
     _sys_dir, user_dir = patched_dir_paths
     (user_dir / "config.toml").write_text("[logging]\nversion = 1\n")
 
-    result = wide_runner.invoke(config, ["dir"])
+    # Relative paths keep Rich's table widths independent of the temporary directory.
+    monkeypatch.chdir(tmp_path)
+    search_dirs = tuple(path.relative_to(tmp_path) for path in patched_dir_paths)
+    monkeypatch.setattr(dir_mod, "CONFIG_PATHS", search_dirs)
+    console = Console(theme=DOCBUILD_THEME, width=80, color_system=None)
+    monkeypatch.setattr(dir_mod, "console", console)
 
-    assert result.exit_code == 0
-    assert "Application Configuration" in result.output
-    assert "Environment Configuration" in result.output
-    assert str(user_dir / "config.toml") in result.output
-    assert "Found" in result.output
-    assert "Not set" in result.output
+    result = runner.invoke(config, ["dir"])
+
+    assert result.exit_code == 0, result.output
+    assert result.output == snapshot
 
 
 def test_config_dir_app_and_env_filters(wide_runner, patched_dir_paths):

@@ -1,53 +1,24 @@
 """Test topic help through the Docbuild CLI."""
 
 import pytest
+from rich.console import Console
+from syrupy.assertion import SnapshotAssertion
 
+from docbuild.cli import cmd_help
 from docbuild.cli.cmd_cli import docbuild as cli
+from docbuild.cli.theme import DOCBUILD_THEME
 
 
 @pytest.mark.parametrize(
-    ("topic", "title", "detail", "doc_path"),
-    [
-        (
-            "envconfig",
-            "Environment configuration",
-            "env.production.toml",
-            "user/concepts/config-files.html",
-        ),
-        (
-            "appconfig",
-            "Application configuration",
-            "--app-config",
-            "user/concepts/config-files.html",
-        ),
-        (
-            "portalxml",
-            "Portal configuration",
-            "<docset>",
-            "user/portal-config/index.html",
-        ),
-        (
-            "doctypes",
-            "Doctype syntax",
-            "sles/15-SP6/en-us",
-            "user/concepts/doctypes.html",
-        ),
-        (
-            "logs",
-            "Logging",
-            "paths.tmp.log_dir",
-            "user/config/view.html#config-viewing-flat",
-        ),
-    ],
+    "topic", ["envconfig", "appconfig", "portalxml", "doctypes", "logs"]
 )
-def test_help_topic(runner, topic, title, detail, doc_path):
-    result = runner.invoke(cli, ["help", topic], env={"COLUMNS": "120"})
+def test_help_topic(runner, topic, monkeypatch, snapshot: SnapshotAssertion) -> None:
+    console = Console(theme=DOCBUILD_THEME, width=120, color_system=None)
+    monkeypatch.setattr(cmd_help, "console", console)
+    result = runner.invoke(cli, ["help", topic])
 
     assert result.exit_code == 0, result.output
-    assert f"Topic: {title}" in result.output
-    assert detail in result.output
-    assert "See also" in result.output
-    assert f"https://opensuse.github.io/docbuild/latest/{doc_path}" in result.output
+    assert result.output == snapshot
 
 
 @pytest.mark.parametrize(

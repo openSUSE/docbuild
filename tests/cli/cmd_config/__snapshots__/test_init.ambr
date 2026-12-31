@@ -1,0 +1,31 @@
+# serializer version: 1
+# name: test_config_list_unresolved[--unresolved]
+  '''
+  
+  # Application Configuration
+  {
+    "app_dir": "{tmp_base_dir}/app"
+  }
+  
+  # Environment Configuration
+  {
+    "main_portal": "{config_dir}/portal.xml"
+  }
+  
+  '''
+# ---
+# name: test_config_list_unresolved[-U]
+  '''
+  
+  # Application Configuration
+  {
+    "app_dir": "{tmp_base_dir}/app"
+  }
+  
+  # Environment Configuration
+  {
+    "main_portal": "{config_dir}/portal.xml"
+  }
+  
+  '''
+# ---

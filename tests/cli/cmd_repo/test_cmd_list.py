@@ -1,4 +1,8 @@
 from pathlib import Path
+from unittest.mock import patch
+
+from rich.console import Console
+from syrupy.assertion import SnapshotAssertion
 
 from docbuild.cli.cmd_repo.cmd_list import cmd_list
 from docbuild.cli.context import DocBuildContext
@@ -27,17 +31,22 @@ def test_cmd_list_repo_dir_not_exists(runner, tmp_path):
     assert str(repo_dir) in result.output.replace("\n", "")
 
 
-def test_cmd_list_success(runner, tmp_path):
+def test_cmd_list_success(runner, tmp_path, snapshot: SnapshotAssertion) -> None:
+    """List visible repositories in directory traversal order."""
     repo_dir = tmp_path / "repos"
     repo_dir.mkdir()
-    (repo_dir / "repo1").mkdir()
-    (repo_dir / "repo2").mkdir()
-    (repo_dir / ".hidden").mkdir()
+    entries = [repo_dir / name for name in ("repo2", ".hidden", "repo1")]
+    for entry in entries:
+        entry.mkdir()
     context = DocBuildContext(envconfig=_DummyEnv(repo_dir))
-    result = runner.invoke(cmd_list, obj=context)
-    assert result.exit_code == 0
-    assert "Available permanent repositories" in result.output
-    assert str(repo_dir) in result.output.replace("\n", "")
-    assert "repo1" in result.output
-    assert "repo2" in result.output
-    assert ".hidden" not in result.output
+
+    # Keep filesystem order and path wrapping independent of the host.
+    console = Console(width=len(str(repo_dir)) + 80, color_system=None)
+    with (
+        patch.object(Path, "iterdir", return_value=iter(entries)),
+        patch("docbuild.cli.cmd_repo.cmd_list.console", console),
+    ):
+        result = runner.invoke(cmd_list, obj=context)
+
+    assert result.exit_code == 0, result.output
+    assert result.output.replace(str(tmp_path), "<tmp>") == snapshot
