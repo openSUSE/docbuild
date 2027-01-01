@@ -49,7 +49,7 @@ jobs:
 
       - name: Post missing changelog comment
         if: steps.fragments.outputs.missing == 'true'
-        uses: marocchino/sticky-pull-request-comment@v3.0.5
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: changelog
           message: |
@@ -60,7 +60,7 @@ jobs:
 
       - name: Remove changelog comment
         if: steps.fragments.outputs.missing == 'false'
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           header: changelog
           delete: true
