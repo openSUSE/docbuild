@@ -14,12 +14,16 @@ log = logging.getLogger(__name__)
 
 
 async def update_repositories(
-    deliverables: list[Deliverable], bare_repo_dir: Path
+    deliverables: list[Deliverable],
+    bare_repo_dir: Path,
+    *,
+    max_workers: int | None = None,
 ) -> bool:
     """Update all Git repositories associated with the deliverables.
 
     :param deliverables: A list of Deliverable objects.
     :param bare_repo_dir: The root directory for storing permanent bare clones.
+    :param max_workers: Maximum concurrent Git updates. By default all can run at once.
     :return: ``True`` if all repositories updated successfully, ``False`` otherwise.
     """
     log.info("Updating Git repositories...")
@@ -35,22 +39,26 @@ async def update_repositories(
         stage.set_total(len(unique_urls))
 
     repos = [ManagedGitRepo(url, bare_repo_dir) for url in unique_urls]
+    limit = asyncio.Semaphore(
+        len(repos) if max_workers is None else max(1, max_workers)
+    )
 
     async def clone_one(repo: ManagedGitRepo) -> bool:
         """Clone the given Git repository as a bare repository."""
         label = repo_map.get(repo.remote_url, repo.slug)
-        item_ctx = stage.item(label) if stage else nullcontext()
-        with item_ctx as item:
-            try:
-                res = await repo.clone_bare()
-                if item and not res:
-                    item.fail()
-                return bool(res)
-            except OSError as exc:
-                log.error("Cannot update %s: %s", repo.slug, exc)
-                if item:
-                    item.fail()
-                return False
+        # Only show a repository as running once a worker is available.
+        async with limit:
+            with stage.item(label) if stage else nullcontext() as item:
+                try:
+                    res = await repo.clone_bare()
+                    if item and not res:
+                        item.fail()
+                    return bool(res)
+                except OSError as exc:
+                    log.error("Cannot update %s: %s", repo.slug, exc)
+                    if item:
+                        item.fail()
+                    return False
 
     tasks = [
         asyncio.create_task(

@@ -291,6 +291,7 @@ async def _update_stage_repositories(
     repo_dir: Path,
     skip_repo_update: bool,
     stage: Stage | None,
+    max_workers: int,
 ) -> None:
     """Update unique repositories after portal discovery."""
     if skip_repo_update:
@@ -303,7 +304,9 @@ async def _update_stage_repositories(
     if stage:
         urls = {d.git.url for d in git_deliverables if d.git}
         stage.set_total(stage.counts.total() + len(urls))
-    if not await update_repositories(git_deliverables, repo_dir):
+    if not await update_repositories(
+        git_deliverables, repo_dir, max_workers=max_workers
+    ):
         raise RepositoryUpdateError("Repository update failed")
 
 
@@ -330,7 +333,7 @@ async def execute_build_pipeline(
             else nullcontext() as stage
         ):
             await _update_stage_repositories(
-                deliverables_to_build, repo_dir, skip_repo_update, stage
+                deliverables_to_build, repo_dir, skip_repo_update, stage, max_workers
             )
     except RepositoryUpdateError as exc:
         log.error("Failed to update repositories: %s", exc)
@@ -476,7 +479,7 @@ async def process(
             # --- Phase 1: Task Partitioning & Dependency Discovery ---
             deliverables_to_build = gather_build_tasks(stitchnode, doctypes)
             await _update_stage_repositories(
-                deliverables_to_build, repo_dir, skip_repo_update, stage
+                deliverables_to_build, repo_dir, skip_repo_update, stage, max_workers
             )
     except RepositoryUpdateError as exc:
         log.error("Failed to update repositories: %s", exc)

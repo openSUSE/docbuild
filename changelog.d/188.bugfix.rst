@@ -1,0 +1,2 @@
+Respect ``--workers`` when updating Git repositories during ``docbuild metadata run``.
+Previously, all repositories started updating at once, even with ``-j 1``.

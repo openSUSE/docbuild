@@ -1,5 +1,6 @@
 """Tests for the docbuild.tasks.metadata.runner module."""
 
+import asyncio
 from collections.abc import Callable
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
@@ -9,6 +10,7 @@ import pytest
 
 from docbuild.models.deliverable import Deliverable
 from docbuild.models.doctype import Doctype
+from docbuild.models.repo import Repo
 import docbuild.tasks.metadata.runner as runner_pkg
 from docbuild.tasks.metadata.runner import (
     execute_build_pipeline,
@@ -395,7 +397,7 @@ class TestExecuteBuildPipeline:
         )
 
         # Repositories should only be updated for deliverables with a git remote
-        mock_update_repositories.assert_awaited_once_with([d1], tmp_path)
+        mock_update_repositories.assert_awaited_once_with([d1], tmp_path, max_workers=2)
         assert mock_process_deliverable.await_count == 2
         assert result == []
 
@@ -465,6 +467,42 @@ class TestExecuteBuildPipeline:
 
 class TestProcess:
     """Tests for the main process() orchestration function."""
+
+    @pytest.mark.parametrize("workers", [1, 2, 5])
+    async def test_repository_worker_limit(self, runner_kwargs, workers):
+        """Update each unique repository once, respecting the metadata worker limit."""
+        docs = []
+        for name in ("one", "two", "one", "three"):
+            doc = Mock(spec=Deliverable, has_git_repo=True)
+            doc.git = Repo(f"https://github.com/SUSE/{name}.git")
+            docs.append(doc)
+
+        active = peak = 0
+
+        async def clone():
+            nonlocal active, peak
+            active += 1
+            peak = max(peak, active)
+            await asyncio.sleep(0)  # Let other ready clones enter before we finish.
+            active -= 1
+            return True
+
+        runner_kwargs["max_workers"] = workers
+        tree = etree.ElementTree(etree.Element("portal"))
+        with (
+            patch.object(runner_pkg, "parse_portal_config", return_value=tree),
+            patch.object(runner_pkg, "gather_build_tasks", return_value=docs),
+            patch.object(
+                runner_pkg.ManagedGitRepo, "clone_bare", side_effect=clone
+            ) as update,
+            patch.object(runner_pkg, "_validate_metadata", return_value=[]),
+            patch.object(runner_pkg, "store_productdocset_json"),
+            patch.object(runner_pkg, "generate_homepage"),
+        ):
+            assert await process(**runner_kwargs) == 0
+
+        assert update.await_count == 3
+        assert peak == min(workers, 3)
 
     @pytest.mark.parametrize("skip_repo_update", [False, True])
     async def test_live_stages_are_sequential(
